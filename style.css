@@ -285,3 +285,5 @@ input,textarea,select,#log,#log *{-webkit-user-select:text;user-select:text}
 
 .pwhere{all:unset;display:inline-block;margin:4px 0 0;padding:1px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:#cfc6b4}
 button.pwhere{cursor:pointer}button.pwhere:hover{border-color:var(--brass)}.pwhere.here{border-color:var(--brass);color:var(--brass)}
+
+.sinfo{margin:8px 0;max-width:62ch;line-height:1.45}

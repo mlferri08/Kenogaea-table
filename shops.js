@@ -67,4 +67,21 @@ window.KT_SHOPS = [
    { id: "luck", n: "Stone of Good Luck", r: "green", p: 400, one: true, d: "+1 to ability checks and saving throws. Attunement." },
    { id: "periapt", n: "Periapt of Wound Closure", r: "green", p: 400, one: true, d: "You stabilise by yourself at 0 HP, and Hit Dice heal double. Attunement." },
    { id: "brassring", n: "Brass Ring of the Unbottled", r: "blue", p: 1000, one: true, d: "Old lamp-brass, warm to the touch. Each dawn pick fire, cold or lightning: you resist it. Once per long rest, cast Misty Step. Attunement.", for: "Meep (the lamp)" } ] }
+ ,
+ /* Places that aren't shops: info only (and the Menagerie, which sells pets). icon: the marker's glyph. */
+ { id: "menagerie", map: "ll-candlerows", x: 67, y: 53, icon: "✦", name: "The Menagerie", where: "The Candlerows", blurb: "Cages, perches and tanks. Anyone can keep a companion.",
+   info: ["One companion at a time. It has its own HP and gives you its bonus while it's with you and above 0 HP.", "It doesn't attack. If it drops to 0 HP it's out of the fight and back after a long rest."], items: [
+   { id: "moth", n: "Lantern Moth", r: "common", p: 150, one: true, d: "HP 3. Glows on command: dim light for 10 ft. Advantage on checks to notice things in the dark." },
+   { id: "terrier", n: "Ratter Terrier", r: "green", p: 300, one: true, d: "HP 9. +2 to your passive Perception, and advantage on checks to track by scent." },
+   { id: "toad", n: "Mire Toad", r: "green", p: 300, one: true, d: "HP 8. Advantage on saves against poison. Once a day, a lick ends the Poisoned condition." },
+   { id: "cat", n: "Wickfield Cat", r: "green", p: 300, one: true, d: "HP 5. Once per long rest, reroll a saving throw you just failed." },
+   { id: "hawk", n: "Steppe Hawk", r: "green", p: 350, one: true, d: "HP 7. Flies 60 ft. +2 to your initiative rolls." },
+   { id: "beetle", n: "Brasswick Clockwork Beetle", r: "green", p: 350, one: true, d: "HP 10. Hands you the right tool: +2 to your profession checks." },
+   { id: "newt", n: "Ember Newt", r: "green", p: 350, one: true, d: "HP 6. Once per turn, +2 to fire damage you deal. Lights candles on request." },
+   { id: "tortoise", n: "Stoneback Tortoise", r: "green", p: 400, one: true, d: "HP 14. Rides in a sling on your back: +1 to your AC." },
+   { id: "owl", n: "Smoke-Eyed Owl", r: "blue", p: 950, one: true, d: "HP 12. Flies 60 ft. Once a day, see through its eyes for 10 minutes, up to a mile away. +1 to your spell save DC and spell attack rolls." } ] },
+ { id: "arena", map: "ll-docks", x: 59, y: 118, icon: "⚔", name: "The Pit", where: "Under the Riverdocks", blurb: "A warehouse cellar door, a bored doorman, and a roar from below.",
+   info: ["Fights are to the knockout, not the death: a pit healer drags the loser out at 0 HP.", "Singles (1 on 1): Bronze, entry 25 gp, purse 75 gp. Silver, entry 75 gp, purse 250 gp. Gold, entry 200 gp, purse 700 gp.", "Teams (your side against theirs): the same entry and purse, per fighter.", "Tell the pit boss which bout you want."] },
+ { id: "manor", map: "ll-keep", x: 92.8, y: 56.2, icon: "⌂", name: "Cael's manor", where: "Old Keep", blurb: "Five bedrooms, five baths, slate roofs, and nobody home but the butler.",
+   info: ["Cael has given you the run of the house. Affairs keep him busy, here and elsewhere.", "Long rests here are free, and each of you has a room.", "The butler is undead, impeccably dressed, and answers the door before you knock."] }
 ];

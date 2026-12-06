@@ -55,6 +55,16 @@ window.KT_ACTIONS = {
 
 /* Monster actions, matched by the start of the token's name. */
 window.KT_MONSTERS = [
+  { match: /^Pit Brawler/i, items: [
+    { g: "Attacks", n: "Fists", hit: 4, dmg: "1d6+2", type: "bludgeoning", rng: "5 ft", cost: "A" } ] },
+  { match: /^The Eel/i, items: [
+    { g: "Attacks", n: "Knife", hit: 5, dmg: "1d4+3", type: "piercing", rng: "5 ft or thrown 20/60", cost: "A", note: "Two knife attacks each turn." } ] },
+  { match: /^Old Tusk/i, items: [
+    { g: "Attacks", n: "Greataxe", hit: 6, dmg: "1d12+4", type: "slashing", rng: "5 ft", cost: "A" },
+    { g: "Features", n: "Second Wind (once)", cost: "BA", text: "Regains 1d10+3 HP." } ] },
+  { match: /^Pit Hexer/i, items: [
+    { g: "Attacks", n: "Chill Bolt", hit: 5, dmg: "2d8", type: "cold", rng: "60 ft", cost: "A" },
+    { g: "Attacks", n: "Dagger", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft", cost: "A" } ] },
   { match: /^Scavenger/i, items: [   // 2024 Bandit
     { g: "Attacks", n: "Scimitar", hit: 3, dmg: "1d6+1", type: "slashing", rng: "5 ft", cost: "A" },
     { g: "Attacks", n: "Light Crossbow", hit: 3, dmg: "1d8+1", type: "piercing", rng: "80/320 ft", cost: "A" } ] },

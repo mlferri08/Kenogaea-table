@@ -107,6 +107,15 @@ def smat(tl, name):
         fu = u / 0.5 - np.floor(u / 0.5); fv = (v / 2.0 + 0.5 * (cu_ % 2)); fv = fv - np.floor(fv)
         seam = np.minimum(sstep(0, 0.07, fu) * sstep(1, 0.93, fu), sstep(0, 0.02, fv) * sstep(1, 0.98, fv))
         out = rgb((0.34, 0.20, 0.11)) * (0.80 + 0.32 * h + 0.05 * mid + 0.04 * fine)[..., None] * (0.6 + 0.4 * seam)[..., None]
+    elif name == "sand":
+        out = rgb((0.56, 0.47, 0.33)) * (1 + 0.06 * big + 0.07 * mid + 0.05 * fine + 0.08 * grain)[..., None]
+        stain = sstep(1.3, 2.1, mid + 0.8 * big)[..., None] * 0.35
+        out = out * (1 - stain) + stain * np.array([0.30, 0.13, 0.10], np.float32)
+    elif name == "planks":
+        xs, ys = np.meshgrid(tl.xs, tl.ys)
+        r_ = np.hypot(xs - 13 * 2.5, (ys - 10 * 2.5) * 1.25)
+        row = np.floor(r_ / 1.25); h = R.hashf(row, np.floor(np.arctan2(ys - 25, xs - 32.5) * 9), 5)
+        out = rgb((0.30, 0.20, 0.12)) * (0.8 + 0.3 * h + 0.05 * fine)[..., None] * (0.6 + 0.4 * sstep(0, 0.1, r_ / 1.25 - row))[..., None]
     elif name == "panel":
         xs, ys = np.meshgrid(tl.xs, tl.ys)
         out = rgb((0.30, 0.19, 0.12)) * (0.85 + 0.15 * np.sin(xs * 9 + 3 * fine) * 0.5 + 0.08 * mid)[..., None]
@@ -472,7 +481,29 @@ def office():
     return spec, W, H
 
 
-MAPS = {"sw-office": ("The private office", office), "sw-chasm": ("The dark chasm", chasm_room), "sw-lobby": ("The lobby", lobby), "sw-door": ("The door room", door_room), "sw-reception": ("Reception, behind the door", reception)}
+def arena():
+    W, H = 26, 20
+    from shapely.affinity import scale as sc
+    pit = sc(Point(*sq(13, 10)).buffer(7.2 * S, quad_segs=40), 1.25, 1.0)
+    ring = sc(Point(*sq(13, 10)).buffer(8.0 * S, quad_segs=40), 1.25, 1.0)
+    stands = sc(Point(*sq(13, 10)).buffer(9.6 * S, quad_segs=40), 1.22, 1.0).intersection(rect(0.5, 0.5, 25.5, 19.5))
+    gates = [rect(-0.5, 8.8, 4.5, 11.2), rect(21.5, 8.8, 26.5, 11.2)]
+    open_ = [(stands, "planks"), (ring, "sewerflag"), (unary_union(gates), "sewerflag"), (pit, "sand")]
+    props = []
+    for i in range(14):
+        a = 2 * math.pi * i / 14 + 0.22
+        if abs(math.sin(a)) < 0.2: continue
+        props.append(dict(kind="lamp", x=(13 + 9.6 * math.cos(a)) * S, y=(10 + 7.7 * math.sin(a)) * S, r=6.5, col=(1.0, 0.70, 0.35)))
+    for (x, y) in ((8.5, 6.5), (17.5, 13.5), (11, 13), (15.5, 6.8)):
+        props.append(dict(kind="post", x=x * S, y=y * S))
+    props += [dict(kind="portcullis", x=4.6 * S, y=10 * S, a=math.pi / 2, w=2.4 * S), dict(kind="portcullis", x=21.4 * S, y=10 * S, a=math.pi / 2, w=2.4 * S),
+              dict(kind="rack", x=13 * S, y=3.0 * S, a=0.0, w=5), dict(kind="bones", x=18.8 * S, y=10.6 * S, n=3), dict(kind="barrel", x=2.2 * S, y=8.2 * S), dict(kind="crate", x=24.0 * S, y=12.0 * S, a=0.3)]
+    lights = [(13, 10, 11, (1.0, 0.72, 0.40), 1.0)]
+    spec = dict(open=open_, props=props, dark=0.5, lights=lights, grade=(1.05, 0.99, 0.92), brickwalls=True)
+    return spec, W, H
+
+
+MAPS = {"ar-pit": ("The Pit", arena), "sw-office": ("The private office", office), "sw-chasm": ("The dark chasm", chasm_room), "sw-lobby": ("The lobby", lobby), "sw-door": ("The door room", door_room), "sw-reception": ("Reception, behind the door", reception)}
 
 if __name__ == "__main__":
     os.makedirs("/home/claude/citymaps/out/sewer", exist_ok=True)

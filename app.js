@@ -38,6 +38,7 @@ const PRESET_MAPS = {
   "sw-door":      { name: "Sewers: The door room",        src: "maps/sewer/sw-door.jpg?v=1",      cols: 26, w: 1040, h: 800, grid: false },
   "sw-reception": { name: "Sewers: Reception",            src: "maps/sewer/sw-reception.jpg?v=1", cols: 22, w: 880,  h: 680, grid: false },
   "sw-zoffice":   { name: "Sewers: The private office",   src: "maps/sewer/sw-office.jpg?v=1",    cols: 22, w: 880,  h: 680, grid: false },
+  "ar-pit":       { name: "Sewers: The Pit (arena)",      src: "maps/sewer/ar-pit.jpg?v=1",       cols: 26, w: 1040, h: 800, grid: false },
   "ho-note":      { name: "Handout: The scavenger's note", src: "maps/sewer/ho-note.jpg?v=1",     cols: 16, w: 1600, h: 1000, grid: false }
 };
 const PRESET_TOKENS = {
@@ -57,9 +58,17 @@ const PRESET_TOKENS = {
   // The players never see "the Carver": his token is "Cael", said Kay-ell (Fleezy, Dec 6). Delifera calls him "K". One for when he steps out into reception, one in his office.
   "carver-rec":   { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
   "client":       { name: "A client",       kind: "npc", img: "tokens/client.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 16, y: 3,  size: 1, hidden: true },
-  "carver":       { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true }
+  "carver":       { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true },
+  // Dec 6: the Pit (arena) fighters, drafted by Claude, and the manor's butler. All hidden until revealed.
+  "brawler-1": { name: "Pit Brawler 1", kind: "npc", img: "tokens/brawler-1.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 8,  size: 1, hidden: true },
+  "brawler-2": { name: "Pit Brawler 2", kind: "npc", img: "tokens/brawler-2.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 10, size: 1, hidden: true },
+  "brawler-3": { name: "Pit Brawler 3", kind: "npc", img: "tokens/brawler-3.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 12, size: 1, hidden: true },
+  "eel":       { name: "The Eel",       kind: "npc", img: "tokens/eel.png",       hp: 33, max: 33, ac: 14, im: 3, map: "ar-pit", x: 20, y: 9,  size: 1, hidden: true },
+  "tusk":      { name: "Old Tusk",      kind: "npc", img: "tokens/tusk.png",      hp: 52, max: 52, ac: 15, im: 1, map: "ar-pit", x: 20, y: 10, size: 1, hidden: true },
+  "hexer":     { name: "Pit Hexer",     kind: "npc", img: "tokens/hexer.png",     hp: 27, max: 27, ac: 12, im: 2, map: "ar-pit", x: 20, y: 11, size: 1, hidden: true },
+  "butler":    { name: "The butler",    kind: "npc", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-keep", x: 94, y: 58, size: 1, hidden: true }
 };
-const SEED_V = 4, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"] };   // added once to a table seeded earlier
+const SEED_V = 5, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -1069,8 +1078,8 @@ function renderMarks() {
     if (d.map !== active) continue;
     const near = nearShop(d), b = el("button", "shopmark" + (near ? " near" : ""));
     b.style.left = d.x * gp_ + "px"; b.style.top = d.y * gp_ + "px";
-    b.append(el("span", "coin", "¤")); if (near) b.append(el("span", "lbl", d.name));
-    b.title = near ? "See what's for sale" : "A merchant. Walk closer to see the stock.";
+    b.append(el("span", "coin", d.icon || "¤")); if (near) b.append(el("span", "lbl", d.name));
+    b.title = near ? "Take a look" : "Walk closer to see what this is.";
     b.addEventListener("pointerdown", e => e.stopPropagation());
     b.onclick = () => { if (!nearShop(d)) return; shopLocal = d.id; $("shop").hidden = false; renderShop(); };
     marksEl.append(b);
@@ -1087,6 +1096,8 @@ function renderShop() {
   const buyer = tokens[shopBuyer], c = $("shopcard"), sold = shop.sold || {}; c.textContent = "";
   const head = el("div", "row between"); const ttl = el("div"); ttl.append(el("h2", null, def.name), el("p", "dim", def.where + ". " + def.blurb));
   const x = el("button", null, "Close"); x.onclick = () => { m.hidden = true; shopLocal = null; renderShop(); }; head.append(ttl, x); c.append(head);
+  for (const line of def.info || []) c.append(el("p", "sinfo", line));
+  if (!def.items) return;
   const who = el("div", "row shopwho");
   if (DM) {
     const ps = el("select"); ps.setAttribute("aria-label", "Buying for"); for (const [id, t] of pcs) { const o = el("option", null, t.name); o.value = id; ps.append(o); }
@@ -1247,7 +1258,7 @@ function openPick() {
 /* ---------- DM tools ---------- */
 function renderMapSel() {
   const s = $("mapsel"); s.textContent = "";
-  const groups = [["Sewers", id => id === "drains" || id.startsWith("sw-"), /^Sewers: /], ["Handouts", id => id.startsWith("ho-"), /^Handout: /],
+  const groups = [["Sewers", id => id === "drains" || id.startsWith("sw-") || id.startsWith("ar-"), /^Sewers: /], ["Handouts", id => id.startsWith("ho-"), /^Handout: /],
                   ["Lastlight", id => id.startsWith("ll-"), /^Lastlight: /]].map(([label, test, strip]) => { const g = el("optgroup"); g.label = label; return { g, test, strip }; });
   const rank = id => { const i = Object.keys(PRESET_MAPS).indexOf(id); return i < 0 ? 999 : i; };      // route order, not alphabetical
   for (const [id, m] of Object.entries(maps).sort((a, b) => rank(a[0]) - rank(b[0]))) {
