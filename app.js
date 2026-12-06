@@ -307,7 +307,7 @@ function tokenAt(p) {
 }
 function beginTokDrag(id, e, capEl) {
   const t = tokens[id]; if (!t) return;
-  if (pending && pending.id === id) { sel = id; renderSel(); return; }   // answer the prompt first
+  if ((pending && pending.id === id) || t.pend) { sel = id; renderSel(); showConfirm(); return; }   // answer the prompt first
   sel = id; selShape = null; renderSel(); renderTokens(); renderShapes();
   if (!canMove(id, t)) return;
   const p = toWorld(e), gp = g();
@@ -341,22 +341,42 @@ function drawPath(d, fx, fy, ft, left) {
   svg.append(sv("rect", { x: Math.round(fx) * gp + 4, y: Math.round(fy) * gp + 4, width: (t.size || 1) * gp - 8, height: (t.size || 1) * gp - 8, rx: 10, fill: "none", stroke: col, "stroke-width": 6 }));
 }
 let pending = null;   // { id, sx, sy, x, y, ft }
+let flashTimer = null;
 function showConfirm() {
-  const box = $("mvask"); box.textContent = "";
-  if (!pending || !tokens[pending.id] || tokens[pending.id].map !== active) { box.hidden = true; $("mvpath").textContent = ""; return; }
+  const box = $("mvask");
+  if (flashTimer) return;   // a "too far" note is showing; it calls back when done
+  box.textContent = ""; box.classList.remove("note");
+  // An unanswered move lives on the token (pend), so a refresh or a second screen still asks.
+  if (pending && (!tokens[pending.id] || !tokens[pending.id].pend)) pending = null;
+  if (!pending) for (const [id, tk] of Object.entries(tokens)) if (tk.pend && tk.map === active && canEdit(id, tk)) { pending = { id, sx: tk.pend.sx, sy: tk.pend.sy, x: tk.x, y: tk.y, ft: tk.pend.ft }; break; }
+  if (!pending || tokens[pending.id].map !== active) { box.hidden = true; if (!dragging) $("mvpath").textContent = ""; return; }
   const t = tokens[pending.id], gp = g(), left = effSpeed(t) - usedFt(t), over = pending.ft > left;
+  pending.x = t.x; pending.y = t.y;
   box.hidden = false;
   box.style.left = (pending.x + (t.size || 1) / 2) * gp + "px"; box.style.top = (pending.y + (t.size || 1)) * gp + "px";
   box.classList.toggle("over", over);
   box.append(el("div", "q", `Move ${pending.ft} ft?`), el("div", "s", over ? `Only ${Math.max(0, left)} ft left this round` : `${left - pending.ft} ft left after`));
   const row = el("div", "btns");
   const yes = el("button", "yes", "✓"); yes.title = "Confirm the move"; yes.setAttribute("aria-label", "Confirm the move");
-  yes.disabled = over && !DM;
-  yes.onclick = () => { const p = pending; pending = null; upd("tokens/" + p.id, { mv: { r: turn.round || 1, ft: usedFt(tokens[p.id]) + p.ft, dash: !!(t.mv && t.mv.r === turn.round && t.mv.dash) } }); showConfirm(); };
+  yes.disabled = over;
+  yes.onclick = () => {
+    const p = pending, tk = tokens[p.id]; if (!tk) return;
+    if (p.ft > effSpeed(tk) - usedFt(tk)) { showConfirm(); return; }   // checked again on click
+    pending = null; delete tokens[p.id].pend;
+    upd("tokens/" + p.id, { pend: null, mv: { r: turn.round || 1, ft: usedFt(tk) + p.ft, dash: !!(tk.mv && tk.mv.r === turn.round && tk.mv.dash) } }); showConfirm();
+  };
   const no = el("button", "no", "✗"); no.title = "Put it back"; no.setAttribute("aria-label", "Cancel the move and put the token back");
-  no.onclick = () => { const p = pending; pending = null; upd("tokens/" + p.id, { x: p.sx, y: p.sy }); showConfirm(); };
+  no.onclick = () => { const p = pending; pending = null; if (tokens[p.id]) delete tokens[p.id].pend; upd("tokens/" + p.id, { x: p.sx, y: p.sy, pend: null }); showConfirm(); };
   row.append(yes, no); box.append(row);
   box.onpointerdown = ev => ev.stopPropagation();
+}
+function flashNote(id, text) {
+  const t = tokens[id], box = $("mvask"), gp = g(); if (!t) return;
+  box.textContent = ""; box.hidden = false; box.className = "mvask over note";
+  box.style.left = (t.x + (t.size || 1) / 2) * gp + "px"; box.style.top = (t.y + (t.size || 1)) * gp + "px";
+  box.append(el("div", "q", text[0]), el("div", "s", text[1]));
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { flashTimer = null; box.classList.remove("note"); showConfirm(); }, 2200);
 }
 function tokMove(e) {
   if (!dragging || e.pointerId !== dragging.pid) return;
@@ -383,10 +403,21 @@ function tokUp(e) {
   const p = toWorld(e), gp = g();
   let fx = (p.x - d.ox) / gp, fy = (p.y - d.oy) / gp;
   if (!e.altKey) { fx = Math.round(fx); fy = Math.round(fy); }
-  upd("tokens/" + d.id, { x: fx, y: fy });
   const t = tokens[d.id], ft = cellDist(d.sx, d.sy, fx, fy);
-  if (budgeted(d.id, t) && ft > 0) { pending = { id: d.id, sx: d.sx, sy: d.sy, x: fx, y: fy, ft }; showConfirm(); }
-  else $("mvpath").textContent = "";
+  const free = DM && e.shiftKey;   // DM: hold Shift while dropping to place a token without spending movement
+  if (budgeted(d.id, t) && ft > 0 && !free) {
+    const left = Math.max(0, effSpeed(t) - usedFt(t));
+    $("mvpath").textContent = "";
+    if (ft > left) {
+      upd("tokens/" + d.id, { x: d.sx, y: d.sy });
+      flashNote(d.id, [`Too far: ${ft} ft`, left ? `Only ${left} ft left this round` : "No movement left this round"]);
+      return;
+    }
+    const pend = { sx: d.sx, sy: d.sy, ft };
+    tokens[d.id] = Object.assign({}, t, { x: fx, y: fy, pend });   // show it now; the database echo follows
+    upd("tokens/" + d.id, { x: fx, y: fy, pend });
+    pending = { id: d.id, sx: d.sx, sy: d.sy, x: fx, y: fy, ft }; showConfirm();
+  } else { upd("tokens/" + d.id, { x: fx, y: fy }); $("mvpath").textContent = ""; }
 }
 
 /* ---------- HP maths ---------- */
@@ -673,7 +704,7 @@ function renderTurn() {
     const end = el("button", null, "End fight");
     end.onclick = () => {
       R.child("turn").set({ on: false });
-      for (const [id, t] of Object.entries(tokens)) if (t.map === active && t.init != null) R.child("tokens/" + id + "/init").remove();
+      for (const [id, t] of Object.entries(tokens)) { if (t.map === active && t.init != null) R.child("tokens/" + id + "/init").remove(); if (t.pend) R.child("tokens/" + id + "/pend").remove(); }
     };
     c.append(rm, st, pv, end);
   } else if (turn.on && turn.active === meId) {
@@ -923,7 +954,7 @@ firebase.auth().signInAnonymously().then(async () => {
   R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); });
   R.child("active").on("value", s => { active = s.val(); fitted = null; sel = null; selShape = null; setMode(null); renderSel(); applyMap(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
-  R.child("tokens").on("value", s => { tokens = s.val() || {}; renderAll(); if (pending) showConfirm(); });
+  R.child("tokens").on("value", s => { tokens = s.val() || {}; renderAll(); showConfirm(); });
   R.child("turn").on("value", s => { turn = s.val() || {}; renderTokens(); renderTurn(); renderSel(); if (pending) showConfirm(); });
   R.child("fog").on("value", s => { fog = s.val() || {}; renderFog(); });
   R.child("shapes").on("value", s => { shapes = s.val() || {}; renderShapes(); if (selShape) renderSel(); });
