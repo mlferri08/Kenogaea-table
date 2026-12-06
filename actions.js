@@ -55,6 +55,9 @@ window.KT_ACTIONS = {
 
 /* Monster actions, matched by the start of the token's name. */
 window.KT_MONSTERS = [
+  { match: /^Scavenger/i, items: [   // 2024 Bandit
+    { g: "Attacks", n: "Scimitar", hit: 3, dmg: "1d6+1", type: "slashing", rng: "5 ft", cost: "A" },
+    { g: "Attacks", n: "Light Crossbow", hit: 3, dmg: "1d8+1", type: "piercing", rng: "80/320 ft", cost: "A" } ] },
   { match: /^Swarm of Rats/i, items: [
     { g: "Attacks", n: "Bites", hit: 2, dmg: "2d4", bloodied: "1d4", type: "piercing", rng: "5 ft", cost: "A", note: "At 7 HP or less: 1d4." } ] },
   { match: /^Risen/i, items: [

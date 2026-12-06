@@ -31,7 +31,13 @@ const PRESET_MAPS = {
   "ll-gatehold": { name: "Lastlight: Gatehold", src: "maps/lastlight/gatehold.jpg?v=1", cols: 120, w: 4800, h: 3840, grid: false },
   "ll-guildworks": { name: "Lastlight: The Guildworks", src: "maps/lastlight/guildworks.jpg?v=1", cols: 154, w: 6160, h: 4200, grid: false },
   "ll-docks": { name: "Lastlight: Riverdocks", src: "maps/lastlight/docks.jpg?v=1", cols: 136, w: 5440, h: 5560, grid: false },
-  "ll-warrens": { name: "Lastlight: The Low Warrens", src: "maps/lastlight/warrens.jpg?v=1", cols: 152, w: 6080, h: 4120, grid: false }
+  "ll-warrens": { name: "Lastlight: The Low Warrens", src: "maps/lastlight/warrens.jpg?v=1", cols: 152, w: 6080, h: 4120, grid: false },
+  // Session 1, past the rats (Fleezy's plan, Dec 6): chasm, lobby, the door room, reception; plus the scavenger's note
+  "sw-chasm":     { name: "Sewers: The dark chasm",       src: "maps/sewer/sw-chasm.jpg?v=1",     cols: 32, w: 1280, h: 960, grid: false },
+  "sw-lobby":     { name: "Sewers: The lobby",            src: "maps/sewer/sw-lobby.jpg?v=1",     cols: 24, w: 960,  h: 800, grid: false },
+  "sw-door":      { name: "Sewers: The door room",        src: "maps/sewer/sw-door.jpg?v=1",      cols: 26, w: 1040, h: 800, grid: false },
+  "sw-reception": { name: "Sewers: Reception",            src: "maps/sewer/sw-reception.jpg?v=1", cols: 22, w: 880,  h: 680, grid: false },
+  "ho-note":      { name: "Handout: The scavenger's note", src: "maps/sewer/ho-note.jpg?v=1",     cols: 16, w: 1600, h: 1000, grid: false }
 };
 const PRESET_TOKENS = {
   "pc-bahookie": { name: "Bahookie McGee",   kind: "pc", color: "#d9792e", hp: 12, max: 12, ac: 15, im: 2,  map: "drains", x: 2, y: 4, size: 1 },
@@ -40,8 +46,15 @@ const PRESET_TOKENS = {
   "pc-adam":     { name: "Adam",             kind: "pc", color: "#b52336", hp: 13, max: 13, ac: 18, im: 2,  map: "offstage", x: 0, y: 0, size: 1 },
   "rats-1": { name: "Swarm of Rats 1", kind: "npc", img: "tokens/rats-1.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 10, y: 3, size: 1, hidden: true },
   "rats-2": { name: "Swarm of Rats 2", kind: "npc", img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
-  "rats-3": { name: "Swarm of Rats 3", kind: "npc", img: "tokens/rats-3.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 12, y: 1, size: 1, hidden: true }
+  "rats-3": { name: "Swarm of Rats 3", kind: "npc", img: "tokens/rats-3.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 12, y: 1, size: 1, hidden: true },
+  // Session 1 additions (Dec 6). Scavengers use the 2024 Bandit. The doorman and receptionist have no stats yet.
+  "scav-1": { name: "Scavenger 1", kind: "npc", img: "tokens/scav-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 1, y: 9, size: 1, hidden: true },
+  "scav-2": { name: "Scavenger 2", kind: "npc", img: "tokens/scav-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 21, y: 15, size: 1, hidden: true },
+  "scav-3": { name: "Scavenger 3", kind: "npc", img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
+  "doorman":      { name: "Tauren doorman", kind: "npc", img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
+  "receptionist": { name: "Receptionist",   kind: "npc", img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true }
 };
+const SEED_V = 2, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -306,6 +319,7 @@ function renderTokens() {
       const hb = el("div", "hpb"); hb.append(el("i")); e.append(hb);
       e.append(el("div", "cds"));
     }
+    e.querySelector(".hpb").hidden = !t.max;      // no HP set (story NPCs): no bar
     const i = e.querySelector(".hpb i"), pct = t.max ? Math.max(0, Math.min(1, t.hp / t.max)) : 1;
     i.style.width = pct * 100 + "%"; i.className = t.hp <= 0 ? "dn" : pct <= 0.5 ? "bl" : "";
     const cds = e.querySelector(".cds"); cds.textContent = "";
@@ -1103,12 +1117,14 @@ function openPick() {
 /* ---------- DM tools ---------- */
 function renderMapSel() {
   const s = $("mapsel"); s.textContent = "";
-  const city = el("optgroup"); city.label = "Lastlight";
+  const groups = [["Sewers", id => id === "drains" || id.startsWith("sw-"), /^Sewers: /], ["Handouts", id => id.startsWith("ho-"), /^Handout: /],
+                  ["Lastlight", id => id.startsWith("ll-"), /^Lastlight: /]].map(([label, test, strip]) => { const g = el("optgroup"); g.label = label; return { g, test, strip }; });
   for (const [id, m] of Object.entries(maps)) {
-    const o = el("option", null, id.startsWith("ll-") ? m.name.replace(/^Lastlight: /, "") : m.name); o.value = id;
-    (id.startsWith("ll-") ? city : s).append(o);
+    const grp = groups.find(x => x.test(id));
+    const o = el("option", null, grp ? m.name.replace(grp.strip, "") : m.name); o.value = id;
+    (grp ? grp.g : s).append(o);
   }
-  if (city.children.length) s.append(city);
+  for (const { g } of groups) if (g.children.length) s.append(g);
   s.value = active || "";
 }
 if (DM) {
@@ -1174,10 +1190,13 @@ async function shrink(file, max, type) {
 function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); renderParty(); }
 async function seed() {
   const s = await R.child("seeded").once("value");
-  if (!s.val()) { await R.update({ maps: PRESET_MAPS, tokens: PRESET_TOKENS, active: "drains", curtain: false, turn: { on: false }, seeded: true }); return; }
+  if (!s.val()) { await R.update({ maps: PRESET_MAPS, tokens: PRESET_TOKENS, active: "drains", curtain: false, turn: { on: false }, seeded: true, seedv: SEED_V }); return; }
   // maps added to the presets after the first seed (the Lastlight districts) join the live table once
   const have = (await R.child("maps").once("value")).val() || {}, add = {};
   for (const [id, m] of Object.entries(PRESET_MAPS)) if (!have[id]) add["maps/" + id] = m;
+  const v = (await R.child("seedv").once("value")).val() || 1;
+  for (let k = v + 1; k <= SEED_V; k++) for (const id of SEED_V_TOKENS[k] || []) if (PRESET_TOKENS[id]) add["tokens/" + id] = PRESET_TOKENS[id];
+  if (v < SEED_V) add.seedv = SEED_V;
   if (Object.keys(add).length) await R.update(add);
 }
 firebase.auth().signInAnonymously().then(async () => {
