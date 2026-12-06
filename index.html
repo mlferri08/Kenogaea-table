@@ -24,14 +24,16 @@
       <div id="grid"></div>
       <div id="tokens">
         <svg id="shapes" class="layer"></svg>
-        <svg id="fog" class="layer"><defs><mask id="fogmask" maskUnits="userSpaceOnUse"></mask></defs><rect id="fogfill" x="0" y="0" fill="#05040a" mask="url(#fogmask)"/><rect id="fogprev" fill="none" stroke-width="8" stroke-dasharray="20 12" width="0" height="0"/></svg>
+        <svg id="fog" class="layer"><defs><filter id="fogsoft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="14"/></filter><mask id="fogmask" maskUnits="userSpaceOnUse"></mask></defs><rect id="fogfill" x="0" y="0" fill="#05040a" mask="url(#fogmask)"/><rect id="fogprev" fill="none" stroke-width="8" stroke-dasharray="20 12" width="0" height="0"/></svg>
         <svg id="measures" class="layer"></svg>
       </div>
       <div id="pings"></div>
       <div id="ruler" hidden></div>
     </div>
     <div id="modehint" hidden></div>
-    <div id="curtain" hidden><p>The DM is setting the scene…</p></div>
+    <div id="rail" class="rail" hidden aria-label="Turn order"></div>
+    <div id="seal" class="seal" hidden aria-live="polite"></div>
+    <div id="curtain" hidden><div class="cdl act lone"><div class="flame"></div><div class="wax" style="--h:.8"></div></div><p>The DM is setting the scene.</p></div>
     <div class="zoom">
       <button id="zin" title="Zoom in">+</button>
       <button id="zout" title="Zoom out">−</button>
@@ -135,7 +137,7 @@
 
 <div id="pick" class="modal" hidden>
   <div class="card">
-    <h2>Who are you?</h2>
+    <h2>Who's at the table?</h2>
     <div id="picklist"></div>
   </div>
 </div>

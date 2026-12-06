@@ -111,10 +111,10 @@ function roll(exprRaw) {
   return { total, detail: detail.join(" ").replace(/^\+/, ""), nat: nat === 20 || nat === 1 ? nat : null, mode };
 }
 function myName() { return DM ? "DM" : (tokens[meId] && tokens[meId].name) || "Someone"; }
-function postRoll(expr, label, forceSecret) {
+function postRoll(expr, label, forceSecret, who) {
   let r; try { r = roll(expr); } catch (e) { flashExpr(e.message); return null; }
   const sec = !!forceSecret || (DM && $("secret").checked);
-  R.child("rolls").push({ who: myName(), expr: (label ? label + ": " : "") + expr, detail: r.detail, total: r.total, nat: r.nat, sec, t: NOW });
+  R.child("rolls").push({ who: who || myName(), expr: (label ? label + ": " : "") + expr, detail: r.detail, total: r.total, nat: r.nat, sec, t: NOW });
   return r;
 }
 function flashExpr(msg) { const i = $("rollexpr"); i.value = ""; i.placeholder = msg; setTimeout(() => i.placeholder = "1d20+5, 2d6+3, 1d20+4 adv", 2500); }
@@ -126,7 +126,7 @@ function addLog(key, r) {
   const li = el("li", (r.nat === 20 ? "n20" : r.nat === 1 ? "n1" : "") + (r.sec ? " sec" : ""));
   li.id = "r-" + key;
   const top = el("div"); top.append(el("b", null, String(r.total)), document.createTextNode("  " + (r.who || "") + (r.sec ? " (secret)" : "")));
-  li.append(top, el("div", "d", `${r.expr} · ${r.detail}`));
+  li.append(top, el("div", "d", r.expr), el("div", "d", r.detail));
   $("log").prepend(li);
 }
 
@@ -324,12 +324,17 @@ function applyHp(id, v) {
 function renderSel() {
   const box = $("selbox"), s = $("sel");
   if (selShape && shapes[selShape]) { renderShapeSel(); return; }
-  const t = tokens[sel];
+  const cur = sel || (!DM && tokens[meId] ? meId : null);
+  const t = tokens[cur];
   if (!t || !visible(t)) { box.hidden = true; return; }
   box.hidden = false; s.textContent = "";
-  const head = el("div", "row between"); head.append(el("h3", null, t.name), el("span", "dim", t.kind === "pc" ? "Character" : (t.hidden ? "Hidden" : "")));
-  s.append(head);
-  const edit = canEdit(sel, t), id = sel;
+  const head = el("div", "phead");
+  const face = el("div", "pface");
+  if (t.img) { const im = el("img"); im.src = t.img; im.alt = ""; face.append(im); } else { face.textContent = initials(t.name); face.style.background = t.color || "#555"; }
+  if (t.color) face.style.setProperty("--c", t.color);
+  const nm = el("div"); nm.append(el("h3", null, t.name), el("span", "dim", (t.kind === "pc" ? (cur === meId && !DM ? "You" : "Character") : (t.hidden ? "Hidden" : "")) + (t.ac != null && (DM || t.kind === "pc") ? `   AC ${t.ac}` : "")));
+  head.append(face, nm); s.append(head);
+  const edit = canEdit(cur, t), id = cur;
   const hp = el("div", "hp"); hp.append(el("b", null, edit ? `${t.hp} / ${t.max}${t.temp ? "  +" + t.temp + " temp" : ""}` : hpText(t)));
   if (edit) {
     const inp = el("input"); inp.placeholder = "−5, +3 or =12"; inp.setAttribute("aria-label", "Change HP");
@@ -368,7 +373,7 @@ function renderSel() {
     s.append(st);
     const r2 = el("div", "row wrap");
     const ri = el("button", null, "Roll initiative");
-    ri.onclick = () => { const x = postRoll(`1d20${(t.im || 0) >= 0 ? "+" : ""}${t.im || 0}`, t.name + " initiative", DM && t.kind === "npc"); if (x) R.child("tokens/" + id + "/init").set(x.total); };
+    ri.onclick = () => { const x = postRoll(`1d20${(t.im || 0) >= 0 ? "+" : ""}${t.im || 0}`, "Initiative", DM && t.kind === "npc", t.name); if (x) R.child("tokens/" + id + "/init").set(x.total); };
     const pic = el("label", "btnlike", "Change picture"); const pf = el("input"); pf.type = "file"; pf.accept = "image/*"; pf.hidden = true;
     pf.onchange = async () => { if (pf.files[0]) R.child("tokens/" + id + "/img").set(await shrink(pf.files[0], 256, "image/webp")); };
     pic.append(pf);
@@ -403,7 +408,7 @@ function deathSaves(id, t) {
   if (d.f < 3 && d.s < 3) {
     const rb = el("button", "main", "Roll death save");
     rb.onclick = () => {
-      const r = postRoll("1d20", t.name + " death save"); if (!r) return;
+      const r = postRoll("1d20", "Death save", false, t.name); if (!r) return;
       const v = r.total;
       if (v === 20) upd("tokens/" + id, { hp: 1, ds: null });
       else if (v === 1) upd("tokens/" + id, { ds: { s: d.s, f: Math.min(3, d.f + 2) } });
@@ -422,11 +427,12 @@ function renderFog() {
   const on = !!(m && m.fog);
   svg.style.display = on ? "" : "none";
   if (!on) return;
-  mk.append(sv("rect", { x: 0, y: 0, width: m.w, height: m.h, fill: "white" }));
+  const grp = sv("g", { filter: "url(#fogsoft)" }); mk.append(grp);
+  grp.append(sv("rect", { x: -200, y: -200, width: m.w + 400, height: m.h + 400, fill: "white" }));
   const gp = g();
-  for (const r of Object.values(fog[active] || {})) mk.append(sv("rect", { x: r.x * gp, y: r.y * gp, width: r.w * gp, height: r.h * gp, fill: r.c ? "white" : "black" }));
+  for (const r of Object.values(fog[active] || {})) grp.append(sv("rect", { x: r.x * gp, y: r.y * gp, width: r.w * gp, height: r.h * gp, fill: r.c ? "white" : "black" }));
   $("fogfill").setAttribute("width", m.w); $("fogfill").setAttribute("height", m.h);
-  $("fogfill").setAttribute("fill-opacity", DM ? 0.55 : 1);
+  $("fogfill").setAttribute("fill-opacity", DM ? 0.55 : 0.97);
 }
 function drawFogPreview() {
   const a = act, p = $("fogprev");
@@ -552,6 +558,7 @@ function renderTurn() {
     ol.append(li);
   }
   if (!ol.children.length) ol.append(el("li", "dim", "Nobody has rolled initiative on this map."));
+  renderRail();
   $("round").textContent = turn.on ? "Round " + (turn.round || 1) : "";
   const c = $("turnctl"); c.textContent = "";
   if (DM) {
@@ -576,6 +583,49 @@ function renderTurn() {
   }
 }
 
+
+/* ---------- candle rail: the turn order as candles over the map ---------- */
+function candleHeight(t) {
+  if (!t.max) return 1;
+  const pct = Math.max(0, Math.min(1, t.hp / t.max));
+  if (DM || t.kind === "pc") return pct;
+  return t.hp <= 0 ? 0 : pct <= 0.5 ? 0.5 : 1;   // players only learn healthy / bloodied / down
+}
+function shortName(n) {
+  const w = String(n).split(/\s+/).filter(Boolean);
+  return w.length > 1 && /^\d+$/.test(w[w.length - 1]) ? w[0] + " " + w[w.length - 1] : w[0] || "?";
+}
+function renderRail() {
+  const rail = $("rail"), o = order(true);
+  rail.hidden = !o.length; rail.textContent = "";
+  for (const [id, t] of o) {
+    const dead = t.max > 0 && t.hp <= 0 && !dying(t), dy = dying(t);
+    const c = el("button", "cdl" + (turn.on && turn.active === id ? " act" : "") + (dead ? " out" : "") + (dy ? " dying" : "") + (t.kind === "pc" ? " pc" : " npc") + (id === meId ? " me" : ""));
+    c.title = `${t.name}: initiative ${t.init}${hpText(t) ? ", " + hpText(t) : ""}`;
+    c.append(el("div", "flame"));
+    const w = el("div", "wax"); w.style.setProperty("--h", candleHeight(t)); if (t.kind === "pc" && t.color) w.style.setProperty("--c", t.color); c.append(w);
+    c.append(el("span", "cn", shortName(t.name)), el("span", "ci", String(t.init)));
+    if (t.hidden) c.classList.add("hid");
+    c.onclick = () => { sel = id; selShape = null; renderSel(); renderTokens(); };
+    rail.append(c);
+  }
+  if (!DM && turn.on && turn.active === meId) {
+    const end = el("button", "railend", "End my turn"); end.onclick = () => step(1); rail.append(end);
+  }
+}
+
+/* ---------- roll seal: the newest roll stamped over the map ---------- */
+let sealTimer = null, logReady = false;
+function showSeal(r) {
+  if (!logReady || (r.sec && !DM)) return;
+  const s = $("seal"); s.textContent = "";
+  s.className = "seal" + (r.nat === 20 ? " n20" : r.nat === 1 ? " n1" : "");
+  const disc = el("div", "disc"); disc.append(el("b", null, String(r.total)));
+  s.append(disc, el("div", "who", r.who || ""), el("div", "what", r.expr || ""));
+  s.hidden = false; void s.offsetWidth; s.classList.add("in");
+  clearTimeout(sealTimer); sealTimer = setTimeout(() => { s.classList.remove("in"); s.classList.add("out"); setTimeout(() => s.hidden = true, 450); }, 2800);
+}
+
 /* ---------- who am I ---------- */
 function renderMe() {
   const w = $("whoami");
@@ -588,7 +638,7 @@ function renderMe() {
 function openPick() {
   const m = $("pick"), list = $("picklist"); list.textContent = ""; m.dataset.shown = 1;
   for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc") {
-    const b = el("button", null, t.name); b.onclick = () => { meId = id; localStorage.setItem("kt_me", id); m.hidden = true; renderAll(); };
+    const b = el("button", null, t.name); b.style.setProperty("--c", t.color || "#888"); b.onclick = () => { meId = id; localStorage.setItem("kt_me", id); m.hidden = true; renderAll(); };
     list.append(b);
   }
   const w = el("button", null, "Just watching"); w.onclick = () => { meId = null; localStorage.removeItem("kt_me"); m.hidden = true; renderAll(); };
@@ -682,7 +732,8 @@ firebase.auth().signInAnonymously().then(async () => {
     view.s = v.s; view.tx = stage.clientWidth / 2 - v.cx * v.s; view.ty = stage.clientHeight / 2 - v.cy * v.s; applyView();
   });
   const rq = R.child("rolls").limitToLast(60);
-  rq.on("child_added", s => addLog(s.key, s.val()));
+  rq.on("child_added", s => { addLog(s.key, s.val()); showSeal(s.val()); });
+  rq.once("value").then(() => { logReady = true; });
   rq.on("child_removed", s => { const li = $("r-" + s.key); if (li) li.remove(); });
 }).catch(e => conn("Couldn't sign in: " + (e.code || e.message)));
 })();
