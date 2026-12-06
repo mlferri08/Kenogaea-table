@@ -55,10 +55,10 @@ const PRESET_MAPS = {
   "ho-note":      { name: "Handout: The scavenger's note", src: "maps/sewer/ho-note.jpg?v=1",     cols: 16, w: 1600, h: 1000, grid: false }
 };
 const PRESET_TOKENS = {
-  "pc-bahookie": { name: "Bahookie McGee",   kind: "pc", color: "#d9792e", hp: 12, max: 12, ac: 15, im: 2,  map: "drains", x: 2, y: 4, size: 1 },
-  "pc-brandolf": { name: "Brandolf the Guy", kind: "pc", color: "#9460ce", hp: 6,  max: 6,  ac: 14, im: 1,  map: "drains", x: 1, y: 5, size: 1 },
-  "pc-meep":     { name: "Meep",             kind: "pc", color: "#40a5a0", hp: 7,  max: 7,  ac: 9,  im: -1, map: "drains", x: 2, y: 6, size: 1 },
-  "pc-adam":     { name: "Adam",             kind: "pc", color: "#b52336", hp: 13, max: 13, ac: 18, im: 2,  map: "offstage", x: 0, y: 0, size: 1 },
+  "pc-bahookie": { name: "Bahookie McGee",   kind: "pc", img: "tokens/pc-bahookie.webp", color: "#d9792e", hp: 12, max: 12, ac: 15, im: 2,  map: "drains", x: 2, y: 4, size: 1 },
+  "pc-brandolf": { name: "Brandolf the Guy", kind: "pc", img: "tokens/pc-brandolf.webp", color: "#9460ce", hp: 6,  max: 6,  ac: 14, im: 1,  map: "drains", x: 1, y: 5, size: 1 },
+  "pc-meep":     { name: "Meep",             kind: "pc", img: "tokens/pc-meep.webp", color: "#40a5a0", hp: 7,  max: 7,  ac: 9,  im: -1, map: "drains", x: 2, y: 6, size: 1 },
+  "pc-adam":     { name: "Adam",             kind: "pc", img: "tokens/pc-adam.webp", color: "#b52336", hp: 13, max: 13, ac: 18, im: 2,  map: "offstage", x: 0, y: 0, size: 1 },
   "rats-1": { name: "Swarm of Rats 1", kind: "npc", img: "tokens/rats-1.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 10, y: 3, size: 1, hidden: true },
   "rats-2": { name: "Swarm of Rats 2", kind: "npc", img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
   "rats-3": { name: "Swarm of Rats 3", kind: "npc", img: "tokens/rats-3.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 12, y: 1, size: 1, hidden: true },
