@@ -7,7 +7,8 @@ const $ = id => document.getElementById(id);
 const DM = new URLSearchParams(location.search).has("dm");
 if (DM) document.body.classList.add("dm");
 
-const conn = t => { $("conn").textContent = t; };
+const BUILD = ((document.querySelector('script[src*="app.js"]') || {}).src || "").split("v=")[1] || "dev";
+const conn = t => { $("conn").textContent = t; $("conn").title = "Build " + BUILD; };
 if (!window.FIREBASE_CONFIG) { conn("Not set up yet: config.js has no Firebase settings."); return; }
 
 firebase.initializeApp(window.FIREBASE_CONFIG);
@@ -168,6 +169,10 @@ let act = null, lastMeasure = 0, measureTimer = null;
 /* No text selection or native drag on the map: a stray selection made while panning
    would otherwise turn the next token grab into a browser drag and cancel it. */
 stage.addEventListener("dragstart", e => e.preventDefault());
+// Page-wide: this app never uses the browser's drag-and-drop. A selection anywhere (side panel, log, Ctrl+A)
+// would otherwise be picked up by a press on the map and dragged as a ghost snapshot of the page.
+document.addEventListener("dragstart", e => { if (!e.target.closest || !e.target.closest("input,textarea")) e.preventDefault(); }, true);
+stage.addEventListener("mousedown", e => { if (!e.target.closest(".zoom") && !e.target.closest(".mvask")) e.preventDefault(); }, true);
 stage.addEventListener("selectstart", e => { if (!e.target.closest || !e.target.closest(".zoom")) e.preventDefault(); });
 stage.addEventListener("pointerdown", e => {
   if (!e.target.closest(".zoom") && !e.target.closest(".mvask")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
@@ -893,6 +898,7 @@ function renderMapSel() {
   s.value = active || "";
 }
 if (DM) {
+  $("buildtag").textContent = "Build " + BUILD + ". If this number doesn't change after an update, press Ctrl+Shift+R.";
   $("mapsel").onchange = e => R.child("active").set(e.target.value);
   $("curtainbtn").onclick = () => R.child("curtain").set(!curtain);
   $("gridbtn").onclick = () => { if (active) R.child("maps/" + active + "/grid").set(!(maps[active] && maps[active].grid)); };

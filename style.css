@@ -224,3 +224,6 @@ body:not(.dm) #turnbox{display:none}
 .mvask .no{background:#6e1f2a;border-color:#e5737a;color:#fff}
 .mvline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
 .mvline button{min-height:26px;padding:0 10px}
+/* nothing on the page is selectable except text boxes and the dice log, so no stray selection can be dragged */
+body{-webkit-user-select:none;user-select:none}
+input,textarea,select,#log,#log *{-webkit-user-select:text;user-select:text}
