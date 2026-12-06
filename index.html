@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1796534530">
+<link rel="stylesheet" href="style.css?v=1796597005">
 </head>
 <body>
 <header class="bar">
@@ -51,7 +51,7 @@
     </section>
 
     <section class="box" id="partybox">
-      <div class="row between"><h2>Party</h2><span class="dmonly restbtns"><button id="shortrest">Short rest</button><button id="longrest">Long rest</button></span></div>
+      <div class="row between"><h2>Party</h2><button id="shopbtn" class="main" hidden>Shop</button><span class="dmonly restbtns"><button id="shortrest">Short rest</button><button id="longrest">Long rest</button></span></div>
       <div id="party"></div>
     </section>
 
@@ -93,6 +93,10 @@
 
     <section class="box dmonly" id="dmbox">
       <h2>DM</h2>
+      <div class="row wrap">
+        <select id="shopsel" aria-label="Open a shop"><option value="">Open a shop for everyone…</option></select>
+        <input id="payamt" type="number" min="0" placeholder="gp each" aria-label="Gold for each character" style="width:90px"><button id="paybtn">Pay party</button>
+      </div>
       <div class="row wrap">
         <select id="mapsel" aria-label="Map"></select>
         <button id="curtainbtn">Curtain</button>
@@ -144,6 +148,7 @@
   </aside>
 </div>
 
+<div id="shop" class="modal" hidden><div class="card" id="shopcard"></div></div>
 <div id="pick" class="modal" hidden>
   <div class="card">
     <h2>Who's at the table?</h2>
@@ -155,7 +160,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js?v=1796534530"></script>
+<script src="shops.js?v=1796597005"></script>
 <script src="actions.js?v=1796594703"></script>
-<script src="app.js?v=1796595940"></script>
+<script src="app.js?v=1796597005"></script>
 </body>
 </html>

@@ -1,0 +1,66 @@
+/* Lastlight's merchants and their stock (drafted Dec 6, 2026). Prices in gp.
+   map, x, y: where the merchant stands, in squares on that district map.  r: common | green | blue.  one: a single piece, gone once bought.  dm / for: shown to the DM only.
+   Price scale (Fleezy, Dec 6): green items 300-400 gp, blue 900-1,000 gp. */
+window.KT_SHOPS = [
+ { id: "provisioner", map: "ll-market", x: 28.4, y: 36.5, name: "The Provisioner", where: "Market Ring", blurb: "General goods, rations and travel gear.", items: [
+   { id: "ration", n: "Ration", r: "common", p: 0.5, d: "One day's food for one person." },
+   { id: "pack", n: "Explorer's Pack", r: "common", p: 10, d: "Backpack, bedroll, rope, torches, tinderbox, waterskin." },
+   { id: "healkit", n: "Healer's Kit", r: "common", p: 5, d: "Ten uses. Stabilise a dying creature without a check." },
+   { id: "poth", n: "Potion of Healing", r: "common", p: 50, d: "Bonus action. Regain 2d4+2 HP." },
+   { id: "lantern", n: "Everbright Lantern", r: "common", p: 75, d: "A hooded lantern that never needs oil." },
+   { id: "satchel", n: "Rationkeeper Satchel", r: "common", p: 90, one: true, d: "Once per long rest out of town, the party's rest costs 1 ration fewer." },
+   { id: "driftglobe", n: "Driftglobe", r: "green", p: 300, one: true, d: "A glass ball that floats beside you and sheds light on command. Once a day it can shine as daylight." } ] },
+ { id: "greenreach", map: "ll-guildworks", x: 110.7, y: 29.4, name: "Greenreach Apothecary", where: "The Guildworks", blurb: "Potions sold, herbs bought.", items: [
+   { id: "poth", n: "Potion of Healing", r: "common", p: 50, d: "Bonus action. Regain 2d4+2 HP." },
+   { id: "potg", n: "Potion of Greater Healing", r: "green", p: 150, d: "Bonus action. Regain 4d4+4 HP." },
+   { id: "antitox", n: "Antitoxin", r: "common", p: 50, d: "Advantage on saves against poison for 1 hour." },
+   { id: "alcfire", n: "Alchemist's Fire", r: "common", p: 50, d: "Throw 20 ft. 1d4 fire at the start of each of the target's turns until it's put out.", dm: "Fire does double damage to the risen (house rule)." },
+   { id: "wickbalm", n: "Wickbalm", r: "green", p: 120, d: "Rub it on (an action). For 1 hour, the first time you would drop to 0 HP, you drop to 1 instead." },
+   { id: "philter", n: "Philter of the Steady Hand", r: "common", p: 100, d: "Drink before working. Advantage on your next profession check." },
+   { id: "bandolier", n: "Brewer's Bandolier", r: "green", p: 350, one: true, d: "Six loops. A healing potion drawn from it heals the maximum instead of rolling.", for: "Meep (Alchemy)" } ] },
+ { id: "ironside", map: "ll-guildworks", x: 54.8, y: 25.7, name: "Ironside Smithy", where: "The Guildworks", blurb: "Dwarf-forged arms and armor.", items: [
+   { id: "shield", n: "Shield", r: "common", p: 10, d: "+2 AC." },
+   { id: "chainshirt", n: "Chain Shirt", r: "common", p: 50, d: "AC 13 + DEX (max 2)." },
+   { id: "breastplate", n: "Breastplate", r: "common", p: 400, d: "AC 14 + DEX (max 2). No Stealth penalty." },
+   { id: "forged", n: "Forge-Tempered Weapon", r: "green", p: 350, d: "Any simple or martial weapon, made to order in a day. +1 to attack and damage." },
+   { id: "embershield", n: "Ember-Rivet Shield", r: "green", p: 300, one: true, d: "A shield, +1: +3 AC in all." },
+   { id: "linkchain", n: "Linkwright's Chain", r: "green", p: 350, one: true, d: "A weighted chain, reach 10 ft. +1 to attack and damage. On a hit you can drag a Large or smaller target 5 ft toward you.", for: "Bahookie" },
+   { id: "anvilheart", n: "Anvilheart Plating", r: "blue", p: 950, one: true, d: "Bolts onto a warforged, or over armor. +1 AC. Once per long rest, when a hit would drop you to 0 HP, you drop to 1 instead. Attunement.", for: "Bahookie" } ] },
+ { id: "tannery", map: "ll-guildworks", x: 99.2, y: 76.2, name: "Tannery Row", where: "The Guildworks", blurb: "Leatherwork, bags, and pack animals from the stable.", items: [
+   { id: "leather", n: "Leather Armor", r: "common", p: 10, d: "AC 11 + DEX." },
+   { id: "studded", n: "Studded Leather", r: "common", p: 45, d: "AC 12 + DEX." },
+   { id: "mule", n: "Mule", r: "common", p: 8, d: "Carries 420 lb. Stubborn." },
+   { id: "tradekit", n: "Tradesman's Roll", r: "common", p: 80, d: "A leather roll of fine tools. +1 to checks for one profession, chosen when you buy it." },
+   { id: "quickboots", n: "Quickstep Boots", r: "green", p: 300, one: true, d: "Your speed is 10 ft faster." },
+   { id: "wardcoat", n: "Stitched Wardcoat", r: "green", p: 350, one: true, d: "Wards sewn into the lining. While you wear no armor, your AC is 13 + DEX. Attunement.", for: "Meep (AC 9) or Brandolf" },
+   { id: "bagholding", n: "Bag of Holding", r: "green", p: 400, one: true, d: "Bigger inside: holds 500 lb and always weighs 5." } ] },
+ { id: "lantern", map: "ll-lantern", x: 23.0, y: 52.6, name: "The Enchanter's Door", where: "The Lantern Close", blurb: "The enchanting trainer. Half-mad. Sells what he remembers making.", items: [
+   { id: "scroll1", n: "Spell Scroll, 1st level", r: "common", p: 100, d: "One 1st-level spell of your choice, cast once." },
+   { id: "warmage", n: "Wand of the War Mage", r: "green", p: 400, one: true, d: "+1 to spell attack rolls, and they ignore half cover. Attunement (spellcaster)." },
+   { id: "pearl", n: "Pearl of Power", r: "green", p: 400, one: true, d: "Once a day, regain one spent spell slot of 3rd level or lower. Attunement (spellcaster)." },
+   { id: "cloakprot", n: "Cloak of Protection", r: "green", p: 400, one: true, d: "+1 to AC and all saving throws. Attunement." },
+   { id: "smokeglass", n: "Smokeglass Lens", r: "blue", p: 950, one: true, d: "A monocle of grey glass. Each dawn, roll a d20 and keep the number. Once before the next dawn, replace any d20 roll you can see within 60 ft with it. Attunement.", for: "Brandolf (Divination)" } ] },
+ { id: "brasswick", map: "ll-market", x: 61.7, y: 36.8, name: "The Brasswick Exchange", where: "Market Ring", blurb: "A gnome banker. Holds your gold, sells to all sides.", items: [
+   { id: "candle", n: "Brasswick Corpse-Repellent Candle", r: "common", p: 10, d: "Burns a steady blue. Guaranteed to keep the walking dead at twenty paces.", dm: "It doesn't work. This is the Bible's \"Hollow-repellent candle\" (comic relief)." },
+   { id: "lockbox", n: "Clockwork Lockbox", r: "common", p: 60, d: "DC 20 to pick. Ticks when someone other than you touches it." },
+   { id: "sending", n: "Sending Stones, a pair", r: "green", p: 350, one: true, d: "Once a day, the holder of one stone can send 25 words to the holder of the other, who can reply." },
+   { id: "repeater", n: "Brasswick Repeater", r: "green", p: 350, one: true, d: "A clockwork hand crossbow. +1 to attack and damage, and it ignores the Loading property.", for: "Trent's rogue" },
+   { id: "overclock", n: "Overclock Coil", r: "blue", p: 900, one: true, d: "For a construct, or anyone in metal armor. Once per short rest, take one extra action on your turn. Until your next turn you can't take reactions. Attunement.", for: "Bahookie" } ] },
+ { id: "steppe", map: "ll-docks", x: 101.4, y: 57.2, name: "The Steppe Traders", where: "Riverdocks, east bank", blurb: "Orc traders from the Ashen Steppe. They keep the town rich.", items: [
+   { id: "warpaint", n: "Ashring Warpaint", r: "green", p: 100, d: "Lasts 8 hours: 5 temporary HP and advantage on initiative rolls." },
+   { id: "javelin", n: "Javelin of the Khan", r: "green", p: 350, one: true, d: "+1 to attack and damage. Flies back to your hand after you throw it." },
+   { id: "windhide", n: "Windhide Cloak", r: "green", p: 350, one: true, d: "Opportunity attacks against you have disadvantage. Once per short rest, Disengage as a bonus action." },
+   { id: "oathbinder", n: "Oathbinder", r: "blue", p: 950, one: true, d: "A steppe-forged longsword or greatsword. +1 to attack and damage. When you drop a creature to 0 HP with it, gain 1d8 temporary HP. Attunement.", for: "Adam" } ] },
+ { id: "fences", map: "ll-docks", x: 51.0, y: 102.8, name: "Fences and Smugglers", where: "Riverdocks", blurb: "Everyone smuggles. This is where it gets sold.", items: [
+   { id: "papers", n: "Forged Papers", r: "common", p: 25, d: "Passes a glance at a gate. Not a second look." },
+   { id: "pellets", n: "Smoke Pellets, three", r: "common", p: 60, d: "Throw one: a 10-ft cloud, heavily obscured, until the end of your next turn." },
+   { id: "shadowsilk", n: "Shadowsilk Hood", r: "green", p: 300, one: true, d: "Advantage on Stealth checks in dim light or darkness." },
+   { id: "gloves", n: "Gloves of Thievery", r: "green", p: 350, one: true, d: "+5 to Sleight of Hand checks and to picking locks." },
+   { id: "whisper", n: "Whisper", r: "blue", p: 950, one: true, d: "A dagger, +1 to attack and damage. Once per long rest on a hit: CON save DC 13 or take 2d10 poison and be Poisoned for 1 minute. Attunement.", for: "Trent's rogue" } ] },
+ { id: "exotic", map: "ll-market", x: 49.2, y: 61.4, name: "The Exotic Stalls", where: "Market Ring", blurb: "Travelling sellers. The stock changes every session.", items: [
+   { id: "pickled", n: "Jar of Pickled Lightning", r: "common", p: 80, d: "Throw 20 ft. Everything within 5 ft: DEX save DC 12, 2d6 lightning, half on a success." },
+   { id: "breath", n: "Candle of the Second Breath", r: "green", p: 150, d: "Burn it through a short rest. Everyone resting by it regains HP as if they spent one Hit Die, without spending it." },
+   { id: "luck", n: "Stone of Good Luck", r: "green", p: 400, one: true, d: "+1 to ability checks and saving throws. Attunement." },
+   { id: "periapt", n: "Periapt of Wound Closure", r: "green", p: 400, one: true, d: "You stabilise by yourself at 0 HP, and Hit Dice heal double. Attunement." },
+   { id: "brassring", n: "Brass Ring of the Unbottled", r: "blue", p: 1000, one: true, d: "Old lamp-brass, warm to the touch. Each dawn pick fire, cold or lightning: you resist it. Once per long rest, cast Misty Step. Attunement.", for: "Meep (the lamp)" } ] }
+];

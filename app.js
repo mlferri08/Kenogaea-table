@@ -213,10 +213,10 @@ document.addEventListener("dragstart", e => { if (!e.target.closest || !e.target
 stage.addEventListener("mousedown", e => { if (!e.target.closest(".zoom") && !e.target.closest(".mvask")) e.preventDefault(); }, true);
 stage.addEventListener("selectstart", e => { if (!e.target.closest || !e.target.closest(".zoom")) e.preventDefault(); });
 stage.addEventListener("pointerdown", e => {
-  if (!e.target.closest(".zoom") && !e.target.closest(".mvask")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
+  if (!e.target.closest(".zoom") && !e.target.closest(".mvask") && !e.target.closest(".shopmark")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
 }, true);
 stage.addEventListener("pointerdown", e => {
-  if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape") || e.target.closest(".mvask")) return;
+  if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape") || e.target.closest(".mvask") || e.target.closest(".shopmark")) return;
   const p = toWorld(e), gp = g();
   stage.setPointerCapture(e.pointerId);
   if (mode && mode.place) {
@@ -294,7 +294,7 @@ function applyMap() {
   grid.style.backgroundSize = `${gp}px ${gp}px`;
   for (const id of ["fog", "shapes", "measures"]) { const s = $(id); s.setAttribute("width", m.w); s.setAttribute("height", m.h); s.setAttribute("viewBox", `0 0 ${m.w} ${m.h}`); }
   if (fitted !== active) { fitted = active; fit(); }
-  renderTokens(); renderTurn(); renderFog(); renderShapes(); renderMeasures();
+  renderTokens(); renderTurn(); renderFog(); renderShapes(); renderMeasures(); renderMarks();
 }
 function applyCurtain() { $("curtain").hidden = DM || !curtain; if (DM) $("curtainbtn").classList.toggle("on", curtain); }
 
@@ -1013,6 +1013,65 @@ function pips(n, used, onToggle, cls) {
   }
   return box;
 }
+const packOpen = {};
+const gp = n => (Math.round(n * 100) / 100).toLocaleString("en-US") + " gp";
+/* ---------- shops: stock in shops.js; the DM opens one, players buy for their own character ---------- */
+let shop = {}, shopSeen = null, shopBuyer = null, shopLocal = null;
+const SHOP_REACH = 6;      // squares (30 ft): how close your token must be to a merchant to see the stock
+const nearShop = d => DM || (!!tokens[meId] && tokens[meId].map === d.map && Math.max(Math.abs(tokens[meId].x + .5 - d.x), Math.abs(tokens[meId].y + .5 - d.y)) <= SHOP_REACH);
+let marksEl = null;
+function renderMarks() {
+  if (!marksEl) { marksEl = el("div"); marksEl.id = "marks"; world.insertBefore(marksEl, $("tokens")); }
+  marksEl.textContent = ""; const gp_ = g();
+  for (const d of window.KT_SHOPS || []) {
+    if (d.map !== active) continue;
+    const near = nearShop(d), b = el("button", "shopmark" + (near ? " near" : ""));
+    b.style.left = d.x * gp_ + "px"; b.style.top = d.y * gp_ + "px";
+    b.append(el("span", "coin", "¤")); if (near) b.append(el("span", "lbl", d.name));
+    b.title = near ? "See what's for sale" : "A merchant. Walk closer to see the stock.";
+    b.addEventListener("pointerdown", e => e.stopPropagation());
+    b.onclick = () => { if (!nearShop(d)) return; shopLocal = d.id; $("shop").hidden = false; renderShop(); };
+    marksEl.append(b);
+  }
+}
+function renderShop() {
+  const m = $("shop"), def = (window.KT_SHOPS || []).find(x => x.id === (shopLocal || shop.open));
+  $("shopbtn").hidden = !def;
+  if (!def) { m.hidden = true; shopSeen = null; return; }
+  if (shopSeen !== def.id) { shopSeen = def.id; m.hidden = false; }
+  if (m.hidden) return;
+  const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
+  if (DM) { if (!tokens[shopBuyer]) shopBuyer = (tokens[sel] && tokens[sel].kind === "pc") ? sel : (pcs[0] || [null])[0]; } else shopBuyer = meId;
+  const buyer = tokens[shopBuyer], c = $("shopcard"), sold = shop.sold || {}; c.textContent = "";
+  const head = el("div", "row between"); const ttl = el("div"); ttl.append(el("h2", null, def.name), el("p", "dim", def.where + ". " + def.blurb));
+  const x = el("button", null, "Close"); x.onclick = () => { m.hidden = true; shopLocal = null; renderShop(); }; head.append(ttl, x); c.append(head);
+  const who = el("div", "row shopwho");
+  if (DM) {
+    const ps = el("select"); ps.setAttribute("aria-label", "Buying for"); for (const [id, t] of pcs) { const o = el("option", null, t.name); o.value = id; ps.append(o); }
+    ps.value = shopBuyer || ""; ps.onchange = () => { shopBuyer = ps.value; renderShop(); }; who.append(el("span", "dim", "Buying for"), ps);
+  } else who.append(el("span", "dim", buyer ? "Buying for " + buyer.name : "Pick your character to buy."));
+  if (buyer) who.append(el("b", "pgold", gp(buyer.gold || 0)));
+  c.append(who);
+  const list = el("div", "shoplist");
+  for (const it of def.items) {
+    const key = def.id + "-" + it.id, gone = it.one && sold[key];
+    const row = el("div", "sitem" + (gone ? " gone" : "")); const tx = el("div");
+    tx.append(el("b", "r-" + it.r, it.n), el("small", null, it.d));
+    if (DM && (it.for || it.dm)) tx.append(el("small", "dmnote", [it.for && "For: " + it.for, it.dm].filter(Boolean).join(" · ")));
+    const buy = el("button", "main", gone ? "Sold" : "Buy"); buy.disabled = !!gone || !buyer || (buyer.gold || 0) < it.p;
+    if (gone) buy.title = "Sold to " + sold[key];
+    buy.onclick = () => {
+      const b = tokens[shopBuyer]; if (!b || (b.gold || 0) < it.p) return;
+      R.child(`tokens/${shopBuyer}/gold`).set(Math.round(((b.gold || 0) - it.p) * 100) / 100);
+      R.child(`tokens/${shopBuyer}/items`).push({ n: it.n, r: it.r, d: it.d, p: it.p, from: def.name });
+      if (it.one) R.child("shop/sold/" + key).set(b.name);
+      R.child("rolls").push({ who: b.name, expr: "Bought " + it.n, detail: def.name, total: gp(it.p), nat: null, sec: false, t: NOW });
+    };
+    const side = el("div", "sside"); side.append(el("span", "sprice", gp(it.p)), buy);
+    row.append(tx, side); list.append(row);
+  }
+  c.append(list);
+}
 function renderParty() {
   const box = $("party"); box.textContent = "";
   const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
@@ -1045,6 +1104,25 @@ function renderParty() {
         el("small", "prest", f.reset === "short" ? "short rest" : "long rest"));
       row.append(fl);
     }
+    const gl = el("div", "pline"); gl.append(el("span", "plab", "Gold"), el("b", "pgold", gp(t.gold || 0)));
+    if (edit) {
+      const gi = el("input", "goldin"); gi.placeholder = "+50  −20  =100"; gi.setAttribute("aria-label", "Change " + t.name + "'s gold");
+      gi.onkeydown = e => { if (e.key !== "Enter") return; const v = gi.value.trim().replace("−", "-"), n = parseFloat(v.replace(/^[=+]/, "")); if (isNaN(n)) return;
+        const cur = t.gold || 0; R.child(`tokens/${id}/gold`).set(Math.max(0, Math.round((v[0] === "+" || v[0] === "-" ? cur + n : n) * 100) / 100)); };
+      gl.append(gi);
+    }
+    row.append(gl);
+    const items = Object.entries(t.items || {});
+    const pk = el("details", "pack"); pk.open = !!packOpen[id]; pk.ontoggle = () => { packOpen[id] = pk.open; };
+    pk.append(el("summary", null, `Pack (${items.length})`));
+    for (const [k, it] of items) {
+      const li = el("div", "pitem"); const tx = el("span"); tx.append(el("b", "r-" + (it.r || "common"), it.n)); if (it.d) tx.append(el("small", null, it.d));
+      li.append(tx);
+      if (edit) { const x = el("button", "mini", "×"); x.title = "Remove"; x.onclick = () => R.child(`tokens/${id}/items/${k}`).remove(); li.append(x); }
+      pk.append(li);
+    }
+    if (edit) { const ai = el("input", "goldin wide"); ai.placeholder = "Add an item, then Enter"; ai.onkeydown = e => { if (e.key === "Enter" && ai.value.trim()) R.child(`tokens/${id}/items`).push({ n: ai.value.trim() }); }; pk.append(ai); }
+    row.append(pk);
     if (edit) {
       const eb = el("button", "plink", partyEdit === id ? "Done" : "Edit");
       eb.onclick = () => { partyEdit = partyEdit === id ? null : id; renderParty(); };
@@ -1136,6 +1214,14 @@ function renderMapSel() {
 if (DM) {
   $("buildtag").textContent = "Build " + BUILD + ". If this number doesn't change after an update, press Ctrl+Shift+R.";
   $("mapsel").onchange = e => R.child("active").set(e.target.value);
+  for (const d of window.KT_SHOPS || []) { const o = el("option", null, d.name); o.value = d.id; $("shopsel").append(o); }
+  $("shopsel").onchange = e => { shopLocal = null; R.child("shop/open").set(e.target.value || null); };
+  $("paybtn").onclick = () => {
+    const n = parseFloat($("payamt").value); if (!(n > 0)) return; const up = {}, names = [];
+    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { up[`tokens/${id}/gold`] = Math.round(((t.gold || 0) + n) * 100) / 100; names.push(t.name); }
+    if (!names.length) return; R.update(up); $("payamt").value = "";
+    R.child("rolls").push({ who: "DM", expr: "Gold for the party", detail: names.join(", "), total: "+" + gp(n) + " each", nat: null, sec: false, t: NOW });
+  };
   $("curtainbtn").onclick = () => R.child("curtain").set(!curtain);
   $("gridbtn").onclick = () => { if (active) R.child("maps/" + active + "/grid").set(!(maps[active] && maps[active].grid)); };
   $("fogbtn").onclick = () => { if (active) R.child("maps/" + active + "/fog").set(!(maps[active] && maps[active].fog)); };
@@ -1193,7 +1279,7 @@ async function shrink(file, max, type) {
 }
 
 /* ---------- wiring ---------- */
-function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); renderParty(); }
+function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); renderParty(); renderShop(); renderMarks(); }
 async function seed() {
   const s = await R.child("seeded").once("value");
   if (!s.val()) { await R.update({ maps: PRESET_MAPS, tokens: PRESET_TOKENS, active: "drains", curtain: false, turn: { on: false }, seeded: true, seedv: SEED_V }); return; }
@@ -1213,6 +1299,8 @@ firebase.auth().signInAnonymously().then(async () => {
   R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); });
   R.child("active").on("value", s => { active = s.val(); fitted = null; sel = null; selShape = null; setMode(null); renderSel(); applyMap(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
+  $("shopbtn").onclick = () => { $("shop").hidden = false; renderShop(); };
+  R.child("shop").on("value", s => { shop = s.val() || {}; if (DM) $("shopsel").value = shop.open || ""; renderShop(); });
   R.child("tokens").on("value", s => {
     tokens = s.val() || {};
     if (dragging || shapeDrag || (act && act.kind === "pan")) { renderTokens(); renderRail(); return; }   // the rest catches up on drop
