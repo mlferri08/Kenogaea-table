@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kenogaea · Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Kenogaea</h1>
+  <span id="mapname" class="dim"></span>
+  <span id="whoami" class="who"></span>
+  <span id="conn" class="conn">Connecting…</span>
+</header>
+
+<div class="layout">
+  <main id="stage" aria-label="Battle map">
+    <div id="world">
+      <img id="mapimg" alt="" draggable="false">
+      <div id="grid"></div>
+      <div id="tokens"></div>
+      <div id="pings"></div>
+      <div id="ruler" hidden></div>
+    </div>
+    <div id="curtain" hidden><p>The DM is setting the scene…</p></div>
+    <div class="zoom">
+      <button id="zin" title="Zoom in">+</button>
+      <button id="zout" title="Zoom out">−</button>
+      <button id="zfit" title="Fit map">Fit</button>
+    </div>
+  </main>
+
+  <aside class="side">
+    <section class="box" id="turnbox">
+      <div class="row between"><h2>Turn order</h2><span id="round" class="dim"></span></div>
+      <ol id="order"></ol>
+      <div class="row" id="turnctl"></div>
+    </section>
+
+    <section class="box" id="selbox" hidden>
+      <div id="sel"></div>
+    </section>
+
+    <section class="box" id="dicebox">
+      <h2>Dice</h2>
+      <div class="dice">
+        <button data-roll="1d20">d20</button>
+        <button data-roll="1d20 adv">Adv</button>
+        <button data-roll="1d20 dis">Dis</button>
+        <button data-roll="1d4">d4</button>
+        <button data-roll="1d6">d6</button>
+        <button data-roll="1d8">d8</button>
+        <button data-roll="1d10">d10</button>
+        <button data-roll="1d12">d12</button>
+        <button data-roll="1d100">d100</button>
+      </div>
+      <form id="rollform" class="row">
+        <input id="rollexpr" type="text" placeholder="1d20+5, 2d6+3, 1d20+4 adv" autocomplete="off" aria-label="Dice to roll">
+        <button type="submit" class="main">Roll</button>
+      </form>
+      <label class="dmonly chk"><input type="checkbox" id="secret"> Secret roll (only the DM sees it)</label>
+      <ol id="log"></ol>
+    </section>
+
+    <section class="box dmonly" id="dmbox">
+      <h2>DM</h2>
+      <div class="row wrap">
+        <select id="mapsel" aria-label="Map"></select>
+        <button id="curtainbtn">Curtain</button>
+        <button id="gridbtn">Grid</button>
+        <button id="syncbtn" title="Move every player's view to yours">Sync view</button>
+      </div>
+      <details>
+        <summary>Add a token</summary>
+        <form id="addtok" class="form">
+          <label>Name <input name="name" required></label>
+          <label>Picture <select name="img" id="tokimgsel"></select></label>
+          <label>Or upload <input type="file" name="file" accept="image/*"></label>
+          <div class="row">
+            <label>HP <input name="hp" type="number" value="10"></label>
+            <label>AC <input name="ac" type="number" value="12"></label>
+            <label>Init + <input name="im" type="number" value="0"></label>
+          </div>
+          <div class="row">
+            <label>How many <input name="n" type="number" value="1" min="1" max="12"></label>
+            <label>Size <select name="size"><option value="1">Medium</option><option value="2">Large</option><option value="3">Huge</option></select></label>
+          </div>
+          <label class="chk"><input type="checkbox" name="hidden" checked> Hidden from players</label>
+          <button class="main" type="submit">Add to this map</button>
+        </form>
+      </details>
+      <details>
+        <summary>Add a map</summary>
+        <form id="addmap" class="form">
+          <label>Name <input name="name" required></label>
+          <label>Image <input type="file" name="file" accept="image/*" required></label>
+          <label>Squares across <input name="cols" type="number" value="20" min="1"></label>
+          <button class="main" type="submit">Add map</button>
+        </form>
+      </details>
+      <details>
+        <summary>Danger zone</summary>
+        <button id="clearlog">Clear the dice log</button>
+      </details>
+    </section>
+  </aside>
+</div>
+
+<div id="pick" class="modal" hidden>
+  <div class="card">
+    <h2>Who are you?</h2>
+    <div id="picklist"></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
