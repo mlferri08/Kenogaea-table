@@ -170,10 +170,10 @@ let act = null, lastMeasure = 0, measureTimer = null;
 stage.addEventListener("dragstart", e => e.preventDefault());
 stage.addEventListener("selectstart", e => { if (!e.target.closest || !e.target.closest(".zoom")) e.preventDefault(); });
 stage.addEventListener("pointerdown", e => {
-  if (!e.target.closest(".zoom")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
+  if (!e.target.closest(".zoom") && !e.target.closest(".mvask")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
 }, true);
 stage.addEventListener("pointerdown", e => {
-  if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape")) return;
+  if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape") || e.target.closest(".mvask")) return;
   const p = toWorld(e), gp = g();
   stage.setPointerCapture(e.pointerId);
   if (mode && mode.place) {
@@ -307,6 +307,7 @@ function tokenAt(p) {
 }
 function beginTokDrag(id, e, capEl) {
   const t = tokens[id]; if (!t) return;
+  if (pending && pending.id === id) { sel = id; renderSel(); return; }   // answer the prompt first
   sel = id; selShape = null; renderSel(); renderTokens(); renderShapes();
   if (!canMove(id, t)) return;
   const p = toWorld(e), gp = g();
@@ -317,14 +318,59 @@ function beginTokDrag(id, e, capEl) {
   window.addEventListener("pointerup", tokUp);
   window.addEventListener("pointercancel", tokUp);
 }
+/* ---------- movement budget (in combat) ----------
+   The token whose turn it is (and a player's own token) uses a budget: speed for the round, Dash doubles it.
+   Drop → "Move 10 ft?" prompt. Yes spends it, no puts the token back. Out of combat, tokens move freely. */
+const ZERO_SPEED = ["grappled", "restrained", "paralyzed", "stunned", "unconscious", "petrified"];
+function effSpeed(t) {
+  const c = t.conds || {};
+  if (ZERO_SPEED.some(k => c[k]) || (t.max > 0 && t.hp <= 0)) return 0;
+  let s = (t.speed ?? 30) - (c.waxed ? 10 : 0) - 5 * (c.exhaustion || 0);
+  s = Math.max(0, s);
+  return s * (t.mv && t.mv.r === turn.round && t.mv.dash ? 2 : 1);
+}
+const usedFt = t => (t.mv && t.mv.r === turn.round ? t.mv.ft || 0 : 0);
+const budgeted = (id, t) => !!(turn.on && t && t.map === active && (id === turn.active || (!DM && id === meId)));
+const cellDist = (ax, ay, bx, by) => Math.max(Math.abs(Math.round(bx) - Math.round(ax)), Math.abs(Math.round(by) - Math.round(ay))) * 5;
+function drawPath(d, fx, fy, ft, left) {
+  const svg = $("mvpath"), gp = g(), t = tokens[d.id], r = (t.size || 1) * gp / 2; svg.textContent = "";
+  const over = ft > left, col = over ? "#e5534b" : "#8fe08f";
+  const x0 = d.sx * gp + r, y0 = d.sy * gp + r, x1 = Math.round(fx) * gp + r, y1 = Math.round(fy) * gp + r;
+  svg.append(sv("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: col, "stroke-width": 10, "stroke-linecap": "round", "stroke-dasharray": "2 22", opacity: .95 }));
+  svg.append(sv("circle", { cx: x0, cy: y0, r: r * 0.35, fill: "none", stroke: col, "stroke-width": 6 }));
+  svg.append(sv("rect", { x: Math.round(fx) * gp + 4, y: Math.round(fy) * gp + 4, width: (t.size || 1) * gp - 8, height: (t.size || 1) * gp - 8, rx: 10, fill: "none", stroke: col, "stroke-width": 6 }));
+}
+let pending = null;   // { id, sx, sy, x, y, ft }
+function showConfirm() {
+  const box = $("mvask"); box.textContent = "";
+  if (!pending || !tokens[pending.id] || tokens[pending.id].map !== active) { box.hidden = true; $("mvpath").textContent = ""; return; }
+  const t = tokens[pending.id], gp = g(), left = effSpeed(t) - usedFt(t), over = pending.ft > left;
+  box.hidden = false;
+  box.style.left = (pending.x + (t.size || 1) / 2) * gp + "px"; box.style.top = (pending.y + (t.size || 1)) * gp + "px";
+  box.classList.toggle("over", over);
+  box.append(el("div", "q", `Move ${pending.ft} ft?`), el("div", "s", over ? `Only ${Math.max(0, left)} ft left this round` : `${left - pending.ft} ft left after`));
+  const row = el("div", "btns");
+  const yes = el("button", "yes", "✓"); yes.title = "Confirm the move"; yes.setAttribute("aria-label", "Confirm the move");
+  yes.disabled = over && !DM;
+  yes.onclick = () => { const p = pending; pending = null; upd("tokens/" + p.id, { mv: { r: turn.round || 1, ft: usedFt(tokens[p.id]) + p.ft, dash: !!(t.mv && t.mv.r === turn.round && t.mv.dash) } }); showConfirm(); };
+  const no = el("button", "no", "✗"); no.title = "Put it back"; no.setAttribute("aria-label", "Cancel the move and put the token back");
+  no.onclick = () => { const p = pending; pending = null; upd("tokens/" + p.id, { x: p.sx, y: p.sy }); showConfirm(); };
+  row.append(yes, no); box.append(row);
+  box.onpointerdown = ev => ev.stopPropagation();
+}
 function tokMove(e) {
   if (!dragging || e.pointerId !== dragging.pid) return;
   const p = toWorld(e), gp = g();
   const fx = (p.x - dragging.ox) / gp, fy = (p.y - dragging.oy) / gp;
   dragging.moved = true;
   dragging.el.style.left = fx * gp + "px"; dragging.el.style.top = fy * gp + "px";
-  const sq = Math.max(Math.abs(Math.round(fx) - dragging.sx), Math.abs(Math.round(fy) - dragging.sy));
-  const ru = $("ruler"); ru.hidden = false; ru.textContent = sq * 5 + " ft";
+  const ft = cellDist(dragging.sx, dragging.sy, fx, fy), t = tokens[dragging.id];
+  const ru = $("ruler"); ru.hidden = false;
+  if (budgeted(dragging.id, t)) {
+    const left = effSpeed(t) - usedFt(t);
+    ru.textContent = `${ft} / ${Math.max(0, left)} ft`; ru.classList.toggle("over", ft > left);
+    drawPath(dragging, fx, fy, ft, left);
+  } else { ru.textContent = ft + " ft"; ru.classList.remove("over"); }
   ru.style.left = (fx + (tokens[dragging.id].size || 1) / 2) * gp + "px"; ru.style.top = fy * gp + "px";
   if (Date.now() - lastWrite > 120) { lastWrite = Date.now(); upd("tokens/" + dragging.id, { x: fx, y: fy }); }
 }
@@ -338,6 +384,9 @@ function tokUp(e) {
   let fx = (p.x - d.ox) / gp, fy = (p.y - d.oy) / gp;
   if (!e.altKey) { fx = Math.round(fx); fy = Math.round(fy); }
   upd("tokens/" + d.id, { x: fx, y: fy });
+  const t = tokens[d.id], ft = cellDist(d.sx, d.sy, fx, fy);
+  if (budgeted(d.id, t) && ft > 0) { pending = { id: d.id, sx: d.sx, sy: d.sy, x: fx, y: fy, ft }; showConfirm(); }
+  else $("mvpath").textContent = "";
 }
 
 /* ---------- HP maths ---------- */
@@ -385,6 +434,14 @@ function renderSel() {
   s.append(hp);
 
   if (dying(t) && (edit || DM)) s.append(deathSaves(id, t));
+  if (turn.on && t.map === active && (edit || DM)) {
+    const sp = effSpeed(t), used = usedFt(t), mv = el("div", "mvline");
+    const dash = !!(t.mv && t.mv.r === turn.round && t.mv.dash);
+    mv.append(el("span", null, `Movement this round: ${used} of ${sp} ft${dash ? " (dashing)" : ""}`));
+    const db = el("button", dash ? "on" : "", dash ? "Undo Dash" : "Dash");
+    db.onclick = () => upd("tokens/" + id, { mv: { r: turn.round || 1, ft: used, dash: !dash } });
+    mv.append(db); s.append(mv);
+  }
 
   // conditions: chips on, everyone sees; editors toggle
   const on = Object.entries(t.conds || {}).filter(([k, v]) => v && CI[k]);
@@ -405,11 +462,11 @@ function renderSel() {
 
     const st = el("div", "stats");
     const field = (label, key) => {
-      const l = el("label", null, label); const i = el("input"); i.type = "number"; i.value = t[key] ?? "";
+      const l = el("label", null, label); const i = el("input"); i.type = "number"; i.value = t[key] ?? (key === "speed" ? 30 : "");
       i.addEventListener("change", () => R.child("tokens/" + id + "/" + key).set(i.value === "" ? null : +i.value));
       l.append(i); st.append(l);
     };
-    field("Max HP", "max"); field("Temp HP", "temp"); field("AC", "ac"); field("Init +", "im"); field("Initiative", "init");
+    field("Max HP", "max"); field("Temp HP", "temp"); field("AC", "ac"); field("Init +", "im"); field("Initiative", "init"); field("Speed (ft)", "speed");
     if (DM) field("Size", "size");
     s.append(st);
     const r2 = el("div", "row wrap");
@@ -823,7 +880,7 @@ if (DM) {
     const n = Math.max(1, Math.min(12, +fd.get("n") || 1)), c = viewCenterCell(), base = fd.get("name").trim();
     for (let i = 0; i < n; i++) {
       R.child("tokens").push({ name: n > 1 ? `${base} ${i + 1}` : base, kind: "npc", img, color: "#6b5d4f", hp: +fd.get("hp") || 0, max: +fd.get("hp") || 0,
-        ac: +fd.get("ac") || 10, im: +fd.get("im") || 0, map: active, x: c.x + i, y: c.y, size: +fd.get("size") || 1, hidden: !!fd.get("hidden") });
+        ac: +fd.get("ac") || 10, im: +fd.get("im") || 0, speed: +fd.get("speed") || 30, map: active, x: c.x + i, y: c.y, size: +fd.get("size") || 1, hidden: !!fd.get("hidden") });
     }
     f.reset();
   });
@@ -866,8 +923,8 @@ firebase.auth().signInAnonymously().then(async () => {
   R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); });
   R.child("active").on("value", s => { active = s.val(); fitted = null; sel = null; selShape = null; setMode(null); renderSel(); applyMap(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
-  R.child("tokens").on("value", s => { tokens = s.val() || {}; renderAll(); });
-  R.child("turn").on("value", s => { turn = s.val() || {}; renderTokens(); renderTurn(); });
+  R.child("tokens").on("value", s => { tokens = s.val() || {}; renderAll(); if (pending) showConfirm(); });
+  R.child("turn").on("value", s => { turn = s.val() || {}; renderTokens(); renderTurn(); renderSel(); if (pending) showConfirm(); });
   R.child("fog").on("value", s => { fog = s.val() || {}; renderFog(); });
   R.child("shapes").on("value", s => { shapes = s.val() || {}; renderShapes(); if (selShape) renderSel(); });
   R.child("measure").on("value", s => { const all = s.val() || {}; delete all[TAB]; measures = all; renderMeasures();

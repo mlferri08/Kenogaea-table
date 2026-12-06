@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1796527587">
+<link rel="stylesheet" href="style.css?v=1796528965">
 </head>
 <body>
 <header class="bar">
@@ -26,6 +26,8 @@
         <svg id="shapes" class="layer"></svg>
         <svg id="fog" class="layer"><defs><filter id="fogsoft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="14"/></filter><mask id="fogmask" maskUnits="userSpaceOnUse"></mask></defs><rect id="fogfill" x="0" y="0" fill="#05040a" mask="url(#fogmask)"/><rect id="fogprev" fill="none" stroke-width="8" stroke-dasharray="20 12" width="0" height="0"/></svg>
         <svg id="measures" class="layer"></svg>
+        <svg id="mvpath" class="layer"></svg>
+        <div id="mvask" class="mvask" hidden></div>
       </div>
       <div id="pings"></div>
       <div id="ruler" hidden></div>
@@ -114,6 +116,7 @@
             <label>HP <input name="hp" type="number" value="10"></label>
             <label>AC <input name="ac" type="number" value="12"></label>
             <label>Init + <input name="im" type="number" value="0"></label>
+            <label>Speed <input name="speed" type="number" value="30" step="5"></label>
           </div>
           <div class="row">
             <label>How many <input name="n" type="number" value="1" min="1" max="12"></label>
@@ -150,7 +153,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=1796527587"></script>
-<script src="app.js?v=1796527587"></script>
+<script src="config.js?v=1796528965"></script>
+<script src="app.js?v=1796528965"></script>
 </body>
 </html>
