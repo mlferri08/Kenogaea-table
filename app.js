@@ -237,12 +237,11 @@ function addLog(key, r, replace) {
   li.append(el("div", "d", r.detail));
   if (DM && r.kind === "act" && r.tgt && r.dmg > 0) {
     const row = el("div", "apply");
-    if (r.applied) row.append(el("span", "dim", `Applied (${r.applied}) to ${tokens[r.tgt] ? tokens[r.tgt].name : "target"}`));
-    else for (const [lab, m] of [[`Apply ${r.dmg}`, 1], [`Half ${Math.floor(r.dmg / 2)}`, 0.5], [`Double ${r.dmg * 2}`, 2]]) {
-      const b = el("button", m === 1 ? "main" : "", lab); b.onclick = () => applyFromLog(key, r, m); row.append(b);
-    }
+    const tn = tokens[r.tgt] ? tokens[r.tgt].name : "target";
+    row.append(el("span", "dim", r.applied === "dismissed" ? "Dismissed: no damage to " + tn : r.applied ? `Applied (${r.applied}) to ${tn}` : "Waiting for you in the Damage window"));
     li.append(row);
   }
+  if (DM) { if (r.kind === "act" && r.tgt && r.dmg > 0 && !r.applied) dmgWait[key] = r; else delete dmgWait[key]; renderDmg(); }
   const old = $("r-" + key);
   if (replace && old) old.replaceWith(li); else $("log").prepend(li);
 }
@@ -825,6 +824,41 @@ function actionsPanel(id, t) {
 }
 
 /* DM: apply an action's damage to its target from the dice log */
+/* DM: damage waiting for a ruling sits in its own window over the map (top left; drag it by its title). Apply, Half, Double or Dismiss. */
+const dmgWait = {};
+function floatWin(box, key, handle) {
+  let pos = null, d = null; try { pos = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  const place = p => { if (!p) { box.style.left = box.style.top = box.style.right = ""; return; }
+    box.style.right = "auto"; box.style.left = Math.max(0, Math.min(stage.clientWidth - 80, p.x)) + "px"; box.style.top = Math.max(0, Math.min(stage.clientHeight - 40, p.y)) + "px"; };
+  place(pos); window.addEventListener("resize", () => place(pos));
+  handle.classList.add("fhandle"); handle.title = "Drag to move. Double-click to put it back.";
+  const mv = e => { if (!d) return; pos = { x: e.clientX - d.s.left - d.dx, y: e.clientY - d.s.top - d.dy }; place(pos); };
+  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); if (d && pos) try { localStorage.setItem(key, JSON.stringify(pos)); } catch (e) {} d = null; };
+  handle.addEventListener("pointerdown", e => { if (e.button || e.target.closest("button")) return; e.preventDefault(); const r = box.getBoundingClientRect();
+    d = { dx: e.clientX - r.left, dy: e.clientY - r.top, s: stage.getBoundingClientRect() };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); });
+  handle.addEventListener("dblclick", () => { pos = null; try { localStorage.removeItem(key); } catch (e) {} place(null); });
+}
+let dmgEl = null;
+function renderDmg() {
+  if (!DM) return;
+  if (!dmgEl) {
+    dmgEl = el("section", "box floatbox dmgwin"); const head = el("div", "row between"); head.append(el("h2", null, "Damage"), el("span", "dim dmgn"));
+    dmgEl.append(head, el("div", "dmglist")); stage.append(dmgEl); floatWin(dmgEl, "kt_dmgwin", head);
+  }
+  const list = dmgEl.querySelector(".dmglist"), keys = Object.keys(dmgWait); list.textContent = "";
+  dmgEl.querySelector(".dmgn").textContent = keys.length ? keys.length + " waiting" : "";
+  dmgEl.classList.toggle("idle", !keys.length);
+  if (!keys.length) { list.append(el("p", "dim", "Nothing waiting.")); return; }
+  for (const key of keys) {
+    const r = dmgWait[key], tn = tokens[r.tgt] ? tokens[r.tgt].name : "target", it = el("div", "dmgitem");
+    const line = el("div"); line.append(el("b", null, (r.who || "Someone") + " → " + tn)); it.append(line, el("small", null, [r.expr, r.sub].filter(Boolean).join(" · ")));
+    const row = el("div", "apply");
+    for (const [lab, m] of [[`Apply ${r.dmg}`, 1], [`Half ${Math.floor(r.dmg / 2)}`, 0.5], [`Double ${r.dmg * 2}`, 2]]) { const b = el("button", m === 1 ? "main" : "", lab); b.onclick = () => applyFromLog(key, r, m); row.append(b); }
+    const x = el("button", null, "Dismiss"); x.title = "No damage; clear it from this window"; x.onclick = () => R.child("rolls/" + key + "/applied").set("dismissed"); row.append(x);
+    it.append(row); list.append(it);
+  }
+}
 function applyFromLog(key, r, mult) {
   const amt = Math.floor((r.dmg || 0) * mult);
   if (r.tgt && tokens[r.tgt] && amt > 0) applyHp(r.tgt, "-" + amt);
@@ -1481,7 +1515,8 @@ firebase.auth().signInAnonymously().then(async () => {
   const rq = R.child("rolls").limitToLast(60);
   rq.on("child_added", s => { addLog(s.key, s.val()); showSeal(s.val()); });
   rq.once("value").then(() => { logReady = true; });
-  rq.on("child_removed", s => { const li = $("r-" + s.key); if (li) li.remove(); });
+  rq.on("child_removed", s => { const li = $("r-" + s.key); if (li) li.remove(); if (DM) { delete dmgWait[s.key]; renderDmg(); } });
+  renderDmg();
   rq.on("child_changed", s => addLog(s.key, s.val(), true));
 }).catch(e => conn("Couldn't sign in: " + (e.code || e.message)));
 })();
