@@ -82,3 +82,4 @@ summary{cursor:pointer;color:var(--dim)}
 body:not(.dm) .dmonly{display:none!important}
 @media(max-width:800px){.layout{grid-template-columns:1fr;grid-template-rows:60vh auto}.side{border-left:0;border-top:1px solid var(--line)}body{overflow:auto}}
 [hidden]{display:none!important}
+#order li.dim{display:block}
