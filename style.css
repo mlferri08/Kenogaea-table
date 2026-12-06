@@ -287,3 +287,7 @@ input,textarea,select,#log,#log *{-webkit-user-select:text;user-select:text}
 button.pwhere{cursor:pointer}button.pwhere:hover{border-color:var(--brass)}.pwhere.here{border-color:var(--brass);color:var(--brass)}
 
 .sinfo{margin:8px 0;max-width:62ch;line-height:1.45}
+
+.rail{cursor:grab;touch-action:none}.rail.moving{cursor:grabbing;opacity:.9}
+.rail .grip{align-self:center;margin-right:4px;padding:6px 4px;color:#8a7a5c;font-size:18px;line-height:1;cursor:grab;border-radius:6px}
+.rail .grip:hover{color:var(--brass);background:rgba(0,0,0,.35)}

@@ -1000,6 +1000,7 @@ function shortName(n) {
 function renderRail() {
   const rail = $("rail"), o = order(true);
   rail.hidden = !o.length; rail.textContent = "";
+  const grip = el("span", "grip", "⠿"); grip.title = "Drag to move the candles. Double-click to put them back."; rail.append(grip);
   for (const [id, t] of o) {
     const dead = t.max > 0 && t.hp <= 0 && !dying(t), dy = dying(t);
     const c = el("button", "cdl" + (turn.on && turn.active === id ? " act" : "") + (dead ? " out" : "") + (dy ? " dying" : "") + (t.kind === "pc" ? " pc" : " npc") + (id === meId ? " me" : ""));
@@ -1018,6 +1019,26 @@ function renderRail() {
 
 /* ---------- roll seal: the newest roll stamped over the map ---------- */
 let sealTimer = null, logReady = false, clockOffset = 0;
+/* The candle rail can be dragged anywhere over the map. Each person's spot is kept in their own browser; double-click the grip to put it back. */
+(() => {
+  const rail = $("rail"); let d = null, moved = false, pos = null;
+  const place = p => {
+    if (!p) { rail.style.left = rail.style.top = rail.style.transform = ""; return; }
+    rail.style.transform = "none";
+    rail.style.left = Math.max(0, Math.min(stage.clientWidth - 60, p.x)) + "px"; rail.style.top = Math.max(0, Math.min(stage.clientHeight - 50, p.y)) + "px";
+  };
+  try { pos = JSON.parse(localStorage.getItem("kt_rail")); } catch (e) {}
+  place(pos); window.addEventListener("resize", () => place(pos));
+  const mv = e => { if (!d) return; if (!moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return; moved = true; rail.classList.add("moving");
+    pos = { x: e.clientX - d.s.left - d.dx, y: e.clientY - d.s.top - d.dy }; place(pos); };
+  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+    rail.classList.remove("moving"); if (moved) { try { localStorage.setItem("kt_rail", JSON.stringify(pos)); } catch (e) {} setTimeout(() => { moved = false; }, 0); } d = null; };
+  rail.addEventListener("pointerdown", e => { if (e.button) return; e.stopPropagation(); const r = rail.getBoundingClientRect();
+    d = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, s: stage.getBoundingClientRect() }; moved = false;
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); });
+  rail.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);      // a drag isn't a click on a candle
+  rail.addEventListener("dblclick", e => { if (e.target.closest(".grip")) { pos = null; try { localStorage.removeItem("kt_rail"); } catch (x) {} place(null); } });
+})();
 function showSeal(r) {
   if (!logReady || (r.sec && !DM)) return;
   if (typeof r.t === "number" && Date.now() + clockOffset - r.t > 15000) return;   // old news, not a fresh roll
