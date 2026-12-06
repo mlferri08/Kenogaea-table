@@ -135,13 +135,24 @@ function flashExpr(msg) { const i = $("rollexpr"); i.value = ""; i.placeholder =
 document.querySelectorAll("[data-roll]").forEach(b => b.addEventListener("click", () => postRoll(b.dataset.roll)));
 $("rollform").addEventListener("submit", e => { e.preventDefault(); const v = $("rollexpr").value.trim(); if (v && postRoll(v)) $("rollexpr").value = ""; });
 
-function addLog(key, r) {
+function addLog(key, r, replace) {
   if (r.sec && !DM) return;
-  const li = el("li", (r.nat === 20 ? "n20" : r.nat === 1 ? "n1" : "") + (r.sec ? " sec" : ""));
+  const li = el("li", (r.nat === 20 ? "n20" : r.nat === 1 ? "n1" : "") + (r.sec ? " sec" : "") + (r.kind === "act" ? " act" : ""));
   li.id = "r-" + key;
   const top = el("div"); top.append(el("b", null, String(r.total)), document.createTextNode("  " + (r.who || "") + (r.sec ? " (secret)" : "")));
-  li.append(top, el("div", "d", r.expr), el("div", "d", r.detail));
-  $("log").prepend(li);
+  li.append(top, el("div", "d", r.expr));
+  if (r.sub) li.append(el("div", "res" + (r.hit === true ? " hit" : r.hit === false ? " miss" : ""), r.sub));
+  li.append(el("div", "d", r.detail));
+  if (DM && r.kind === "act" && r.tgt && r.dmg > 0) {
+    const row = el("div", "apply");
+    if (r.applied) row.append(el("span", "dim", `Applied (${r.applied}) to ${tokens[r.tgt] ? tokens[r.tgt].name : "target"}`));
+    else for (const [lab, m] of [[`Apply ${r.dmg}`, 1], [`Half ${Math.floor(r.dmg / 2)}`, 0.5], [`Double ${r.dmg * 2}`, 2]]) {
+      const b = el("button", m === 1 ? "main" : "", lab); b.onclick = () => applyFromLog(key, r, m); row.append(b);
+    }
+    li.append(row);
+  }
+  const old = $("r-" + key);
+  if (replace && old) old.replaceWith(li); else $("log").prepend(li);
 }
 
 /* ---------- map view ---------- */
@@ -295,6 +306,7 @@ function renderTokens() {
     e.classList.toggle("sel", sel === id); e.classList.toggle("act", !!(turn.on && turn.active === id));
     e.classList.toggle("hid", !!t.hidden); e.classList.toggle("down", t.max > 0 && t.hp <= 0);
     e.classList.toggle("mine", canMove(id, t));
+    e.classList.toggle("tgt", target === id);
   }
 }
 let lastWrite = 0;
@@ -317,6 +329,8 @@ function tokenAt(p) {
 }
 function beginTokDrag(id, e, capEl) {
   const t = tokens[id]; if (!t) return;
+  if (!DM && tokens[meId] && id !== meId) { target = target === id ? null : id; sel = null; renderSel(); renderTokens(); return; }
+  if (DM && e.altKey && sel && id !== sel) { target = id; renderSel(); renderTokens(); return; }
   if ((pending && pending.id === id) || t.pend) { sel = id; renderSel(); showConfirm(); return; }   // answer the prompt first
   sel = id; selShape = null; renderSel(); renderTokens(); renderShapes();
   if (!canMove(id, t)) return;
@@ -486,6 +500,7 @@ function renderSel() {
     db.onclick = () => upd("tokens/" + id, { mv: { r: turn.round || 1, ft: used, dash: !dash } });
     mv.append(db); s.append(mv);
   }
+  if ((edit || DM) && t.map === active && (actionsFor(id, t) || DM)) s.append(actionsPanel(id, t));
 
   // conditions: chips on, everyone sees; editors toggle
   const on = Object.entries(t.conds || {}).filter(([k, v]) => v && CI[k]);
@@ -534,6 +549,190 @@ function renderSel() {
     }
   }
 }
+
+/* ---------- actions: each character's attacks, spells and features (data in actions.js) ---------- */
+let target = null, advMode = null, actsOpen = true;
+const actToggles = {};
+const SIGN = n => (n >= 0 ? "+" : "") + n;
+function actionsFor(id, t) {
+  const A = (window.KT_ACTIONS || {})[id];
+  if (A) return A;
+  const m = (window.KT_MONSTERS || []).find(x => x.match.test(t.name || ""));
+  return m ? { sa: null, dc: null, mod: 0, items: m.items } : null;
+}
+function distFt(a, b) {
+  const sa = a.size || 1, sb = b.size || 1;
+  const dx = Math.max(0, Math.round(b.x) - (Math.round(a.x) + sa - 1), Math.round(a.x) - (Math.round(b.x) + sb - 1));
+  const dy = Math.max(0, Math.round(b.y) - (Math.round(a.y) + sa - 1), Math.round(a.y) - (Math.round(b.y) + sb - 1));
+  return Math.max(dx, dy) * 5;
+}
+const critExpr = e => String(e).replace(/(\d*)d(\d+)/g, (m, n, s) => (2 * (+n || 1)) + "d" + s);
+const withMod = (e, mod) => /[+-]\d+$/.test(e) ? e.replace(/[+-]\d+$/, SIGN(mod)) : e + SIGN(mod);
+function slotAvail(t, lvl) {
+  const sl = (t.res && t.res.slots) || {};
+  for (let l = lvl; l <= 9; l++) if (sl[l] && (sl[l].used || 0) < sl[l].max) return l;
+  return null;
+}
+const featLeft = (t, k) => { const f = t.res && t.res.feats && t.res.feats[k]; return f ? f.max - (f.used || 0) : 0; };
+function actNote(text) { const n = $("actnote"); if (n) { n.textContent = text; n.hidden = false; setTimeout(() => { if ($("actnote")) $("actnote").hidden = true; }, 3000); } }
+
+function doAction(id, it, how) {
+  const t = tokens[id]; if (!t) return;
+  const A = actionsFor(id, t) || {}, T = target && tokens[target] && target !== id ? tokens[target] : null, tg = T ? target : null;
+  const patch = {};
+  let spent = "";
+  if (it.lvl) {
+    if (how === "free") {
+      if (featLeft(t, it.free) < 1) { actNote("The free cast is used up until a long rest."); return; }
+      patch[`res/feats/${it.free}/used`] = (t.res.feats[it.free].used || 0) + 1; spent = "Free cast. ";
+    } else if (how === "ritual") spent = "Cast as a ritual (+10 minutes, no slot). ";
+    else {
+      const lv = slotAvail(t, it.lvl);
+      if (!lv) { actNote("No spell slots left. A long rest brings them back."); return; }
+      patch[`res/slots/${lv}/used`] = (t.res.slots[lv].used || 0) + 1; spent = `${ORD[lv]}-level slot. `;
+    }
+  }
+  if (it.feat) {
+    if (featLeft(t, it.feat) < 1) { actNote(`${it.n} is used up until it recharges.`); return; }
+    patch[`res/feats/${it.feat}/used`] = (t.res.feats[it.feat].used || 0) + 1;
+  }
+  const ek = { A: "a", BA: "b", R: "re" }[it.cost];
+  if (turn.on && ek) { const eco = Object.assign({}, t.eco && t.eco.r === turn.round ? t.eco : { r: turn.round }); eco[ek] = true; patch.eco = eco; }
+
+  const useTS = it.ts && actToggles[id + ":ts"];
+  let dmgExpr = it.dmg, dtype = it.type || "";
+  if (useTS) { dmgExpr = withMod(it.dmg, A.mod); dtype = "radiant or " + it.type; }
+  if (it.bloodied && t.max && t.hp <= t.max / 2) dmgExpr = it.bloodied;
+  const sec = DM && t.kind === "npc" && $("secret").checked;
+  const e = { who: t.name, expr: it.n + (useTS ? " (True Strike)" : "") + (T ? " → " + T.name : ""), kind: "act", sec, t: NOW, tgt: tg, dmg: 0, nat: null };
+
+  if (it.hit != null) {
+    const bonus = useTS ? A.sa : it.hit;
+    const r = roll("1d20" + SIGN(bonus) + (advMode ? " " + advMode : ""));
+    const crit = r.nat === 20, fumble = r.nat === 1, ac = T && T.ac != null ? T.ac : null;
+    const hit = crit ? true : fumble ? false : ac != null ? r.total >= ac : null;
+    e.total = r.total; e.nat = r.nat; e.hit = hit;
+    let dmg = null, dd = "";
+    if (hit !== false && dmgExpr) {
+      const d = roll(crit ? critExpr(dmgExpr) : dmgExpr); dmg = Math.max(0, d.total); dd = d.detail;
+      if (it.extra) { const x = roll(crit ? critExpr(it.extra) : it.extra); dmg += x.total; dd += ` + ${x.detail} ${it.extraType}`; }
+    } else if (hit === false && it.graze) { dmg = it.graze; dd = "Graze"; }
+    const what = dmg != null ? `${dmg} ${dtype}` : "";
+    e.sub = hit === true ? (crit ? "Critical hit! " : "Hit · ") + what : hit === false ? "Miss" + (it.graze ? " · graze " + what : "") : (what ? what + " if it hits" : "");
+    e.detail = `To hit ${r.detail}` + (dd ? ` · damage ${dd}` : "") + (it.note ? ` · ${it.note}` : "");
+    e.dmg = hit === false && !it.graze ? 0 : dmg || 0;
+  } else if (it.save) {
+    const dc = it.dc || A.dc, d = dmgExpr ? roll(dmgExpr) : null;
+    e.total = "DC " + dc; e.save = it.save;
+    e.sub = `${it.save} save` + (d ? ` · ${d.total} ${dtype} on a fail` : "");
+    e.detail = spent + (it.text || "") + (d ? ` Damage ${d.detail}.` : "");
+    e.dmg = d ? Math.max(0, d.total) : 0;
+  } else if (it.auto) {
+    const rs = Array.from({ length: it.auto.n }, () => roll(it.auto.dmg)), sum = rs.reduce((a, x) => a + x.total, 0);
+    e.total = sum; e.sub = `${it.auto.n} darts · ${sum} ${dtype}`; e.detail = spent + rs.map(x => x.detail).join(", ") + ". " + (it.text || ""); e.dmg = sum;
+  } else if (it.sure && dmgExpr) {
+    const d = roll(dmgExpr); e.total = d.total; e.sub = `${d.total} ${dtype}`; e.detail = (it.text || "") + ` Damage ${d.detail}.`; e.dmg = d.total;
+  } else {
+    e.total = it.n; e.sub = it.text || ""; e.detail = spent + (it.text || "");
+  }
+  if (it.hit != null && spent) e.detail = spent + e.detail;
+  R.child("rolls").push(e);
+  if (Object.keys(patch).length) upd("tokens/" + id, patch);
+  advMode = null;
+}
+
+function actionsPanel(id, t) {
+  const A = actionsFor(id, t), wrap = el("details", "acts"); wrap.open = actsOpen;
+  wrap.addEventListener("toggle", () => { actsOpen = wrap.open; });
+  wrap.append(el("summary", null, "Actions"));
+  // target and advantage
+  const top = el("div", "atop");
+  const tl = el("label", "tgtsel", "Target ");
+  const ts = el("select"); ts.append(Object.assign(el("option", null, "No target"), { value: "" }));
+  const others = Object.entries(tokens).filter(([k, o]) => k !== id && o.map === t.map && visible(o)).map(([k, o]) => [k, o, distFt(t, o)]).sort((a, b) => a[2] - b[2]);
+  for (const [k, o, d] of others) ts.append(Object.assign(el("option", null, `${o.name} · ${d} ft`), { value: k }));
+  if (target && !others.some(([k]) => k === target)) target = null;
+  ts.value = target || "";
+  ts.onchange = () => { target = ts.value || null; renderTokens(); renderSel(); };
+  tl.append(ts); top.append(tl);
+  const adv = el("button", "chip" + (advMode === "adv" ? " on" : ""), "Adv"), dis = el("button", "chip" + (advMode === "dis" ? " on" : ""), "Dis");
+  adv.title = "Advantage on the next attack"; dis.title = "Disadvantage on the next attack";
+  adv.onclick = () => { advMode = advMode === "adv" ? null : "adv"; renderSel(); };
+  dis.onclick = () => { advMode = advMode === "dis" ? null : "dis"; renderSel(); };
+  top.append(adv, dis); wrap.append(top);
+  if (target && tokens[target]) { const o = tokens[target]; wrap.append(el("div", "tgtline", `${o.name}: ${hpText(o) || "?"}`)); }
+  else if (!DM) wrap.append(el("div", "hint", "Click an enemy on the map to target it."));
+  // action economy this round
+  if (turn.on) {
+    const eco = t.eco && t.eco.r === turn.round ? t.eco : {}, row = el("div", "eco");
+    for (const [k, lab] of [["a", "Action"], ["b", "Bonus action"], ["re", "Reaction"]]) {
+      const b = el("button", "chip" + (eco[k] ? "" : " on"), lab); b.title = eco[k] ? "Used. Click to get it back" : "Available";
+      b.onclick = () => { const ne = Object.assign({}, eco, { r: turn.round }); ne[k] = !eco[k]; upd("tokens/" + id, { eco: ne }); };
+      row.append(b);
+    }
+    wrap.append(row);
+  }
+  if (A && A.toggles) {
+    const row = el("div", "chips");
+    for (const tg of A.toggles) { const k = id + ":" + tg.k; const b = el("button", "chip" + (actToggles[k] ? " on" : ""), tg.n); b.title = tg.hint; b.onclick = () => { actToggles[k] = !actToggles[k]; renderSel(); }; row.append(b); }
+    wrap.append(row);
+  }
+  const note = el("div", "actnote"); note.id = "actnote"; note.hidden = true; wrap.append(note);
+  if (A) {
+    let group = null;
+    for (const it of A.items) {
+      if (it.g !== group) {
+        group = it.g;
+        let head = group;
+        if (/level/.test(group)) { const lv = parseInt(group, 10), s = t.res && t.res.slots && t.res.slots[lv]; if (s) head += ` · ${s.max - (s.used || 0)} of ${s.max} slots left`; }
+        wrap.append(el("div", "agroup", head));
+      }
+      const row = el("div", "arow");
+      const go = el("button", "abtn", it.n);
+      const meta = [];
+      if (it.hit != null) meta.push(SIGN(it.ts && actToggles[id + ":ts"] ? A.sa : it.hit) + " to hit");
+      if (it.save) meta.push(`${it.save} ${it.dc || A.dc}`);
+      if (it.dmg) meta.push(`${it.ts && actToggles[id + ":ts"] ? withMod(it.dmg, A.mod) : it.dmg} ${it.type || ""}`.trim());
+      if (it.auto) meta.push(`${it.auto.n} × ${it.auto.dmg} ${it.type}`);
+      if (it.rng) meta.push(it.rng);
+      if (it.cost) meta.push({ A: "action", BA: "bonus action", R: "reaction" }[it.cost] || it.cost);
+      if (it.feat) meta.push(`${featLeft(t, it.feat)} left`);
+      const m = el("span", "ameta", meta.join(" · ")); if (it.note || it.text) m.title = it.note || it.text;
+      row.append(go, m);
+      if (it.lvl) {
+        const slotOK = !!slotAvail(t, it.lvl), freeOK = it.free && featLeft(t, it.free) > 0;
+        go.onclick = () => doAction(id, it, slotOK ? "slot" : freeOK ? "free" : "slot");
+        go.disabled = !slotOK && !freeOK && !it.ritual;
+        const opts = el("span", "aopts");
+        if (it.free) { const f = el("button", "mini", "Free cast"); f.disabled = !freeOK; f.title = "Once per long rest, no slot"; f.onclick = () => doAction(id, it, "free"); opts.append(f); }
+        if (it.ritual) { const r = el("button", "mini", "Ritual"); r.title = "Takes 10 minutes longer, no slot"; r.onclick = () => doAction(id, it, "ritual"); opts.append(r); }
+        if (opts.children.length) row.append(opts);
+      } else {
+        go.onclick = () => doAction(id, it);
+        if (it.feat) go.disabled = featLeft(t, it.feat) < 1;
+      }
+      wrap.append(row);
+    }
+  }
+  if (DM) {   // any attack, for monsters without a list
+    const q = el("form", "quick");
+    const hitI = Object.assign(el("input"), { type: "number", value: "3", title: "Attack bonus" });
+    const dmgI = Object.assign(el("input"), { value: "1d6+1", title: "Damage" });
+    const typI = Object.assign(el("input"), { value: "slashing", title: "Damage type" });
+    q.append(el("span", "dim", "Quick attack"), hitI, dmgI, typI, Object.assign(el("button", null, "Roll"), { type: "submit" }));
+    q.onsubmit = ev => { ev.preventDefault(); doAction(id, { n: "Attack", hit: +hitI.value || 0, dmg: dmgI.value || "1", type: typI.value, cost: "A" }); };
+    wrap.append(q);
+  }
+  return wrap;
+}
+
+/* DM: apply an action's damage to its target from the dice log */
+function applyFromLog(key, r, mult) {
+  const amt = Math.floor((r.dmg || 0) * mult);
+  if (r.tgt && tokens[r.tgt] && amt > 0) applyHp(r.tgt, "-" + amt);
+  R.child("rolls/" + key + "/applied").set(mult === 0.5 ? "half" : mult === 2 ? "double" : "full");
+}
+
 function deathSaves(id, t) {
   const d = Object.assign({ s: 0, f: 0 }, t.ds), box = el("div", "ds");
   const line = (k, label) => {
@@ -767,6 +966,7 @@ function showSeal(r) {
   s.className = "seal" + (r.nat === 20 ? " n20" : r.nat === 1 ? " n1" : "");
   const disc = el("div", "disc"); disc.append(el("b", typeof r.total === "number" ? null : "word", String(r.total)));
   s.append(disc, el("div", "who", r.who || ""), el("div", "what", r.expr || ""));
+  if (r.sub) s.append(el("div", "sub" + (r.hit === true ? " hit" : r.hit === false ? " miss" : ""), r.sub));
   s.hidden = false; void s.offsetWidth; s.classList.add("in");
   clearTimeout(sealTimer); sealTimer = setTimeout(() => { s.classList.remove("in"); s.classList.add("out"); setTimeout(() => s.hidden = true, 450); }, 2800);
 }
@@ -989,5 +1189,6 @@ firebase.auth().signInAnonymously().then(async () => {
   rq.on("child_added", s => { addLog(s.key, s.val()); showSeal(s.val()); });
   rq.once("value").then(() => { logReady = true; });
   rq.on("child_removed", s => { const li = $("r-" + s.key); if (li) li.remove(); });
+  rq.on("child_changed", s => addLog(s.key, s.val(), true));
 }).catch(e => conn("Couldn't sign in: " + (e.code || e.message)));
 })();

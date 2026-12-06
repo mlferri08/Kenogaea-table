@@ -227,3 +227,33 @@ body:not(.dm) #turnbox{display:none}
 /* nothing on the page is selectable except text boxes and the dice log, so no stray selection can be dragged */
 body{-webkit-user-select:none;user-select:none}
 input,textarea,select,#log,#log *{-webkit-user-select:text;user-select:text}
+
+/* actions */
+.acts{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.acts>summary{font:20px var(--fd);color:var(--brass);cursor:pointer}
+.atop{display:flex;gap:6px;align-items:center;margin-top:6px}
+.tgtsel{flex:1;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim)}
+.tgtsel select{flex:1;min-width:0}
+.tgtline{margin-top:4px;font-size:13px;color:#ffb3a8}
+.eco{display:flex;gap:4px;margin-top:6px}
+.eco .chip.on{border-color:#8fe08f;color:#d8ffd8}
+.eco .chip:not(.on){opacity:.5;text-decoration:line-through}
+.agroup{margin-top:10px;font-size:12px;color:var(--brass);border-bottom:1px solid var(--line);padding-bottom:2px}
+.arow{display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap}
+.abtn{min-height:30px;padding:3px 10px;font-weight:700;background:#2b211a;border-color:#5a4632;text-align:left}
+.abtn:hover{border-color:var(--flame);background:#3a2b1e}
+.abtn:disabled{opacity:.4;cursor:not-allowed}
+.ameta{flex:1;min-width:120px;font-size:12px;color:var(--dim)}
+.aopts{display:flex;gap:4px}
+.mini{min-height:24px;padding:0 8px;font-size:11px}
+.actnote{margin-top:6px;padding:4px 8px;border-radius:6px;background:#3a1418;color:#ffb3b3;font-size:13px}
+.quick{display:grid;grid-template-columns:auto 52px 1fr 1fr auto;gap:4px;align-items:center;margin-top:10px;font-size:12px}
+.quick input{padding:3px 5px;font-size:12px}
+.tok.tgt{outline:5px dashed #ff6b6b;outline-offset:5px}
+#log li .res{font-weight:700;color:var(--ink)}
+#log li .res.hit{color:#8fe08f}#log li .res.miss{color:#ff9a9a}
+#log li .apply{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+#log li .apply button{min-height:24px;padding:0 8px;font-size:12px}
+#log li.act{border-left:3px solid var(--brass)}
+.seal .sub{font:700 15px var(--fb);color:var(--ink);text-shadow:0 2px 6px #000;max-width:420px;text-align:center}
+.seal .sub.hit{color:#a6f0a6}.seal .sub.miss{color:#ffaaaa}
