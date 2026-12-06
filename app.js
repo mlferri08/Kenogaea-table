@@ -54,12 +54,12 @@ const PRESET_TOKENS = {
   "scav-3": { name: "Scavenger 3", kind: "npc", img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
   "doorman":      { name: "Tauren doorman", kind: "npc", img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
   "receptionist": { name: "Receptionist",   kind: "npc", img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
-  // The players never see the name "the Carver": his token is "The owner". One for when he steps out into reception, one in his office.
-  "carver-rec":   { name: "The owner",      kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
+  // The players never see "the Carver": his token is "Cael" (his name is Caelator; Fleezy, Dec 6). One for when he steps out into reception, one in his office.
+  "carver-rec":   { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
   "client":       { name: "A client",       kind: "npc", img: "tokens/client.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 16, y: 3,  size: 1, hidden: true },
-  "carver":       { name: "The owner",      kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true }
+  "carver":       { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true }
 };
-const SEED_V = 3, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"] };   // added once to a table seeded earlier
+const SEED_V = 4, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -1336,6 +1336,8 @@ async function seed() {
   for (const [id, m] of Object.entries(PRESET_MAPS)) if (!have[id]) add["maps/" + id] = m;
   const v = (await R.child("seedv").once("value")).val() || 1;
   for (let k = v + 1; k <= SEED_V; k++) for (const id of SEED_V_TOKENS[k] || []) if (PRESET_TOKENS[id]) add["tokens/" + id] = PRESET_TOKENS[id];
+  if (v === 3) { const tk = (await R.child("tokens").once("value")).val() || {};      // v4: "The owner" got a name
+    for (const id of ["carver", "carver-rec"]) if (tk[id] && tk[id].name === "The owner") add["tokens/" + id + "/name"] = "Cael"; }
   if (v < SEED_V) add.seedv = SEED_V;
   if (Object.keys(add).length) await R.update(add);
 }
