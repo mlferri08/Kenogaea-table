@@ -196,8 +196,36 @@ function postRoll(expr, label, forceSecret, who) {
   return r;
 }
 function flashExpr(msg) { const i = $("rollexpr"); i.value = ""; i.placeholder = msg; setTimeout(() => i.placeholder = "1d20+5, 2d6+3, 1d20+4 adv", 2500); }
-document.querySelectorAll("[data-roll]").forEach(b => b.addEventListener("click", () => postRoll(b.dataset.roll)));
-$("rollform").addEventListener("submit", e => { e.preventDefault(); const v = $("rollexpr").value.trim(); if (v && postRoll(v)) $("rollexpr").value = ""; });
+/* Dice tray: each click on a die adds one to the roll, a right-click takes one away; the text box shows the roll being built (type +5 after it for a modifier).
+   Adv and Dis are switches for the next roll. Roll sends it and clears the tray. */
+const pool = {}; let poolRest = [], diceMode = null;
+function poolRead() {      // take the dice and modifiers from whatever is in the box, so typing and clicking stay in step
+  for (const k of Object.keys(pool)) delete pool[k]; poolRest = [];
+  const expr = $("rollexpr").value.toLowerCase().replace(/\b(adv|advantage|dis|disadvantage)\b/g, "").replace(/\s+/g, "");
+  for (const p of expr.match(/[+-]?[^+-]+/g) || []) {
+    const m = p.match(/^\+?(\d*)d(\d+)$/);
+    if (m && document.querySelector(`[data-die="${+m[2]}"]`)) pool[+m[2]] = (pool[+m[2]] || 0) + Math.min(+(m[1] || 1), 100); else poolRest.push(/^[+-]/.test(p) ? p : "+" + p);
+  }
+}
+function poolShow(write) {
+  if (write) $("rollexpr").value = [...document.querySelectorAll("[data-die]")].map(b => +b.dataset.die).filter(d => pool[d] > 0).map(d => pool[d] + "d" + d).join("+") + poolRest.join("");
+  if (write) $("rollexpr").value = $("rollexpr").value.replace(/^\+/, "");
+  document.querySelectorAll("[data-die]").forEach(b => { const n = pool[+b.dataset.die] || 0; b.classList.toggle("on", n > 0); b.textContent = "d" + b.dataset.die; if (n) b.append(el("span", "cnt", "×" + n)); });
+  $("advbtn").classList.toggle("on", diceMode === "adv"); $("disbtn").classList.toggle("on", diceMode === "dis");
+}
+document.querySelectorAll("[data-die]").forEach(b => {
+  const d = +b.dataset.die;
+  b.addEventListener("click", () => { poolRead(); pool[d] = Math.min(100, (pool[d] || 0) + 1); poolShow(true); });
+  b.addEventListener("contextmenu", e => { e.preventDefault(); poolRead(); if (pool[d] > 0) pool[d]--; poolShow(true); });
+});
+$("rollexpr").addEventListener("input", () => { poolRead(); poolShow(false); });
+$("advbtn").onclick = () => { diceMode = diceMode === "adv" ? null : "adv"; poolShow(false); };
+$("disbtn").onclick = () => { diceMode = diceMode === "dis" ? null : "dis"; poolShow(false); };
+$("rollform").addEventListener("submit", e => {
+  e.preventDefault(); let v = $("rollexpr").value.trim(); if (!v && !diceMode) return;
+  if (diceMode && !/\b(adv|dis)/i.test(v)) v = (v || "1d20") + " " + diceMode;
+  if (postRoll(v)) { $("rollexpr").value = ""; diceMode = null; poolRead(); poolShow(false); }
+});
 
 function addLog(key, r, replace) {
   if (r.sec && !DM) return;

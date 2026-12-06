@@ -298,3 +298,8 @@ button.pwhere{cursor:pointer}button.pwhere:hover{border-color:var(--brass)}.pwhe
 .floatbox h2{font-size:18px}
 .floatbox .prow.shut{padding:6px 8px}
 .ptog{cursor:pointer}.pcaret{margin-left:6px;opacity:.6;font-size:11px}
+
+/* dice tray */
+.dicemode{display:inline-flex;gap:6px}.dicemode button{min-height:28px;padding:0 12px}
+.dicemode button.on,.dice button.on{border-color:var(--brass);color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.dice button{position:relative}.dice .cnt{margin-left:4px;font-size:12px;font-variant-numeric:tabular-nums}
