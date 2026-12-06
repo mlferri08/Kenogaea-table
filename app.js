@@ -54,7 +54,7 @@ const PRESET_TOKENS = {
   "scav-3": { name: "Scavenger 3", kind: "npc", img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
   "doorman":      { name: "Tauren doorman", kind: "npc", img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
   "receptionist": { name: "Receptionist",   kind: "npc", img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
-  // The players never see "the Carver": his token is "Cael" (his name is Caelator; Fleezy, Dec 6). One for when he steps out into reception, one in his office.
+  // The players never see "the Carver": his token is "Cael", said Kay-ell (Fleezy, Dec 6). Delifera calls him "K". One for when he steps out into reception, one in his office.
   "carver-rec":   { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
   "client":       { name: "A client",       kind: "npc", img: "tokens/client.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 16, y: 3,  size: 1, hidden: true },
   "carver":       { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true }
