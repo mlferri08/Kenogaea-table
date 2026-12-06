@@ -190,6 +190,7 @@ stage.addEventListener("pointerdown", e => {
 });
 stage.addEventListener("pointermove", e => {
   if (!act) return;
+  if (e.buttons === 0) { endAct(e, false); return; }   // the release was lost (outside the window, a dialog, a hiccup)
   if (act.kind === "pan") {
     if (Math.abs(e.clientX - act.x) + Math.abs(e.clientY - act.y) > 4) act.moved = true;
     view.tx = act.tx + e.clientX - act.x; view.ty = act.ty + e.clientY - act.y; applyView(); return;
@@ -203,9 +204,13 @@ stage.addEventListener("pointermove", e => {
     else measureTimer = setTimeout(() => { if (act && act.kind === "measure") { lastMeasure = Date.now(); sendMeasure(); } }, 90);
   }
 });
-stage.addEventListener("pointerup", e => {
+stage.addEventListener("pointerup", e => endAct(e, true));
+stage.addEventListener("pointercancel", e => endAct(e, false));
+stage.addEventListener("lostpointercapture", e => { if (act && act.kind === "pan") endAct(e, false); });
+function endAct(e, real) {
   if (!act) return; const a = act; act = null; stage.classList.remove("panning");
-  if (a.kind === "pan" && !a.moved && !e.target.closest(".tok")) { sel = null; selShape = null; renderSel(); renderTokens(); renderShapes(); }
+  if (a.kind === "pan") setTimeout(renderAll, 0);
+  if (real && a.kind === "pan" && !a.moved && !e.target.closest(".tok")) { sel = null; selShape = null; renderSel(); renderTokens(); renderShapes(); }
   if (a.kind === "measure") { clearTimeout(measureTimer); delete measures[TAB]; renderMeasures(); R.child("measure/" + TAB).remove(); }
   if (a.kind === "fog") {
     $("fogprev").setAttribute("width", 0);
@@ -213,7 +218,7 @@ stage.addEventListener("pointerup", e => {
     const w = Math.ceil(Math.max(a.x0, a.x1) / gp) - x, h = Math.ceil(Math.max(a.y0, a.y1) / gp) - y;
     if (w > 0 && h > 0) R.child("fog/" + active).push({ x, y, w, h, c: mode === "cover" });
   }
-});
+}
 stage.addEventListener("dblclick", e => {
   if (e.target.closest(".tok") || e.target.closest(".shape") || mode) return;
   const p = toWorld(e); R.child("ping").set({ x: p.x, y: p.y, map: active, who: myName(), t: NOW });
@@ -314,6 +319,7 @@ function beginTokDrag(id, e, capEl) {
   dragging = { id, el: tokEls[id], ox: p.x - t.x * gp, oy: p.y - t.y * gp, sx: t.x, sy: t.y, moved: false, pid: e.pointerId };
   if (!dragging.el) { dragging = null; return; }
   // Listen on the window, not the token: a drag can't get stuck if the token loses pointer capture.
+  try { capEl.setPointerCapture(e.pointerId); } catch (_) {}
   window.addEventListener("pointermove", tokMove);
   window.addEventListener("pointerup", tokUp);
   window.addEventListener("pointercancel", tokUp);
@@ -380,6 +386,7 @@ function flashNote(id, text) {
 }
 function tokMove(e) {
   if (!dragging || e.pointerId !== dragging.pid) return;
+  if (e.buttons === 0) { tokUp(e); return; }   // the release was lost: drop it where it is
   const p = toWorld(e), gp = g();
   const fx = (p.x - dragging.ox) / gp, fy = (p.y - dragging.oy) / gp;
   dragging.moved = true;
@@ -396,6 +403,7 @@ function tokMove(e) {
 }
 function tokUp(e) {
   const d = dragging; if (!d || e.pointerId !== d.pid) return;
+  setTimeout(renderAll, 0);   // catch up on anything skipped during the drag
   dragging = null; $("ruler").hidden = true;
   window.removeEventListener("pointermove", tokMove); window.removeEventListener("pointerup", tokUp); window.removeEventListener("pointercancel", tokUp);
   if (!d.moved) return;
@@ -606,16 +614,18 @@ function shapeDown(e, id) {
   const grp = [...$("shapes").children].find(c => c.dataset.id === id);
   shapeDrag = { id, last: 0 };
   const move = ev => {
+    if (ev.buttons === 0) { up(ev); return; }
     const p = toWorld(ev), dx = p.x - p0.x, dy = p.y - p0.y;
     if (grp) grp.setAttribute("transform", `translate(${dx},${dy})`);
     if (Date.now() - shapeDrag.last > 120) { shapeDrag.last = Date.now(); upd("shapes/" + id, { x: s.x + dx / gp, y: s.y + dy / gp }); }
   };
   const up = ev => {
-    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
+    if (!shapeDrag) return;
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
     const p = toWorld(ev); shapeDrag = null;
     upd("shapes/" + id, { x: Math.round(s.x + (p.x - p0.x) / gp), y: Math.round(s.y + (p.y - p0.y) / gp) });
   };
-  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
 }
 function renderShapeSel() {
   const box = $("selbox"), s = $("sel"), sh = shapes[selShape], id = selShape;
@@ -954,7 +964,11 @@ firebase.auth().signInAnonymously().then(async () => {
   R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); });
   R.child("active").on("value", s => { active = s.val(); fitted = null; sel = null; selShape = null; setMode(null); renderSel(); applyMap(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
-  R.child("tokens").on("value", s => { tokens = s.val() || {}; renderAll(); showConfirm(); });
+  R.child("tokens").on("value", s => {
+    tokens = s.val() || {};
+    if (dragging || shapeDrag || (act && act.kind === "pan")) { renderTokens(); renderRail(); return; }   // the rest catches up on drop
+    renderAll(); showConfirm();
+  });
   R.child("turn").on("value", s => { turn = s.val() || {}; renderTokens(); renderTurn(); renderSel(); if (pending) showConfirm(); });
   R.child("fog").on("value", s => { fog = s.val() || {}; renderFog(); });
   R.child("shapes").on("value", s => { shapes = s.val() || {}; renderShapes(); if (selShape) renderSel(); });
