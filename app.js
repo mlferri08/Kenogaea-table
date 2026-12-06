@@ -22,7 +22,16 @@ const PRESET_MAPS = {
   drains:     { name: "Drains under the Warrens", src: "maps/drains.jpg",     cols: 24, w: 2400, h: 1200, grid: false },
   wickfield:  { name: "The Wickfield",            src: "maps/wickfield.jpg",  cols: 26, w: 2600, h: 1800, grid: false },
   oreroad:    { name: "Ore road",                 src: "maps/ore-road.jpg",   cols: 26, w: 2600, h: 1600, grid: false },
-  riverdocks: { name: "Riverdocks",               src: "maps/riverdocks.jpg", cols: 24, w: 2400, h: 1800, grid: false }
+  riverdocks: { name: "Riverdocks",               src: "maps/riverdocks.jpg", cols: 24, w: 2400, h: 1800, grid: false },
+  // Lastlight districts: one world, cut per district at 40 px per 5 ft square (tools/lastlight)
+  "ll-keep": { name: "Lastlight: Old Keep", src: "maps/lastlight/keep.jpg?v=1", cols: 145, w: 5800, h: 4120, grid: false },
+  "ll-candlerows": { name: "Lastlight: The Candlerows", src: "maps/lastlight/candlerows.jpg?v=1", cols: 103, w: 4120, h: 4200, grid: false },
+  "ll-lantern": { name: "Lastlight: The Lantern Close", src: "maps/lastlight/lantern.jpg?v=1", cols: 89, w: 3560, h: 2480, grid: false },
+  "ll-market": { name: "Lastlight: Market Ring", src: "maps/lastlight/market.jpg?v=1", cols: 92, w: 3680, h: 3280, grid: false },
+  "ll-gatehold": { name: "Lastlight: Gatehold", src: "maps/lastlight/gatehold.jpg?v=1", cols: 120, w: 4800, h: 3840, grid: false },
+  "ll-guildworks": { name: "Lastlight: The Guildworks", src: "maps/lastlight/guildworks.jpg?v=1", cols: 154, w: 6160, h: 4200, grid: false },
+  "ll-docks": { name: "Lastlight: Riverdocks", src: "maps/lastlight/docks.jpg?v=1", cols: 136, w: 5440, h: 5560, grid: false },
+  "ll-warrens": { name: "Lastlight: The Low Warrens", src: "maps/lastlight/warrens.jpg?v=1", cols: 152, w: 6080, h: 4120, grid: false }
 };
 const PRESET_TOKENS = {
   "pc-bahookie": { name: "Bahookie McGee",   kind: "pc", color: "#d9792e", hp: 12, max: 12, ac: 15, im: 2,  map: "drains", x: 2, y: 4, size: 1 },
@@ -1094,7 +1103,12 @@ function openPick() {
 /* ---------- DM tools ---------- */
 function renderMapSel() {
   const s = $("mapsel"); s.textContent = "";
-  for (const [id, m] of Object.entries(maps)) { const o = el("option", null, m.name); o.value = id; s.append(o); }
+  const city = el("optgroup"); city.label = "Lastlight";
+  for (const [id, m] of Object.entries(maps)) {
+    const o = el("option", null, id.startsWith("ll-") ? m.name.replace(/^Lastlight: /, "") : m.name); o.value = id;
+    (id.startsWith("ll-") ? city : s).append(o);
+  }
+  if (city.children.length) s.append(city);
   s.value = active || "";
 }
 if (DM) {
@@ -1159,8 +1173,12 @@ async function shrink(file, max, type) {
 /* ---------- wiring ---------- */
 function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); renderParty(); }
 async function seed() {
-  const s = await R.child("seeded").once("value"); if (s.val()) return;
-  await R.update({ maps: PRESET_MAPS, tokens: PRESET_TOKENS, active: "drains", curtain: false, turn: { on: false }, seeded: true });
+  const s = await R.child("seeded").once("value");
+  if (!s.val()) { await R.update({ maps: PRESET_MAPS, tokens: PRESET_TOKENS, active: "drains", curtain: false, turn: { on: false }, seeded: true }); return; }
+  // maps added to the presets after the first seed (the Lastlight districts) join the live table once
+  const have = (await R.child("maps").once("value")).val() || {}, add = {};
+  for (const [id, m] of Object.entries(PRESET_MAPS)) if (!have[id]) add["maps/" + id] = m;
+  if (Object.keys(add).length) await R.update(add);
 }
 firebase.auth().signInAnonymously().then(async () => {
   db.ref(".info/connected").on("value", s => conn(s.val() ? "Live" : "Reconnecting…"));
