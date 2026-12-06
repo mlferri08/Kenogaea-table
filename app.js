@@ -59,14 +59,14 @@ const PRESET_TOKENS = {
   "pc-brandolf": { name: "Brandolf the Guy", kind: "pc", full: "tokens/full/pc-brandolf.webp", img: "tokens/pc-brandolf.webp", color: "#9460ce", hp: 6,  max: 6,  ac: 14, im: 1,  map: "drains", x: 1, y: 5, size: 1 },
   "pc-meep":     { name: "Meep",             kind: "pc", full: "tokens/full/pc-meep.webp", img: "tokens/pc-meep.webp", color: "#40a5a0", hp: 7,  max: 7,  ac: 9,  im: -1, map: "drains", x: 2, y: 6, size: 1 },
   "pc-adam":     { name: "Adam",             kind: "pc", full: "tokens/full/pc-adam.webp", img: "tokens/pc-adam.webp", color: "#b52336", hp: 13, max: 13, ac: 18, im: 2,  map: "offstage", x: 0, y: 0, size: 1 },
-  "rats-1": { name: "Swarm of Rats 1", kind: "npc", full: "tokens/full/rats.webp", img: "tokens/rats-1.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 10, y: 3, size: 1, hidden: true },
-  "rats-2": { name: "Swarm of Rats 2", kind: "npc", full: "tokens/full/rats.webp", img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
-  "rats-3": { name: "Swarm of Rats 3", kind: "npc", full: "tokens/full/rats.webp", img: "tokens/rats-3.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 12, y: 1, size: 1, hidden: true },
+  "rats-1": { name: "Swarm of Rats 1", kind: "npc", full: "tokens/full/rats.webp", flat: true, img: "tokens/rats-1.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 10, y: 3, size: 1, hidden: true },
+  "rats-2": { name: "Swarm of Rats 2", kind: "npc", full: "tokens/full/rats.webp", flat: true, img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
+  "rats-3": { name: "Swarm of Rats 3", kind: "npc", full: "tokens/full/rats.webp", flat: true, img: "tokens/rats-3.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 12, y: 1, size: 1, hidden: true },
   // Session 1 additions (Dec 6). Scavengers use the 2024 Bandit. The doorman and receptionist have no stats yet.
-  "scav-1": { name: "Scavenger 1", kind: "npc", full: "tokens/full/scav.webp", img: "tokens/scav-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 1, y: 9, size: 1, hidden: true },
-  "scav-2": { name: "Scavenger 2", kind: "npc", full: "tokens/full/scav.webp", img: "tokens/scav-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 21, y: 15, size: 1, hidden: true },
-  "scav-3": { name: "Scavenger 3", kind: "npc", full: "tokens/full/scav.webp", img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
-  "doorman":      { name: "Tauren doorman", kind: "npc", full: "tokens/full/doorman.webp", img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
+  "scav-1": { name: "Scavenger 1", kind: "npc", full: "tokens/full/scav-1.webp", flat: true, img: "tokens/scav-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 1, y: 9, size: 1, hidden: true },
+  "scav-2": { name: "Scavenger 2", kind: "npc", full: "tokens/full/scav-2.webp", flat: true, img: "tokens/scav-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 21, y: 15, size: 1, hidden: true },
+  "scav-3": { name: "Scavenger 3", kind: "npc", full: "tokens/full/scav-3.webp", flat: true, img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
+  "doorman":      { name: "Tauren doorman", kind: "npc", full: "tokens/full/doorman.webp", flat: true, img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
   "receptionist": { name: "Receptionist",   kind: "npc", full: "tokens/full/receptionist.webp", img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
   // The players never see "the Carver": his token is "Cael", said Kay-ell (Fleezy, Dec 6). Delifera calls him "K". One for when he steps out into reception, one in his office.
   "carver-rec":   { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
@@ -379,8 +379,8 @@ function renderTokens() {
     if (!(dragging && dragging.id === id)) { e.style.left = t.x * gp + "px"; e.style.top = t.y * gp + "px"; }
     e.style.width = e.style.height = size + "px";
     e.style.zIndex = 10 + Math.round((t.y + (t.size || 1)) * 4) * 2 + (t.kind === "pc" ? 1 : 0);   // figures lower on the map draw in front
-    e.classList.toggle("stand", !!t.full);
-    const key = [t.full, t.img, t.color, t.name, size].join("|");
+    e.classList.toggle("stand", !!t.full); e.classList.toggle("flat", !!(t.full && t.flat));   // flat: top-down art lying on its square
+    const key = [t.full, t.flat, t.img, t.color, t.name, size].join("|");
     if (e.dataset.key !== key) {
       e.dataset.key = key; e.textContent = "";
       if (t.full) {   // full-body figure standing on its square
