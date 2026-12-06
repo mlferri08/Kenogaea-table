@@ -37,6 +37,7 @@ const PRESET_MAPS = {
   "sw-lobby":     { name: "Sewers: The lobby",            src: "maps/sewer/sw-lobby.jpg?v=1",     cols: 24, w: 960,  h: 800, grid: false },
   "sw-door":      { name: "Sewers: The door room",        src: "maps/sewer/sw-door.jpg?v=1",      cols: 26, w: 1040, h: 800, grid: false },
   "sw-reception": { name: "Sewers: Reception",            src: "maps/sewer/sw-reception.jpg?v=1", cols: 22, w: 880,  h: 680, grid: false },
+  "sw-zoffice":   { name: "Sewers: The private office",   src: "maps/sewer/sw-office.jpg?v=1",    cols: 22, w: 880,  h: 680, grid: false },
   "ho-note":      { name: "Handout: The scavenger's note", src: "maps/sewer/ho-note.jpg?v=1",     cols: 16, w: 1600, h: 1000, grid: false }
 };
 const PRESET_TOKENS = {
@@ -52,9 +53,13 @@ const PRESET_TOKENS = {
   "scav-2": { name: "Scavenger 2", kind: "npc", img: "tokens/scav-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 21, y: 15, size: 1, hidden: true },
   "scav-3": { name: "Scavenger 3", kind: "npc", img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
   "doorman":      { name: "Tauren doorman", kind: "npc", img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
-  "receptionist": { name: "Receptionist",   kind: "npc", img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true }
+  "receptionist": { name: "Receptionist",   kind: "npc", img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
+  // The players never see the name "the Carver": his token is "The owner". One for when he steps out into reception, one in his office.
+  "carver-rec":   { name: "The owner",      kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
+  "client":       { name: "A client",       kind: "npc", img: "tokens/client.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 16, y: 3,  size: 1, hidden: true },
+  "carver":       { name: "The owner",      kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true }
 };
-const SEED_V = 2, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"] };   // added once to a table seeded earlier
+const SEED_V = 3, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -1119,7 +1124,8 @@ function renderMapSel() {
   const s = $("mapsel"); s.textContent = "";
   const groups = [["Sewers", id => id === "drains" || id.startsWith("sw-"), /^Sewers: /], ["Handouts", id => id.startsWith("ho-"), /^Handout: /],
                   ["Lastlight", id => id.startsWith("ll-"), /^Lastlight: /]].map(([label, test, strip]) => { const g = el("optgroup"); g.label = label; return { g, test, strip }; });
-  for (const [id, m] of Object.entries(maps)) {
+  const rank = id => { const i = Object.keys(PRESET_MAPS).indexOf(id); return i < 0 ? 999 : i; };      // route order, not alphabetical
+  for (const [id, m] of Object.entries(maps).sort((a, b) => rank(a[0]) - rank(b[0]))) {
     const grp = groups.find(x => x.test(id));
     const o = el("option", null, grp ? m.name.replace(grp.strip, "") : m.name); o.value = id;
     (grp ? grp.g : s).append(o);

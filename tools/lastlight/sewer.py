@@ -99,6 +99,14 @@ def smat(tl, name):
         h = R.hashf(row, np.floor(u), 7)
         joint = np.minimum(sstep(0, 0.06, fr) * sstep(1, 0.94, fr), sstep(0, 0.03, fu) * sstep(1, 0.97, fu))
         out = rgb((0.22, 0.20, 0.18)) * (0.85 + 0.25 * h + 0.06 * mid)[..., None] * (0.55 + 0.45 * joint)[..., None]
+    elif name == "parquet":
+        xs, ys = np.meshgrid(tl.xs, tl.ys)
+        u = (xs + ys) / 1.4; v = (xs - ys) / 1.4
+        cu_, cv_ = np.floor(u / 0.5), np.floor(v / 2.0 + 0.5 * (np.floor(u / 0.5) % 2))
+        h = R.hashf(cu_, cv_, 11)
+        fu = u / 0.5 - np.floor(u / 0.5); fv = (v / 2.0 + 0.5 * (cu_ % 2)); fv = fv - np.floor(fv)
+        seam = np.minimum(sstep(0, 0.07, fu) * sstep(1, 0.93, fu), sstep(0, 0.02, fv) * sstep(1, 0.98, fv))
+        out = rgb((0.34, 0.20, 0.11)) * (0.80 + 0.32 * h + 0.05 * mid + 0.04 * fine)[..., None] * (0.6 + 0.4 * seam)[..., None]
     elif name == "panel":
         xs, ys = np.meshgrid(tl.xs, tl.ys)
         out = rgb((0.30, 0.19, 0.12)) * (0.85 + 0.15 * np.sin(xs * 9 + 3 * fine) * 0.5 + 0.08 * mid)[..., None]
@@ -200,6 +208,48 @@ def paint_sprop(tl, img, p, rng):
             a = rng.random() * 6.283
             paint_poly(tl, img, R.geo.rrect(x + rng.uniform(-0.4, 0.4), y + rng.uniform(-0.4, 0.4), rng.uniform(0.6, 1.1), rng.uniform(0.3, 0.6), a).buffer(0.08),
                        rng.choice([(0.40, 0.34, 0.26), (0.30, 0.28, 0.22), (0.45, 0.38, 0.30)]))
+    elif k == "shelf":
+        a = p["a"]; w = p["w"]
+        pg = R.geo.rrect(x, y, w, 1.5, a)
+        paint_poly(tl, img, affinity.translate(pg, 0.5, 0.6), (0, 0, 0), 0.5, blur=3)
+        paint_poly(tl, img, pg, (0.24, 0.14, 0.08))
+        n = int(w / 0.42)
+        for i in range(n):
+            off = -w / 2 + 0.25 + i * (w - 0.5) / max(1, n - 1)
+            c = rng.choice([(0.45, 0.16, 0.14), (0.20, 0.30, 0.40), (0.50, 0.40, 0.20), (0.22, 0.34, 0.24), (0.38, 0.30, 0.42), (0.60, 0.52, 0.38)])
+            paint_poly(tl, img, R.geo.rrect(x + off * math.cos(a), y + off * math.sin(a), 0.32, rng.uniform(0.8, 1.1), a), c)
+    elif k == "chair":
+        a = p["a"]; s_ = p.get("s", 1.5)
+        paint_poly(tl, img, R.geo.rrect(x + 0.3, y + 0.4, s_, s_, a), (0, 0, 0), 0.4, blur=2)
+        paint_poly(tl, img, R.geo.rrect(x, y, s_, s_, a).buffer(0.12), (0.28, 0.16, 0.09))
+        paint_poly(tl, img, R.geo.rrect(x, y, s_ * 0.78, s_ * 0.78, a).buffer(0.1), np.asarray(p.get("col", (0.45, 0.13, 0.13)), np.float32))
+        bx, by = x - (s_ / 2) * math.cos(a), y - (s_ / 2) * math.sin(a)
+        paint_poly(tl, img, R.geo.rrect(bx, by, 0.35, s_ * 1.05, a).buffer(0.08), (0.22, 0.12, 0.07))
+    elif k == "bust":
+        paint_poly(tl, img, circ(x + 0.4, y + 0.5, 0.9, 16), (0, 0, 0), 0.45, blur=3)
+        paint_poly(tl, img, R.geo.rrect(x, y, 1.5, 1.5, 0.785), (0.20, 0.19, 0.19))
+        paint_poly(tl, img, circ(x, y, 0.62, 16), (0.80, 0.76, 0.66))
+        paint_poly(tl, img, circ(x - 0.15, y - 0.18, 0.28, 10), (0.94, 0.91, 0.82), 0.8, blur=1)
+    elif k == "jar":
+        col = np.asarray(p.get("col", (0.70, 0.82, 0.95)), np.float32)
+        paint_prop(tl, img, dict(kind="lamp", x=x, y=y, r=2.2, col=col), rng)
+        paint_poly(tl, img, circ(x, y, 0.36, 12), (0.30, 0.34, 0.38))
+        paint_poly(tl, img, circ(x, y, 0.26, 12), col * 0.9)
+    elif k == "hearth":
+        a = p["a"]
+        paint_poly(tl, img, R.geo.rrect(x, y, 4.6, 1.6, a), (0.20, 0.19, 0.18))
+        paint_poly(tl, img, R.geo.rrect(x, y, 3.4, 1.0, a), (0.06, 0.05, 0.05))
+        for i in range(5):
+            off = -1.2 + i * 0.6
+            paint_poly(tl, img, circ(x + off * math.cos(a), y + off * math.sin(a), 0.32, 8), (0.98, 0.55 + 0.1 * (i % 2), 0.15))
+        paint_prop(tl, img, dict(kind="lamp", x=x, y=y, r=9, col=(1.0, 0.55, 0.2)), rng)
+    elif k == "table":
+        a = p["a"]; w = p["w"]; h = p["h"]
+        pg = R.geo.rrect(x, y, w, h, a).buffer(0.2)
+        paint_poly(tl, img, affinity.translate(pg, 0.5, 0.6), (0, 0, 0), 0.45, blur=4)
+        paint_poly(tl, img, pg, (0.26, 0.14, 0.08))
+        paint_poly(tl, img, pg.buffer(-0.3), (0.40, 0.23, 0.12))
+        paint_poly(tl, img, pg.buffer(-0.3).exterior.buffer(0.05), (0.66, 0.52, 0.24))
     elif k == "bucket":
         paint_poly(tl, img, circ(x, y, 0.45, 14), (0.42, 0.33, 0.22)); paint_poly(tl, img, circ(x, y, 0.33, 14), (0.25, 0.24, 0.20))
         paint_poly(tl, img, R.geo.rrect(x + 0.7, y - 0.2, 1.4, 0.1, 0.6), (0.45, 0.35, 0.22))
@@ -390,7 +440,39 @@ def reception():
     return spec, W, H
 
 
-MAPS = {"sw-chasm": ("The dark chasm", chasm_room), "sw-lobby": ("The lobby", lobby), "sw-door": ("The door room", door_room), "sw-reception": ("Reception, behind the door", reception)}
+def office():
+    W, H = 22, 17
+    room = rect(2, 2, 20, 15)
+    door_gap = rect(9.6, 14.5, 12.4, 17.5)
+    open_ = [(room, "parquet"), (door_gap, "marble")]
+    props = [dict(kind="runner", x=11 * S, y=9.2 * S, a=0.0, w=7.0 * S, L=11.0 * S),
+             dict(kind="table", x=11 * S, y=5.0 * S, a=0.0, w=6.4 * S, h=2.0 * S),
+             dict(kind="chair", x=11 * S, y=3.3 * S, a=-math.pi / 2, s=1.9, col=(0.30, 0.12, 0.32)),
+             dict(kind="chair", x=8.6 * S, y=7.6 * S, a=math.pi / 2, s=1.6), dict(kind="chair", x=11 * S, y=7.8 * S, a=math.pi / 2, s=1.6),
+             dict(kind="chair", x=13.4 * S, y=7.6 * S, a=math.pi / 2, s=1.6),
+             dict(kind="book", x=9.6 * S, y=5.0 * S, a=0.2), dict(kind="bell", x=13.2 * S, y=4.8 * S),
+             dict(kind="door", x=11 * S, y=15.3 * S, a=0.0, w=2.2 * S, d=0.7 * S, col=(0.42, 0.26, 0.14)),
+             dict(kind="hearth", x=2.5 * S, y=8.5 * S, a=math.pi / 2)]
+    for y in (3.5, 5.6, 11.3, 13.4):
+        props.append(dict(kind="shelf", x=2.55 * S, y=y * S, a=math.pi / 2, w=1.8 * S))
+    for y in (3.5, 5.6, 7.7):
+        props.append(dict(kind="shelf", x=19.45 * S, y=y * S, a=math.pi / 2, w=1.8 * S))
+    for x in (4.2, 6.2, 15.8, 17.8):
+        props.append(dict(kind="shelf", x=x * S, y=2.5 * S, a=0.0, w=1.8 * S))
+    for (x, y) in ((4.6, 13.4), (17.4, 13.4), (6.4, 10.6), (15.6, 10.6)):
+        props.append(dict(kind="bust", x=x * S, y=y * S))
+    # the work: a cabinet of jars of pale smoke along the right wall
+    props.append(dict(kind="table", x=19.2 * S, y=11.4 * S, a=math.pi / 2, w=4.2 * S, h=1.0 * S))
+    for i in range(7):
+        props.append(dict(kind="jar", x=(19.2 + (0.18 if i % 2 else -0.18)) * S, y=(9.8 + i * 0.52) * S))
+    for (x, y) in ((8.2, 4.6), (13.8, 5.4), (4.2, 3.6), (17.8, 3.6), (9.2, 14.4), (12.8, 14.4), (3.2, 14.2), (18.8, 14.2)):
+        props.append(dict(kind="lamp", x=x * S, y=y * S, r=4.0, col=(1.0, 0.80, 0.48)))
+    lights = [(11, 6.5, 9, (1.0, 0.78, 0.45), 1.0), (2.5, 8.5, 7, (1.0, 0.55, 0.25), 1.0), (19.2, 11.4, 5, (0.70, 0.82, 0.95), 0.8), (11, 13, 6, (1.0, 0.78, 0.45), 0.8)]
+    spec = dict(open=open_, props=props, dark=0.5, lights=lights, grade=(1.04, 1.0, 0.94), brickwalls=False, wall="dressed")
+    return spec, W, H
+
+
+MAPS = {"sw-office": ("The private office", office), "sw-chasm": ("The dark chasm", chasm_room), "sw-lobby": ("The lobby", lobby), "sw-door": ("The door room", door_room), "sw-reception": ("Reception, behind the door", reception)}
 
 if __name__ == "__main__":
     os.makedirs("/home/claude/citymaps/out/sewer", exist_ok=True)
