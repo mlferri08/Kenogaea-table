@@ -1017,7 +1017,7 @@ const packOpen = {};
 const gp = n => (Math.round(n * 100) / 100).toLocaleString("en-US") + " gp";
 /* ---------- shops: stock in shops.js; the DM opens one, players buy for their own character ---------- */
 let shop = {}, shopSeen = null, shopBuyer = null, shopLocal = null;
-const SHOP_REACH = 6;      // squares (30 ft): how close your token must be to a merchant to see the stock
+const SHOP_REACH = 1.5;    // squares: your token must be next to the merchant (melee range, 5 ft) to see the stock
 const nearShop = d => DM || (!!tokens[meId] && tokens[meId].map === d.map && Math.max(Math.abs(tokens[meId].x + .5 - d.x), Math.abs(tokens[meId].y + .5 - d.y)) <= SHOP_REACH);
 let marksEl = null;
 function renderMarks() {
