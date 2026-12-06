@@ -107,6 +107,8 @@ def smat(tl, name):
         fu = u / 0.5 - np.floor(u / 0.5); fv = (v / 2.0 + 0.5 * (cu_ % 2)); fv = fv - np.floor(fv)
         seam = np.minimum(sstep(0, 0.07, fu) * sstep(1, 0.93, fu), sstep(0, 0.02, fv) * sstep(1, 0.98, fv))
         out = rgb((0.34, 0.20, 0.11)) * (0.80 + 0.32 * h + 0.05 * mid + 0.04 * fine)[..., None] * (0.6 + 0.4 * seam)[..., None]
+    elif name == "pond":
+        out = rgb((0.13, 0.22, 0.24)) * (1 + 0.10 * mid + 0.05 * fine)[..., None] + 0.04 * sstep(1.0, 2.0, tl.t("streak"))[..., None]
     elif name == "sand":
         out = rgb((0.56, 0.47, 0.33)) * (1 + 0.06 * big + 0.07 * mid + 0.05 * fine + 0.08 * grain)[..., None]
         stain = sstep(1.3, 2.1, mid + 0.8 * big)[..., None] * 0.35
@@ -171,8 +173,9 @@ def paint_sprop(tl, img, p, rng):
         s = p["s"]
         pg = R.geo.rrect(x, y, s, s, 0)
         paint_poly(tl, img, affinity.translate(pg, 0.7, 0.9), (0, 0, 0), 0.5, blur=4)
-        paint_poly(tl, img, pg, (0.30, 0.22, 0.18))
-        paint_poly(tl, img, R.geo.rrect(x - 0.08, y - 0.1, s * 0.78, s * 0.78, 0), (0.40, 0.30, 0.24))
+        c0 = np.asarray(p.get("col", (0.30, 0.22, 0.18)), np.float32)
+        paint_poly(tl, img, pg, c0)
+        paint_poly(tl, img, R.geo.rrect(x - 0.08, y - 0.1, s * 0.78, s * 0.78, 0), c0 * 1.3)
     elif k == "desk":
         pts = p["pts"]; pg = Polygon(pts)
         paint_poly(tl, img, affinity.translate(pg, 0.5, 0.6), (0, 0, 0), 0.45, blur=4)
@@ -293,7 +296,7 @@ def render(spec, wsq, hsq, out_path, tile=1024):
             if spec.get("water") is not None:
                 wm = tl.mask(spec["water"])
                 d = cv2.distanceTransform((wm > 0.5).astype(np.uint8), cv2.DIST_L2, 5) / PX
-                wc = smat(tl, "sewage") * (0.75 + 0.25 * (1 - sstep(0, 2.0, d)))[..., None]
+                wc = smat(tl, spec.get("watermat", "sewage")) * (0.75 + 0.25 * (1 - sstep(0, 2.0, d)))[..., None]
                 put(img, wc, wm)
                 edge = (1 - sstep(0.0, 0.25, d)) * wm
                 img *= (1 - 0.35 * edge)[..., None]
@@ -503,7 +506,59 @@ def arena():
     return spec, W, H
 
 
-MAPS = {"ar-pit": ("The Pit", arena), "sw-office": ("The private office", office), "sw-chasm": ("The dark chasm", chasm_room), "sw-lobby": ("The lobby", lobby), "sw-door": ("The door room", door_room), "sw-reception": ("Reception, behind the door", reception)}
+def _wild(seed, W, H, keep_clear):
+    rng = random.Random(seed); props = []
+    for _ in range(90):
+        x, y = rng.uniform(0.5, W - 0.5), rng.uniform(0.5, H - 0.5)
+        edge = min(x, y, W - x, H - y)
+        if edge > 5 and rng.random() < 0.8: continue
+        if any(math.hypot(x - cx, y - cy) < r for cx, cy, r in keep_clear): continue
+        props.append(dict(kind="tree", x=x * S, y=y * S, r=rng.uniform(2.2, 4.0)))
+    for _ in range(18):
+        x, y = rng.uniform(2, W - 2), rng.uniform(2, H - 2)
+        if any(math.hypot(x - cx, y - cy) < r * 0.7 for cx, cy, r in keep_clear): continue
+        props.append(dict(kind="rock", x=x * S, y=y * S, r=rng.uniform(0.6, 1.5)))
+    return props
+
+
+def stones():
+    W, H = 30, 22
+    whole = rect(0, 0, W, H)
+    path = LineString([sq(15, 22.5), sq(14, 17), sq(15.5, 13)]).buffer(1.0 * S)
+    circle = Point(*sq(15, 10)).buffer(4.2 * S, quad_segs=32)
+    open_ = [(whole, "grass"), (path, "dirt"), (circle, "trampled"), (Point(*sq(15, 10)).buffer(1.6 * S, quad_segs=24), "flag")]
+    props = _wild(31, W, H, [(15, 10, 7), (15, 18, 3)])
+    for i in range(7):
+        a = 2 * math.pi * i / 7 + 0.3
+        props.append(dict(kind="pillar", x=(15 + 4.6 * math.cos(a)) * S, y=(10 + 4.6 * math.sin(a)) * S, s=1.1 * S, col=(0.38, 0.39, 0.40)))
+    props.append(dict(kind="pillar", x=10.2 * S, y=13.6 * S, s=0.9 * S, col=(0.36, 0.37, 0.38)))
+    for (dx, dy) in ((0, 0), (0.5, 0.3), (-0.4, 0.4), (0.2, -0.5)):
+        props.append(dict(kind="crystal", x=(15 + dx) * S, y=(10 + dy) * S))
+    lights = [(15, 10, 6, (0.6, 0.85, 1.0), 0.9)]
+    return dict(open=open_, props=props, dark=0.82, lights=lights, grade=(0.98, 1.0, 1.0)), W, H
+
+
+def hollow():
+    W, H = 30, 22
+    whole = rect(0, 0, W, H)
+    pond = wob([(8, 7), (15, 5.5), (21, 7.5), (22.5, 12), (18, 15.5), (11, 15), (7, 11.5)], 0.5, 41, 6)
+    bank = pond.buffer(1.6 * S)
+    path = LineString([sq(-0.5, 19), sq(6, 18), sq(11, 18.5)]).buffer(0.9 * S)
+    open_ = [(whole, "grass"), (bank, "mud"), (path, "dirt")]
+    props = _wild(42, W, H, [(15, 10.5, 10)])
+    rng = random.Random(7)
+    for (cx, cy) in ((5.5, 6), (24.5, 6.5), (25, 15.5), (13, 18.5)):          # herb patches: the nodes
+        for k in range(4):
+            props.append(dict(kind="bed", x=(cx + rng.uniform(-1.2, 1.2)) * S, y=(cy + rng.uniform(-1, 1)) * S, a=rng.random() * 3.1, w=rng.uniform(1.6, 3.0), h=0.9))
+    for _ in range(26):
+        a = rng.random() * 6.283; q = pond.exterior.interpolate(rng.random() * pond.exterior.length)
+        props.append(dict(kind="hedge", pts=[(q.x, q.y), (q.x + rng.uniform(-1.5, 1.5), q.y + rng.uniform(-1.5, 1.5))], w=0.5))
+    for (x, y) in ((13, 9), (17, 12), (15.5, 8)):
+        props.append(dict(kind="stone", x=x * S, y=y * S, r=1.1))
+    return dict(open=open_, water=pond, watermat="pond", props=props, dark=0.84, lights=[], grade=(0.97, 1.0, 0.98)), W, H
+
+
+MAPS = {"out-stones": ("The standing stones", stones), "out-hollow": ("Toad hollow", hollow), "ar-pit": ("The Pit", arena), "sw-office": ("The private office", office), "sw-chasm": ("The dark chasm", chasm_room), "sw-lobby": ("The lobby", lobby), "sw-door": ("The door room", door_room), "sw-reception": ("Reception, behind the door", reception)}
 
 if __name__ == "__main__":
     os.makedirs("/home/claude/citymaps/out/sewer", exist_ok=True)

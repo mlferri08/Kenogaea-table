@@ -65,7 +65,16 @@ window.KT_MONSTERS = [
   { match: /^Pit Hexer/i, items: [
     { g: "Attacks", n: "Chill Bolt", hit: 5, dmg: "2d8", type: "cold", rng: "60 ft", cost: "A" },
     { g: "Attacks", n: "Dagger", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft", cost: "A" } ] },
-  { match: /^Scavenger/i, items: [   // 2024 Bandit
+  { match: /^Pack Mother/i, items: [
+    { g: "Attacks", n: "Bite", hit: 5, dmg: "2d6+3", type: "piercing", rng: "5 ft", cost: "A", note: "Pack Tactics. On a hit: STR save DC 13 or Prone." } ] },
+  { match: /^Ley Wisp/i, items: [
+    { g: "Attacks", n: "Shock", hit: 4, dmg: "2d6", type: "lightning", rng: "30 ft", cost: "A", note: "Flies 40 ft. Resists nonmagical weapon damage." } ] },
+  { match: /^Giant Toad/i, items: [
+    { g: "Attacks", n: "Bite", hit: 4, dmg: "1d10+2", type: "piercing", rng: "5 ft", cost: "A", note: "Target is Grappled (escape DC 13)." },
+    { g: "Features", n: "Tongue", cost: "BA", rng: "15 ft", text: "STR save DC 13 or pulled next to the toad." } ] },
+  { match: /^Robber Chief/i, items: [
+    { g: "Attacks", n: "Mace", hit: 5, dmg: "1d8+3", type: "bludgeoning", rng: "5 ft", cost: "A", note: "Two mace attacks each turn." } ] },
+  { match: /^(Scavenger|Grave Robber)/i, items: [   // 2024 Bandit
     { g: "Attacks", n: "Scimitar", hit: 3, dmg: "1d6+1", type: "slashing", rng: "5 ft", cost: "A" },
     { g: "Attacks", n: "Light Crossbow", hit: 3, dmg: "1d8+1", type: "piercing", rng: "80/320 ft", cost: "A" } ] },
   { match: /^Swarm of Rats/i, items: [

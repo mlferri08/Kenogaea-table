@@ -39,6 +39,8 @@ const PRESET_MAPS = {
   "sw-reception": { name: "Sewers: Reception",            src: "maps/sewer/sw-reception.jpg?v=1", cols: 22, w: 880,  h: 680, grid: false },
   "sw-zoffice":   { name: "Sewers: The private office",   src: "maps/sewer/sw-office.jpg?v=1",    cols: 22, w: 880,  h: 680, grid: false },
   "ar-pit":       { name: "Sewers: The Pit (arena)",      src: "maps/sewer/ar-pit.jpg?v=1",       cols: 26, w: 1040, h: 800, grid: false },
+  "out-stones":   { name: "Outside: The standing stones", src: "maps/sewer/out-stones.jpg?v=1",   cols: 30, w: 1200, h: 880, grid: false },
+  "out-hollow":   { name: "Outside: Toad hollow",         src: "maps/sewer/out-hollow.jpg?v=1",   cols: 30, w: 1200, h: 880, grid: false },
   "ho-note":      { name: "Handout: The scavenger's note", src: "maps/sewer/ho-note.jpg?v=1",     cols: 16, w: 1600, h: 1000, grid: false }
 };
 const PRESET_TOKENS = {
@@ -66,9 +68,24 @@ const PRESET_TOKENS = {
   "eel":       { name: "The Eel",       kind: "npc", img: "tokens/eel.png",       hp: 33, max: 33, ac: 14, im: 3, map: "ar-pit", x: 20, y: 9,  size: 1, hidden: true },
   "tusk":      { name: "Old Tusk",      kind: "npc", img: "tokens/tusk.png",      hp: 52, max: 52, ac: 15, im: 1, map: "ar-pit", x: 20, y: 10, size: 1, hidden: true },
   "hexer":     { name: "Pit Hexer",     kind: "npc", img: "tokens/hexer.png",     hp: 27, max: 27, ac: 12, im: 2, map: "ar-pit", x: 20, y: 11, size: 1, hidden: true },
-  "butler":    { name: "The butler",    kind: "npc", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-keep", x: 94, y: 58, size: 1, hidden: true }
+  "butler":    { name: "The butler",    kind: "npc", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-keep", x: 94, y: 58, size: 1, hidden: true },
+  // Dec 6: contract encounters outside the walls, drafted by Claude for level 3. Hidden until revealed.
+  "wolf-1": { name: "Wolf 1", kind: "npc", img: "tokens/wolf-1.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 18, y: 7, size: 1, hidden: true },
+  "wolf-2": { name: "Wolf 2", kind: "npc", img: "tokens/wolf-2.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 19, y: 9, size: 1, hidden: true },
+  "wolf-3": { name: "Wolf 3", kind: "npc", img: "tokens/wolf-3.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 20, y: 11, size: 1, hidden: true },
+  "packmother": { name: "Pack Mother", kind: "npc", img: "tokens/packmother.png", hp: 37, max: 37, ac: 14, im: 2, map: "oreroad", x: 21, y: 8, size: 2, hidden: true },
+  "wisp-1": { name: "Ley Wisp 1", kind: "npc", img: "tokens/wisp-1.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 14, y: 7, size: 1, hidden: true },
+  "wisp-2": { name: "Ley Wisp 2", kind: "npc", img: "tokens/wisp-2.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 16, y: 8, size: 1, hidden: true },
+  "wisp-3": { name: "Ley Wisp 3", kind: "npc", img: "tokens/wisp-3.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 18, y: 9, size: 1, hidden: true },
+  "toad-1": { name: "Giant Toad 1", kind: "npc", img: "tokens/toad-1.png", hp: 33, max: 33, ac: 11, im: 1, map: "out-hollow", x: 16, y: 10, size: 2, hidden: true },
+  "toad-2": { name: "Giant Toad 2", kind: "npc", img: "tokens/toad-2.png", hp: 33, max: 33, ac: 11, im: 1, map: "out-hollow", x: 22, y: 11, size: 2, hidden: true },
+  "robber-1": { name: "Grave Robber 1", kind: "npc", img: "tokens/robber-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 16, y: 10, size: 1, hidden: true },
+  "robber-2": { name: "Grave Robber 2", kind: "npc", img: "tokens/robber-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 18, y: 7, size: 1, hidden: true },
+  "robber-3": { name: "Grave Robber 3", kind: "npc", img: "tokens/robber-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 20, y: 10, size: 1, hidden: true },
+  "robber-4": { name: "Grave Robber 4", kind: "npc", img: "tokens/robber-4.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 22, y: 7, size: 1, hidden: true },
+  "robberchief": { name: "Robber Chief", kind: "npc", img: "tokens/robberchief.png", hp: 32, max: 32, ac: 14, im: 2, map: "wickfield", x: 19, y: 9, size: 1, hidden: true }
 };
-const SEED_V = 5, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"] };   // added once to a table seeded earlier
+const SEED_V = 6, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -1258,7 +1275,7 @@ function openPick() {
 /* ---------- DM tools ---------- */
 function renderMapSel() {
   const s = $("mapsel"); s.textContent = "";
-  const groups = [["Sewers", id => id === "drains" || id.startsWith("sw-") || id.startsWith("ar-"), /^Sewers: /], ["Handouts", id => id.startsWith("ho-"), /^Handout: /],
+  const groups = [["Sewers", id => id === "drains" || id.startsWith("sw-") || id.startsWith("ar-"), /^Sewers: /], ["Outside the walls", id => id === "wickfield" || id === "oreroad" || id.startsWith("out-"), /^Outside: /], ["Handouts", id => id.startsWith("ho-"), /^Handout: /],
                   ["Lastlight", id => id.startsWith("ll-"), /^Lastlight: /]].map(([label, test, strip]) => { const g = el("optgroup"); g.label = label; return { g, test, strip }; });
   const rank = id => { const i = Object.keys(PRESET_MAPS).indexOf(id); return i < 0 ? 999 : i; };      // route order, not alphabetical
   for (const [id, m] of Object.entries(maps).sort((a, b) => rank(a[0]) - rank(b[0]))) {

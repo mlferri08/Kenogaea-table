@@ -84,4 +84,11 @@ window.KT_SHOPS = [
    info: ["Fights are to the knockout, not the death: a pit healer drags the loser out at 0 HP.", "Singles (1 on 1): entry 200 gp, purse 700 gp. You fight Old Tusk.", "Teams (your side against theirs): entry 200 gp and purse 700 gp per fighter. You fight Old Tusk, The Eel and the Pit Hexer.", "Tell the pit boss which bout you want."] },
  { id: "manor", map: "ll-keep", x: 92.8, y: 56.2, icon: "⌂", name: "Cael's manor", where: "Old Keep", blurb: "Five bedrooms, five baths, slate roofs, and nobody home but the butler.",
    info: ["Cael has given you the run of the house. Affairs keep him busy, here and elsewhere.", "Long rests here are free, and each of you has a room.", "The butler is undead, impeccably dressed, and answers the door before you knock."] }
+ ,
+ { id: "jobboard", map: "ll-gatehold", x: 39, y: 36.4, icon: "☰", name: "The Contract Wall", where: "The Warden's Post, Gatehold", blurb: "Notices nailed three deep. Each one is half a day outside the walls.",
+   info: ["Wolves on the Ore Road. Posted by the Mining Guild. A pack is taking ore carts' mules. Pay: 150 gp and three loads of common ore.",
+          "Lights at the Standing Stones. Posted by the Enchanter's Door. Something is dancing in the old stone ring at night. Pay: 200 gp and two measures of uncommon essence.",
+          "Something in Toad Hollow. Posted by Greenreach Apothecary. Their herb pickers won't go back. Pay: 150 gp and a Potion of Greater Healing.",
+          "Robbers in the Wickfield. Posted by the Watch. Fresh graves are being dug up for what's in them. Pay: 250 gp.",
+          "Take a notice down and bring it back with proof."] }
 ];
