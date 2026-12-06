@@ -1,9 +1,9 @@
-/* Lastlight's merchants and their stock (drafted Dec 6, 2026). Prices in gp.
+/* Lastlight's merchants and their stock (drafted Dec 6, 2026). Prices in gp: gold is the only coin (Fleezy, Dec 6).
    map, x, y: where the merchant stands, in squares on that district map.  r: common | green | blue.  one: a single piece, gone once bought.  dm / for: shown to the DM only.
    Price scale (Fleezy, Dec 6): green items 300-400 gp, blue 900-1,000 gp. */
 window.KT_SHOPS = [
  { id: "provisioner", map: "ll-market", x: 28.4, y: 36.5, name: "The Provisioner", where: "Market Ring", blurb: "General goods, rations and travel gear.", items: [
-   { id: "ration", n: "Ration", r: "common", p: 0.5, d: "One day's food for one person." },
+   { id: "ration", n: "Ration", r: "common", p: 1, d: "One day's food for one person." },
    { id: "pack", n: "Explorer's Pack", r: "common", p: 10, d: "Backpack, bedroll, rope, torches, tinderbox, waterskin." },
    { id: "healkit", n: "Healer's Kit", r: "common", p: 5, d: "Ten uses. Stabilise a dying creature without a check." },
    { id: "poth", n: "Potion of Healing", r: "common", p: 50, d: "Bonus action. Regain 2d4+2 HP." },
@@ -81,7 +81,7 @@ window.KT_SHOPS = [
    { id: "tortoise", n: "Stoneback Tortoise", r: "green", p: 400, one: true, d: "HP 14. Rides in a sling on your back: +1 to your AC." },
    { id: "owl", n: "Smoke-Eyed Owl", r: "blue", p: 950, one: true, d: "HP 12. Flies 60 ft. Once a day, see through its eyes for 10 minutes, up to a mile away. +1 to your spell save DC and spell attack rolls." } ] },
  { id: "arena", map: "ll-docks", x: 59, y: 118, icon: "⚔", name: "The Pit", where: "Under the Riverdocks", blurb: "A warehouse cellar door, a bored doorman, and a roar from below.",
-   info: ["Fights are to the knockout, not the death: a pit healer drags the loser out at 0 HP.", "Singles (1 on 1): Bronze, entry 25 gp, purse 75 gp. Silver, entry 75 gp, purse 250 gp. Gold, entry 200 gp, purse 700 gp.", "Teams (your side against theirs): the same entry and purse, per fighter.", "Tell the pit boss which bout you want."] },
+   info: ["Fights are to the knockout, not the death: a pit healer drags the loser out at 0 HP.", "Singles (1 on 1): entry 200 gp, purse 700 gp. You fight Old Tusk.", "Teams (your side against theirs): entry 200 gp and purse 700 gp per fighter. You fight Old Tusk, The Eel and the Pit Hexer.", "Tell the pit boss which bout you want."] },
  { id: "manor", map: "ll-keep", x: 92.8, y: 56.2, icon: "⌂", name: "Cael's manor", where: "Old Keep", blurb: "Five bedrooms, five baths, slate roofs, and nobody home but the butler.",
    info: ["Cael has given you the run of the house. Affairs keep him busy, here and elsewhere.", "Long rests here are free, and each of you has a room.", "The butler is undead, impeccably dressed, and answers the door before you knock."] }
 ];
