@@ -472,7 +472,12 @@ function tokUp(e) {
     tokens[d.id] = Object.assign({}, t, { x: fx, y: fy, pend });   // show it now; the database echo follows
     upd("tokens/" + d.id, { x: fx, y: fy, pend });
     pending = { id: d.id, sx: d.sx, sy: d.sy, x: fx, y: fy, ft }; showConfirm();
-  } else { upd("tokens/" + d.id, { x: fx, y: fy }); $("mvpath").textContent = ""; }
+  } else {
+    const hop = roam && !(turn && turn.on) ? llCross(t.map, fx, fy, t.size || 1) : null;
+    if (hop) { tokens[d.id] = Object.assign({}, t, hop); upd("tokens/" + d.id, hop); R.child("rolls").push({ who: t.name, expr: "Walks into " + maps[hop.map].name.replace(/^Lastlight: /, ""), detail: "", total: "→", nat: null, sec: false, t: NOW }); if (!DM) pickMap(); }
+    else upd("tokens/" + d.id, { x: fx, y: fy });
+    $("mvpath").textContent = "";
+  }
 }
 
 /* ---------- HP maths ---------- */
@@ -1016,6 +1021,43 @@ function pips(n, used, onToggle, cls) {
 const packOpen = {};
 const gp = n => (Math.round(n * 100) / 100).toLocaleString("en-US") + " gp";
 /* ---------- shops: stock in shops.js; the DM opens one, players buy for their own character ---------- */
+/* ---------- free roam: with it on, each player sees the map their own character is on; the DM and watchers see the DM's map ---------- */
+let gActive = null, roam = false;
+function pickMap(force) {
+  const mine = !DM && roam && tokens[meId] && maps[tokens[meId].map] ? tokens[meId].map : gActive;
+  if (mine === active && !force) return;
+  active = mine; fitted = null; sel = null; selShape = null; setMode(null); renderSel(); applyMap();
+  const t = tokens[meId], m = maps[active];
+  if (!DM && roam && t && m && t.map === active && m.cols > 60) {      // big town maps: open on your own character, not the whole district
+    const gp_ = m.w / m.cols; view.s = Math.max(view.s, 0.8);
+    view.tx = stage.clientWidth / 2 - (t.x + .5) * gp_ * view.s; view.ty = stage.clientHeight / 2 - (t.y + .5) * gp_ * view.s; applyView();
+  }
+}
+/* The eight Lastlight maps are cut from one town on one grid (tools/lastlight), so a square on one is an exact square on the next.
+   LL: each map's top-left corner and its district's outline, in city units (2.5 per square). */
+const LL = {
+  "ll-market":     { o: [367.5, 257.5], p: [[400,290],[480,265],[565,290],[590,360],[560,435],[480,455],[400,430],[375,360]] },
+  "ll-keep":       { o: [125, 40],      p: [[0,0],[430,0],[480,265],[400,290],[0,230]] },
+  "ll-candlerows": { o: [432.5, 35],    p: [[430,0],[700,0],[640,200],[565,290],[480,265]] },
+  "ll-lantern":    { o: [632.5, 52.5],  p: [[700,0],[1000,0],[1000,170],[640,200]] },
+  "ll-gatehold":   { o: [107.5, 242.5], p: [[0,230],[400,290],[375,360],[400,430],[0,500]] },
+  "ll-guildworks": { o: [135, 422.5],   p: [[480,455],[520,720],[0,720],[0,500],[400,430]] },
+  "ll-docks":      { o: [552.5, 175],   p: [[565,290],[640,200],[1000,170],[1000,540],[620,480],[560,435],[590,360]] },
+  "ll-warrens":    { o: [472.5, 427.5], p: [[560,435],[620,480],[1000,540],[1000,720],[520,720],[480,455]] }
+};
+const inPoly = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+/* A token dropped on a neighbouring district's ground (the dimmed part of a Lastlight map) steps onto that district's map, on the matching square. */
+function llCross(mapId, x, y, size) {
+  const here = LL[mapId]; if (!here || inPoly(here.o[0] + (x + size / 2) * 2.5, here.o[1] + (y + size / 2) * 2.5, here.p)) return null;
+  const wx = here.o[0] + (x + size / 2) * 2.5, wy = here.o[1] + (y + size / 2) * 2.5;
+  for (const [id, d] of Object.entries(LL)) {
+    if (id === mapId || !maps[id] || !inPoly(wx, wy, d.p)) continue;
+    const nx = x + (here.o[0] - d.o[0]) / 2.5, ny = y + (here.o[1] - d.o[1]) / 2.5, rows = maps[id].cols * maps[id].h / maps[id].w;
+    if (nx < 0 || ny < 0 || nx > maps[id].cols - size || ny > rows - size) return null;
+    return { map: id, x: nx, y: ny };
+  }
+  return null;
+}
 let shop = {}, shopSeen = null, shopBuyer = null, shopLocal = null;
 const SHOP_REACH = 3.5;    // squares: your token must be within 15 ft of the merchant to see the stock
 const nearShop = d => DM || (!!tokens[meId] && tokens[meId].map === d.map && Math.max(Math.abs(tokens[meId].x + .5 - d.x), Math.abs(tokens[meId].y + .5 - d.y)) <= SHOP_REACH);
@@ -1085,6 +1127,11 @@ function renderParty() {
     const hp = el("span", "php", dying(t) ? status(t) : `${t.hp}/${t.max}${t.temp ? " +" + t.temp : ""}`);
     const bar = el("span", "pbar"); const fill = el("i"); fill.style.width = pct * 100 + "%"; fill.className = t.hp <= 0 ? "dn" : pct <= .5 ? "bl" : ""; bar.append(fill);
     top.append(dot, nm, hp);
+    if (roam && maps[t.map]) {
+      const where = el(DM ? "button" : "span", "pwhere", maps[t.map].name.replace(/^(Lastlight|Sewers): /, ""));
+      if (DM) { where.title = "Go to this map"; where.onclick = () => R.child("active").set(t.map); if (t.map === active) where.classList.add("here"); }
+      row.append(where);
+    }
     nm.onclick = () => { sel = id; selShape = null; renderSel(); renderTokens(); };
     row.append(top, bar);
     const slots = Object.entries(res.slots || {}).filter(([, s]) => s && s.max > 0).sort((a, b) => a[0] - b[0]);
@@ -1215,6 +1262,7 @@ if (DM) {
   $("buildtag").textContent = "Build " + BUILD + ". If this number doesn't change after an update, press Ctrl+Shift+R.";
   $("mapsel").onchange = e => R.child("active").set(e.target.value);
   for (const d of window.KT_SHOPS || []) { const o = el("option", null, d.name); o.value = d.id; $("shopsel").append(o); }
+  $("roambtn").onclick = () => R.child("roam").set(!roam);
   $("shopsel").onchange = e => { shopLocal = null; R.child("shop/open").set(e.target.value || null); };
   $("paybtn").onclick = () => {
     const n = parseFloat($("payamt").value); if (!(n > 0)) return; const up = {}, names = [];
@@ -1296,13 +1344,15 @@ firebase.auth().signInAnonymously().then(async () => {
   db.ref(".info/serverTimeOffset").on("value", s => { clockOffset = s.val() || 0; });
   R.child("measure/" + TAB).onDisconnect().remove();
   if (DM) { await seed(); await seedResources(); }
-  R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); });
-  R.child("active").on("value", s => { active = s.val(); fitted = null; sel = null; selShape = null; setMode(null); renderSel(); applyMap(); });
+  R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); pickMap(); });
+  R.child("active").on("value", s => { gActive = s.val(); pickMap(true); });
+  R.child("roam").on("value", s => { roam = !!s.val(); if (DM) $("roambtn").classList.toggle("on", roam); pickMap(); renderParty(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
   $("shopbtn").onclick = () => { $("shop").hidden = false; renderShop(); };
   R.child("shop").on("value", s => { shop = s.val() || {}; if (DM) $("shopsel").value = shop.open || ""; renderShop(); });
   R.child("tokens").on("value", s => {
     tokens = s.val() || {};
+    pickMap();
     if (dragging || shapeDrag || (act && act.kind === "pan")) { renderTokens(); renderRail(); return; }   // the rest catches up on drop
     renderAll(); showConfirm();
   });

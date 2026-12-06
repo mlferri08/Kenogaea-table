@@ -282,3 +282,6 @@ input,textarea,select,#log,#log *{-webkit-user-select:text;user-select:text}
 .shopmark .coin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#1a1410;border:2px solid #8a7a5c;color:#8a7a5c;font-weight:700;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 .shopmark.near .coin{border-color:var(--brass);color:var(--brass);box-shadow:0 0 0 4px rgba(224,177,58,.25),0 2px 6px rgba(0,0,0,.6)}
 .shopmark .lbl{background:rgba(14,10,8,.9);border:1px solid var(--brass);border-radius:6px;padding:2px 8px;font-size:13px;color:#f3e6c4}
+
+.pwhere{all:unset;display:inline-block;margin:4px 0 0;padding:1px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:#cfc6b4}
+button.pwhere{cursor:pointer}button.pwhere:hover{border-color:var(--brass)}.pwhere.here{border-color:var(--brass);color:var(--brass)}
