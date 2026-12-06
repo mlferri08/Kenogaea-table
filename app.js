@@ -55,46 +55,46 @@ const PRESET_MAPS = {
   "ho-note":      { name: "Handout: The scavenger's note", src: "maps/sewer/ho-note.jpg?v=1",     cols: 16, w: 1600, h: 1000, grid: false }
 };
 const PRESET_TOKENS = {
-  "pc-bahookie": { name: "Bahookie McGee",   kind: "pc", img: "tokens/pc-bahookie.webp", color: "#d9792e", hp: 12, max: 12, ac: 15, im: 2,  map: "drains", x: 2, y: 4, size: 1 },
-  "pc-brandolf": { name: "Brandolf the Guy", kind: "pc", img: "tokens/pc-brandolf.webp", color: "#9460ce", hp: 6,  max: 6,  ac: 14, im: 1,  map: "drains", x: 1, y: 5, size: 1 },
-  "pc-meep":     { name: "Meep",             kind: "pc", img: "tokens/pc-meep.webp", color: "#40a5a0", hp: 7,  max: 7,  ac: 9,  im: -1, map: "drains", x: 2, y: 6, size: 1 },
-  "pc-adam":     { name: "Adam",             kind: "pc", img: "tokens/pc-adam.webp", color: "#b52336", hp: 13, max: 13, ac: 18, im: 2,  map: "offstage", x: 0, y: 0, size: 1 },
-  "rats-1": { name: "Swarm of Rats 1", kind: "npc", img: "tokens/rats-1.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 10, y: 3, size: 1, hidden: true },
-  "rats-2": { name: "Swarm of Rats 2", kind: "npc", img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
-  "rats-3": { name: "Swarm of Rats 3", kind: "npc", img: "tokens/rats-3.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 12, y: 1, size: 1, hidden: true },
+  "pc-bahookie": { name: "Bahookie McGee",   kind: "pc", full: "tokens/full/pc-bahookie.webp", img: "tokens/pc-bahookie.webp", color: "#d9792e", hp: 12, max: 12, ac: 15, im: 2,  map: "drains", x: 2, y: 4, size: 1 },
+  "pc-brandolf": { name: "Brandolf the Guy", kind: "pc", full: "tokens/full/pc-brandolf.webp", img: "tokens/pc-brandolf.webp", color: "#9460ce", hp: 6,  max: 6,  ac: 14, im: 1,  map: "drains", x: 1, y: 5, size: 1 },
+  "pc-meep":     { name: "Meep",             kind: "pc", full: "tokens/full/pc-meep.webp", img: "tokens/pc-meep.webp", color: "#40a5a0", hp: 7,  max: 7,  ac: 9,  im: -1, map: "drains", x: 2, y: 6, size: 1 },
+  "pc-adam":     { name: "Adam",             kind: "pc", full: "tokens/full/pc-adam.webp", img: "tokens/pc-adam.webp", color: "#b52336", hp: 13, max: 13, ac: 18, im: 2,  map: "offstage", x: 0, y: 0, size: 1 },
+  "rats-1": { name: "Swarm of Rats 1", kind: "npc", full: "tokens/full/rats.webp", img: "tokens/rats-1.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 10, y: 3, size: 1, hidden: true },
+  "rats-2": { name: "Swarm of Rats 2", kind: "npc", full: "tokens/full/rats.webp", img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
+  "rats-3": { name: "Swarm of Rats 3", kind: "npc", full: "tokens/full/rats.webp", img: "tokens/rats-3.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 12, y: 1, size: 1, hidden: true },
   // Session 1 additions (Dec 6). Scavengers use the 2024 Bandit. The doorman and receptionist have no stats yet.
-  "scav-1": { name: "Scavenger 1", kind: "npc", img: "tokens/scav-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 1, y: 9, size: 1, hidden: true },
-  "scav-2": { name: "Scavenger 2", kind: "npc", img: "tokens/scav-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 21, y: 15, size: 1, hidden: true },
-  "scav-3": { name: "Scavenger 3", kind: "npc", img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
-  "doorman":      { name: "Tauren doorman", kind: "npc", img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
-  "receptionist": { name: "Receptionist",   kind: "npc", img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
+  "scav-1": { name: "Scavenger 1", kind: "npc", full: "tokens/full/scav.webp", img: "tokens/scav-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 1, y: 9, size: 1, hidden: true },
+  "scav-2": { name: "Scavenger 2", kind: "npc", full: "tokens/full/scav.webp", img: "tokens/scav-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 21, y: 15, size: 1, hidden: true },
+  "scav-3": { name: "Scavenger 3", kind: "npc", full: "tokens/full/scav.webp", img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
+  "doorman":      { name: "Tauren doorman", kind: "npc", full: "tokens/full/doorman.webp", img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
+  "receptionist": { name: "Receptionist",   kind: "npc", full: "tokens/full/receptionist.webp", img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
   // The players never see "the Carver": his token is "Cael", said Kay-ell (Fleezy, Dec 6). Delifera calls him "K". One for when he steps out into reception, one in his office.
-  "carver-rec":   { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
-  "client":       { name: "A client",       kind: "npc", img: "tokens/client.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 16, y: 3,  size: 1, hidden: true },
-  "carver":       { name: "Cael",           kind: "npc", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true },
+  "carver-rec":   { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
+  "client":       { name: "A client",       kind: "npc", full: "tokens/full/client.webp", img: "tokens/client.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 16, y: 3,  size: 1, hidden: true },
+  "carver":       { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true },
   // Dec 6: the Pit (arena) fighters, drafted by Claude, and the manor's butler. All hidden until revealed.
-  "brawler-1": { name: "Pit Brawler 1", kind: "npc", img: "tokens/brawler-1.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 8,  size: 1, hidden: true },
-  "brawler-2": { name: "Pit Brawler 2", kind: "npc", img: "tokens/brawler-2.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 10, size: 1, hidden: true },
-  "brawler-3": { name: "Pit Brawler 3", kind: "npc", img: "tokens/brawler-3.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 12, size: 1, hidden: true },
-  "eel":       { name: "The Eel",       kind: "npc", img: "tokens/eel.png",       hp: 33, max: 33, ac: 14, im: 3, map: "ar-pit", x: 20, y: 9,  size: 1, hidden: true },
-  "tusk":      { name: "Old Tusk",      kind: "npc", img: "tokens/tusk.png",      hp: 52, max: 52, ac: 15, im: 1, map: "ar-pit", x: 20, y: 10, size: 1, hidden: true },
-  "hexer":     { name: "Pit Hexer",     kind: "npc", img: "tokens/hexer.png",     hp: 27, max: 27, ac: 12, im: 2, map: "ar-pit", x: 20, y: 11, size: 1, hidden: true },
-  "butler":    { name: "The butler",    kind: "npc", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-keep", x: 94, y: 58, size: 1, hidden: true },
+  "brawler-1": { name: "Pit Brawler 1", kind: "npc", full: "tokens/full/brawler.webp", img: "tokens/brawler-1.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 8,  size: 1, hidden: true },
+  "brawler-2": { name: "Pit Brawler 2", kind: "npc", full: "tokens/full/brawler.webp", img: "tokens/brawler-2.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 10, size: 1, hidden: true },
+  "brawler-3": { name: "Pit Brawler 3", kind: "npc", full: "tokens/full/brawler.webp", img: "tokens/brawler-3.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 12, size: 1, hidden: true },
+  "eel":       { name: "The Eel",       kind: "npc", full: "tokens/full/eel.webp", img: "tokens/eel.png",       hp: 33, max: 33, ac: 14, im: 3, map: "ar-pit", x: 20, y: 9,  size: 1, hidden: true },
+  "tusk":      { name: "Old Tusk",      kind: "npc", full: "tokens/full/tusk.webp", img: "tokens/tusk.png",      hp: 52, max: 52, ac: 15, im: 1, map: "ar-pit", x: 20, y: 10, size: 1, hidden: true },
+  "hexer":     { name: "Pit Hexer",     kind: "npc", full: "tokens/full/hexer.webp", img: "tokens/hexer.png",     hp: 27, max: 27, ac: 12, im: 2, map: "ar-pit", x: 20, y: 11, size: 1, hidden: true },
+  "butler":    { name: "The butler",    kind: "npc", full: "tokens/full/butler.webp", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-keep", x: 94, y: 58, size: 1, hidden: true },
   // Dec 6: contract encounters outside the walls, drafted by Claude for level 3. Hidden until revealed.
-  "wolf-1": { name: "Wolf 1", kind: "npc", img: "tokens/wolf-1.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 18, y: 7, size: 1, hidden: true },
-  "wolf-2": { name: "Wolf 2", kind: "npc", img: "tokens/wolf-2.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 19, y: 9, size: 1, hidden: true },
-  "wolf-3": { name: "Wolf 3", kind: "npc", img: "tokens/wolf-3.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 20, y: 11, size: 1, hidden: true },
-  "packmother": { name: "Pack Mother", kind: "npc", img: "tokens/packmother.png", hp: 37, max: 37, ac: 14, im: 2, map: "oreroad", x: 21, y: 8, size: 2, hidden: true },
-  "wisp-1": { name: "Ley Wisp 1", kind: "npc", img: "tokens/wisp-1.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 14, y: 7, size: 1, hidden: true },
-  "wisp-2": { name: "Ley Wisp 2", kind: "npc", img: "tokens/wisp-2.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 16, y: 8, size: 1, hidden: true },
-  "wisp-3": { name: "Ley Wisp 3", kind: "npc", img: "tokens/wisp-3.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 18, y: 9, size: 1, hidden: true },
-  "toad-1": { name: "Giant Toad 1", kind: "npc", img: "tokens/toad-1.png", hp: 33, max: 33, ac: 11, im: 1, map: "out-hollow", x: 16, y: 10, size: 2, hidden: true },
-  "toad-2": { name: "Giant Toad 2", kind: "npc", img: "tokens/toad-2.png", hp: 33, max: 33, ac: 11, im: 1, map: "out-hollow", x: 22, y: 11, size: 2, hidden: true },
-  "robber-1": { name: "Grave Robber 1", kind: "npc", img: "tokens/robber-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 16, y: 10, size: 1, hidden: true },
-  "robber-2": { name: "Grave Robber 2", kind: "npc", img: "tokens/robber-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 18, y: 7, size: 1, hidden: true },
-  "robber-3": { name: "Grave Robber 3", kind: "npc", img: "tokens/robber-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 20, y: 10, size: 1, hidden: true },
-  "robber-4": { name: "Grave Robber 4", kind: "npc", img: "tokens/robber-4.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 22, y: 7, size: 1, hidden: true },
-  "robberchief": { name: "Robber Chief", kind: "npc", img: "tokens/robberchief.png", hp: 32, max: 32, ac: 14, im: 2, map: "wickfield", x: 19, y: 9, size: 1, hidden: true }
+  "wolf-1": { name: "Wolf 1", kind: "npc", full: "tokens/full/wolf.webp", img: "tokens/wolf-1.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 18, y: 7, size: 1, hidden: true },
+  "wolf-2": { name: "Wolf 2", kind: "npc", full: "tokens/full/wolf.webp", img: "tokens/wolf-2.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 19, y: 9, size: 1, hidden: true },
+  "wolf-3": { name: "Wolf 3", kind: "npc", full: "tokens/full/wolf.webp", img: "tokens/wolf-3.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 20, y: 11, size: 1, hidden: true },
+  "packmother": { name: "Pack Mother", kind: "npc", full: "tokens/full/packmother.webp", img: "tokens/packmother.png", hp: 37, max: 37, ac: 14, im: 2, map: "oreroad", x: 21, y: 8, size: 2, hidden: true },
+  "wisp-1": { name: "Ley Wisp 1", kind: "npc", full: "tokens/full/wisp.webp", img: "tokens/wisp-1.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 14, y: 7, size: 1, hidden: true },
+  "wisp-2": { name: "Ley Wisp 2", kind: "npc", full: "tokens/full/wisp.webp", img: "tokens/wisp-2.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 16, y: 8, size: 1, hidden: true },
+  "wisp-3": { name: "Ley Wisp 3", kind: "npc", full: "tokens/full/wisp.webp", img: "tokens/wisp-3.png", hp: 18, max: 18, ac: 13, im: 3, map: "out-stones", x: 18, y: 9, size: 1, hidden: true },
+  "toad-1": { name: "Giant Toad 1", kind: "npc", full: "tokens/full/toad.webp", img: "tokens/toad-1.png", hp: 33, max: 33, ac: 11, im: 1, map: "out-hollow", x: 16, y: 10, size: 2, hidden: true },
+  "toad-2": { name: "Giant Toad 2", kind: "npc", full: "tokens/full/toad.webp", img: "tokens/toad-2.png", hp: 33, max: 33, ac: 11, im: 1, map: "out-hollow", x: 22, y: 11, size: 2, hidden: true },
+  "robber-1": { name: "Grave Robber 1", kind: "npc", full: "tokens/full/robber.webp", img: "tokens/robber-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 16, y: 10, size: 1, hidden: true },
+  "robber-2": { name: "Grave Robber 2", kind: "npc", full: "tokens/full/robber.webp", img: "tokens/robber-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 18, y: 7, size: 1, hidden: true },
+  "robber-3": { name: "Grave Robber 3", kind: "npc", full: "tokens/full/robber.webp", img: "tokens/robber-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 20, y: 10, size: 1, hidden: true },
+  "robber-4": { name: "Grave Robber 4", kind: "npc", full: "tokens/full/robber.webp", img: "tokens/robber-4.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 22, y: 7, size: 1, hidden: true },
+  "robberchief": { name: "Robber Chief", kind: "npc", full: "tokens/full/robberchief.webp", img: "tokens/robberchief.png", hp: 32, max: 32, ac: 14, im: 2, map: "wickfield", x: 19, y: 9, size: 1, hidden: true }
 };
 const SEED_V = 6, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
@@ -378,11 +378,16 @@ function renderTokens() {
     const size = (t.size || 1) * gp;
     if (!(dragging && dragging.id === id)) { e.style.left = t.x * gp + "px"; e.style.top = t.y * gp + "px"; }
     e.style.width = e.style.height = size + "px";
-    e.style.zIndex = t.kind === "pc" ? 3 : 1;
-    const key = [t.img, t.color, t.name, size].join("|");
+    e.style.zIndex = 10 + Math.round((t.y + (t.size || 1)) * 4) * 2 + (t.kind === "pc" ? 1 : 0);   // figures lower on the map draw in front
+    e.classList.toggle("stand", !!t.full);
+    const key = [t.full, t.img, t.color, t.name, size].join("|");
     if (e.dataset.key !== key) {
       e.dataset.key = key; e.textContent = "";
-      if (t.img) { const im = el("img"); im.src = t.img; im.alt = ""; im.draggable = false; e.append(im); }
+      if (t.full) {   // full-body figure standing on its square
+        const ring = el("div", "base"); ring.style.borderColor = t.kind === "pc" ? (t.color || "#b89452") : "#b3423a"; e.append(ring);
+        const im = el("img", "body"); im.src = t.full; im.alt = ""; im.draggable = false; e.append(im);
+      }
+      else if (t.img) { const im = el("img"); im.src = t.img; im.alt = ""; im.draggable = false; e.append(im); }
       else { const f = el("div", "face", initials(t.name)); f.style.background = t.color || "#555"; f.style.fontSize = size * 0.36 + "px"; e.append(f); }
       e.append(el("div", "nm", t.name));
       const hb = el("div", "hpb"); hb.append(el("i")); e.append(hb);
