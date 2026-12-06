@@ -291,3 +291,10 @@ button.pwhere{cursor:pointer}button.pwhere:hover{border-color:var(--brass)}.pwhe
 .rail{cursor:grab;touch-action:none}.rail.moving{cursor:grabbing;opacity:.9}
 .rail .grip{align-self:center;margin-right:4px;padding:6px 4px;color:#8a7a5c;font-size:18px;line-height:1;cursor:grab;border-radius:6px}
 .rail .grip:hover{color:var(--brass);background:rgba(0,0,0,.35)}
+
+/* players: the Party box as a floating window */
+.floatbox{position:absolute;top:10px;right:10px;z-index:6;width:250px;max-height:calc(100% - 20px);overflow:auto;margin:0;cursor:default;box-shadow:0 8px 24px rgba(0,0,0,.6);background:rgba(22,17,13,.94)}
+.floatbox .fhandle{cursor:grab;user-select:none}
+.floatbox h2{font-size:18px}
+.floatbox .prow.shut{padding:6px 8px}
+.ptog{cursor:pointer}.pcaret{margin-left:6px;opacity:.6;font-size:11px}

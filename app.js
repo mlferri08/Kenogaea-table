@@ -233,7 +233,7 @@ function zoomAt(f, cx, cy) {
   view.tx = cx - (cx - view.tx) * ns / view.s; view.ty = cy - (cy - view.ty) * ns / view.s; view.s = ns; applyView();
 }
 function toWorld(e) { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left - view.tx) / view.s, y: (e.clientY - r.top - view.ty) / view.s }; }
-stage.addEventListener("wheel", e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+stage.addEventListener("wheel", e => { if (e.target.closest(".floatbox")) return; e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 $("zin").onclick = () => zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
 $("zout").onclick = () => zoomAt(1 / 1.25, stage.clientWidth / 2, stage.clientHeight / 2);
 $("zfit").onclick = fit;
@@ -247,13 +247,13 @@ stage.addEventListener("dragstart", e => e.preventDefault());
 // Page-wide: this app never uses the browser's drag-and-drop. A selection anywhere (side panel, log, Ctrl+A)
 // would otherwise be picked up by a press on the map and dragged as a ghost snapshot of the page.
 document.addEventListener("dragstart", e => { if (!e.target.closest || !e.target.closest("input,textarea")) e.preventDefault(); }, true);
-stage.addEventListener("mousedown", e => { if (!e.target.closest(".zoom") && !e.target.closest(".mvask")) e.preventDefault(); }, true);
-stage.addEventListener("selectstart", e => { if (!e.target.closest || !e.target.closest(".zoom")) e.preventDefault(); });
+stage.addEventListener("mousedown", e => { if (!e.target.closest(".zoom") && !e.target.closest(".mvask") && !e.target.closest(".floatbox")) e.preventDefault(); }, true);
+stage.addEventListener("selectstart", e => { if (!e.target.closest || !e.target.closest(".zoom, .floatbox")) e.preventDefault(); });
 stage.addEventListener("pointerdown", e => {
-  if (!e.target.closest(".zoom") && !e.target.closest(".mvask") && !e.target.closest(".shopmark")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
+  if (!e.target.closest(".zoom") && !e.target.closest(".mvask") && !e.target.closest(".shopmark") && !e.target.closest(".floatbox")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
 }, true);
 stage.addEventListener("pointerdown", e => {
-  if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape") || e.target.closest(".mvask") || e.target.closest(".shopmark")) return;
+  if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape") || e.target.closest(".mvask") || e.target.closest(".shopmark") || e.target.closest(".floatbox")) return;
   const p = toWorld(e), gp = g();
   stage.setPointerCapture(e.pointerId);
   if (mode && mode.place) {
@@ -1030,6 +1030,21 @@ function renderRail() {
 
 /* ---------- roll seal: the newest roll stamped over the map ---------- */
 let sealTimer = null, logReady = false, clockOffset = 0;
+/* Players get the Party box as its own small window over the map, top right; drag it by its title. The DM keeps it in the side panel. */
+if (!DM) (() => {
+  const box = $("partybox"); stage.append(box); box.classList.add("floatbox");
+  let pos = null, d = null; try { pos = JSON.parse(localStorage.getItem("kt_partywin")); } catch (e) {}
+  const place = p => { if (!p) { box.style.left = box.style.top = box.style.right = ""; return; }
+    box.style.right = "auto"; box.style.left = Math.max(0, Math.min(stage.clientWidth - 80, p.x)) + "px"; box.style.top = Math.max(0, Math.min(stage.clientHeight - 40, p.y)) + "px"; };
+  place(pos); window.addEventListener("resize", () => place(pos));
+  const head = box.querySelector(".row.between"); head.classList.add("fhandle"); head.title = "Drag to move. Double-click to put it back.";
+  const mv = e => { if (!d) return; pos = { x: e.clientX - d.s.left - d.dx, y: e.clientY - d.s.top - d.dy }; place(pos); };
+  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); if (d && pos) try { localStorage.setItem("kt_partywin", JSON.stringify(pos)); } catch (e) {} d = null; };
+  head.addEventListener("pointerdown", e => { if (e.button || e.target.closest("button")) return; e.preventDefault(); const r = box.getBoundingClientRect();
+    d = { dx: e.clientX - r.left, dy: e.clientY - r.top, s: stage.getBoundingClientRect() };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); });
+  head.addEventListener("dblclick", () => { pos = null; try { localStorage.removeItem("kt_partywin"); } catch (e) {} place(null); });
+})();
 /* The candle rail can be dragged anywhere over the map. Each person's spot is kept in their own browser; double-click the grip to put it back. */
 (() => {
   const rail = $("rail"); let d = null, moved = false, pos = null;
@@ -1076,7 +1091,7 @@ function pips(n, used, onToggle, cls) {
   }
   return box;
 }
-const packOpen = {};
+const packOpen = {}, partyOpen = {};
 const gp = n => (Math.round(n * 100) / 100).toLocaleString("en-US") + " gp";
 /* ---------- shops: stock in shops.js; the DM opens one, players buy for their own character ---------- */
 /* ---------- free roam: with it on, each player sees the map their own character is on; the DM and watchers see the DM's map ---------- */
@@ -1194,6 +1209,12 @@ function renderParty() {
     }
     nm.onclick = () => { sel = id; selShape = null; renderSel(); renderTokens(); };
     row.append(top, bar);
+    if (!DM) {      // players: a floating window that shows HP only; click a character to open the rest
+      const open = !!partyOpen[id]; row.classList.toggle("shut", !open); top.classList.add("ptog"); top.title = open ? "Click to fold away" : "Click for spell slots, uses, gold and pack";
+      top.onclick = e => { if (e.target.closest("button")) return; partyOpen[id] = !open; renderParty(); };
+      top.append(el("span", "pcaret", open ? "▾" : "▸"));
+      if (!open) { box.append(row); continue; }
+    }
     const slots = Object.entries(res.slots || {}).filter(([, s]) => s && s.max > 0).sort((a, b) => a[0] - b[0]);
     if (slots.length) {
       const sl = el("div", "pline"); sl.append(el("span", "plab", "Spell slots"));
