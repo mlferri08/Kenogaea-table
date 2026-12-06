@@ -32,6 +32,19 @@ const PRESET_TOKENS = {
   "rats-2": { name: "Swarm of Rats 2", kind: "npc", img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
   "rats-3": { name: "Swarm of Rats 3", kind: "npc", img: "tokens/rats-3.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 12, y: 1, size: 1, hidden: true }
 };
+/* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
+const RES_DEFAULTS = {
+  "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
+    tinker: { name: "Tinker's Magic", max: 2, used: 0, reset: "long" }, hd: { name: "Hit Dice (d8)", max: 1, used: 0, reset: "long" } } },
+  "pc-brandolf": { slots: { 1: { max: 2, used: 0 } }, feats: {
+    arcrec: { name: "Arcane Recovery", max: 1, used: 0, reset: "long" }, mi: { name: "Comprehend Languages, free cast", max: 1, used: 0, reset: "long" },
+    hd: { name: "Hit Dice (d6)", max: 1, used: 0, reset: "long" } } },
+  "pc-meep": { slots: { 1: { max: 2, used: 0 } }, feats: {
+    arcrec: { name: "Arcane Recovery", max: 1, used: 0, reset: "long" }, mi: { name: "Magic Missile, free cast", max: 1, used: 0, reset: "long" },
+    hd: { name: "Hit Dice (d6)", max: 1, used: 0, reset: "long" } } },
+  "pc-adam": { slots: {}, feats: {} }
+};
+const ORD = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
 const TOKEN_FILES = ["rats-1","rats-2","rats-3","risen-1","risen-2","risen-3","risen-4","risen-5","risen-6","wolf-1","wolf-2","wolf-3",
   "smuggler-1","smuggler-2","smuggler-3","dockhand-1","dockhand-2","orrin-vell","grey-hood-1","grey-hood-2"];
 
@@ -615,15 +628,117 @@ function renderRail() {
 }
 
 /* ---------- roll seal: the newest roll stamped over the map ---------- */
-let sealTimer = null, logReady = false;
+let sealTimer = null, logReady = false, clockOffset = 0;
 function showSeal(r) {
   if (!logReady || (r.sec && !DM)) return;
+  if (typeof r.t === "number" && Date.now() + clockOffset - r.t > 15000) return;   // old news, not a fresh roll
   const s = $("seal"); s.textContent = "";
   s.className = "seal" + (r.nat === 20 ? " n20" : r.nat === 1 ? " n1" : "");
-  const disc = el("div", "disc"); disc.append(el("b", null, String(r.total)));
+  const disc = el("div", "disc"); disc.append(el("b", typeof r.total === "number" ? null : "word", String(r.total)));
   s.append(disc, el("div", "who", r.who || ""), el("div", "what", r.expr || ""));
   s.hidden = false; void s.offsetWidth; s.classList.add("in");
   clearTimeout(sealTimer); sealTimer = setTimeout(() => { s.classList.remove("in"); s.classList.add("out"); setTimeout(() => s.hidden = true, 450); }, 2800);
+}
+
+
+/* ---------- party tracker: HP, spell slots and limited-use features ---------- */
+let partyEdit = null;
+function pips(n, used, onToggle, cls) {
+  const box = el("span", "pips " + (cls || ""));
+  for (let i = 1; i <= n; i++) {
+    const avail = i <= n - used;
+    const b = el("button", "pip2" + (avail ? " av" : ""), "");
+    b.setAttribute("aria-label", avail ? "Available, click to use" : "Used, click to get back");
+    if (onToggle) b.onclick = () => onToggle(avail ? used + 1 : used - 1); else b.disabled = true;
+    box.append(b);
+  }
+  return box;
+}
+function renderParty() {
+  const box = $("party"); box.textContent = "";
+  const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
+  for (const [id, t] of pcs) {
+    const edit = canEdit(id, t), res = t.res || {};
+    const row = el("div", "prow" + (id === meId ? " me" : ""));
+    const top = el("div", "ptop");
+    const dot = el("span", "pdot"); dot.style.setProperty("--c", t.color || "#888");
+    const nm = el("b", null, t.name);
+    const pct = t.max ? Math.max(0, Math.min(1, t.hp / t.max)) : 1;
+    const hp = el("span", "php", dying(t) ? status(t) : `${t.hp}/${t.max}${t.temp ? " +" + t.temp : ""}`);
+    const bar = el("span", "pbar"); const fill = el("i"); fill.style.width = pct * 100 + "%"; fill.className = t.hp <= 0 ? "dn" : pct <= .5 ? "bl" : ""; bar.append(fill);
+    top.append(dot, nm, hp);
+    nm.onclick = () => { sel = id; selShape = null; renderSel(); renderTokens(); };
+    row.append(top, bar);
+    const slots = Object.entries(res.slots || {}).filter(([, s]) => s && s.max > 0).sort((a, b) => a[0] - b[0]);
+    if (slots.length) {
+      const sl = el("div", "pline"); sl.append(el("span", "plab", "Spell slots"));
+      for (const [lv, s] of slots) {
+        const g = el("span", "pgroup"); g.append(el("small", null, ORD[lv] || lv));
+        g.append(pips(s.max, s.used || 0, edit ? v => R.child(`tokens/${id}/res/slots/${lv}/used`).set(Math.max(0, Math.min(s.max, v))) : null));
+        sl.append(g);
+      }
+      row.append(sl);
+    }
+    for (const [fk, f] of Object.entries(res.feats || {})) {
+      if (!f || !(f.max > 0)) continue;
+      const fl = el("div", "pline");
+      fl.append(el("span", "plab", f.name), pips(f.max, f.used || 0, edit ? v => R.child(`tokens/${id}/res/feats/${fk}/used`).set(Math.max(0, Math.min(f.max, v))) : null),
+        el("small", "prest", f.reset === "short" ? "short rest" : "long rest"));
+      row.append(fl);
+    }
+    if (edit) {
+      const eb = el("button", "plink", partyEdit === id ? "Done" : "Edit");
+      eb.onclick = () => { partyEdit = partyEdit === id ? null : id; renderParty(); };
+      top.append(eb);
+      if (partyEdit === id) row.append(partyEditor(id, t));
+    }
+    box.append(row);
+  }
+  if (!pcs.length) box.append(el("p", "dim", "No characters on the table yet."));
+}
+function partyEditor(id, t) {
+  const res = t.res || {}, ed = el("div", "pedit");
+  ed.append(el("div", "dim", "Spell slots per level"));
+  const sg = el("div", "slotgrid");
+  for (let lv = 1; lv <= 9; lv++) {
+    const l = el("label", null, ORD[lv]); const i = el("input"); i.type = "number"; i.min = 0; i.max = 9; i.value = (res.slots && res.slots[lv] && res.slots[lv].max) || 0;
+    i.onchange = () => { const v = Math.max(0, +i.value || 0); R.child(`tokens/${id}/res/slots/${lv}`).set(v ? { max: v, used: Math.min(v, (res.slots && res.slots[lv] && res.slots[lv].used) || 0) } : null); };
+    l.append(i); sg.append(l);
+  }
+  ed.append(sg, el("div", "dim", "Features with limited uses"));
+  for (const [fk, f] of Object.entries(res.feats || {})) {
+    const r = el("div", "frow");
+    const n = el("input"); n.value = f.name; n.setAttribute("aria-label", "Name"); n.onchange = () => R.child(`tokens/${id}/res/feats/${fk}/name`).set(n.value || f.name);
+    const m = el("input"); m.type = "number"; m.min = 1; m.value = f.max; m.setAttribute("aria-label", "Uses"); m.onchange = () => R.child(`tokens/${id}/res/feats/${fk}`).update({ max: Math.max(1, +m.value || 1), used: Math.min(f.used || 0, Math.max(1, +m.value || 1)) });
+    const rs = el("select"); for (const [v, lab] of [["long", "Long rest"], ["short", "Short rest"]]) { const o = el("option", null, lab); o.value = v; rs.append(o); } rs.value = f.reset || "long";
+    rs.onchange = () => R.child(`tokens/${id}/res/feats/${fk}/reset`).set(rs.value);
+    const x = el("button", null, "Remove"); x.onclick = () => R.child(`tokens/${id}/res/feats/${fk}`).remove();
+    r.append(n, m, rs, x); ed.append(r);
+  }
+  const add = el("button", null, "Add a feature");
+  add.onclick = () => R.child(`tokens/${id}/res/feats`).push({ name: "New feature", max: 1, used: 0, reset: "long" });
+  ed.append(add);
+  return ed;
+}
+function rest(kind) {
+  for (const [id, t] of Object.entries(tokens)) {
+    if (t.kind !== "pc" || t.map === "offstage") continue;
+    const res = t.res || {}, patch = {};
+    for (const [fk, f] of Object.entries(res.feats || {})) if (f && (kind === "long" || f.reset === "short")) patch[`res/feats/${fk}/used`] = 0;
+    if (kind === "long") {
+      for (const lv of Object.keys(res.slots || {})) patch[`res/slots/${lv}/used`] = 0;
+      patch.hp = t.max; patch.temp = 0; patch.ds = null;
+      const ex = t.conds && t.conds.exhaustion; if (ex) patch["conds/exhaustion"] = ex > 1 ? ex - 1 : null;
+    }
+    upd("tokens/" + id, patch);
+  }
+  R.child("rolls").push({ who: "DM", expr: kind === "long" ? "Long rest" : "Short rest", detail: kind === "long" ? "HP, spell slots, features and Hit Dice restored. Exhaustion down by 1." : "Short-rest features restored. Spend Hit Dice to heal.", total: kind === "long" ? "Rested" : "Breather", nat: null, sec: false, t: NOW });
+}
+async function seedResources() {
+  for (const [id, r] of Object.entries(RES_DEFAULTS)) {
+    const s = await R.child(`tokens/${id}`).once("value"); const v = s.val();
+    if (v && v.res === undefined) await R.child(`tokens/${id}/res`).set(r);
+  }
 }
 
 /* ---------- who am I ---------- */
@@ -668,6 +783,8 @@ if (DM) {
     for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
   };
   $("clearlog").onclick = () => R.child("rolls").remove();
+  $("shortrest").onclick = () => rest("short");
+  $("longrest").onclick = () => { const b = $("longrest"); if (b.dataset.arm) { delete b.dataset.arm; b.textContent = "Long rest"; rest("long"); } else { b.dataset.arm = 1; b.textContent = "Click again: long rest"; setTimeout(() => { delete b.dataset.arm; b.textContent = "Long rest"; }, 4000); } };
   const ts = $("tokimgsel");
   ts.append(Object.assign(el("option", null, "Plain circle with initials"), { value: "" }));
   for (const f of TOKEN_FILES) ts.append(Object.assign(el("option", null, f.replace(/-/g, " ")), { value: "tokens/" + f + ".png" }));
@@ -708,15 +825,16 @@ async function shrink(file, max, type) {
 }
 
 /* ---------- wiring ---------- */
-function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); }
+function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); renderParty(); }
 async function seed() {
   const s = await R.child("seeded").once("value"); if (s.val()) return;
   await R.update({ maps: PRESET_MAPS, tokens: PRESET_TOKENS, active: "drains", curtain: false, turn: { on: false }, seeded: true });
 }
 firebase.auth().signInAnonymously().then(async () => {
   db.ref(".info/connected").on("value", s => conn(s.val() ? "Live" : "Reconnecting…"));
+  db.ref(".info/serverTimeOffset").on("value", s => { clockOffset = s.val() || 0; });
   R.child("measure/" + TAB).onDisconnect().remove();
-  if (DM) await seed();
+  if (DM) { await seed(); await seedResources(); }
   R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); });
   R.child("active").on("value", s => { active = s.val(); fitted = null; sel = null; selShape = null; setMode(null); renderSel(); applyMap(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });

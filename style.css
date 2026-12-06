@@ -175,3 +175,31 @@ body:not(.dm) .dmonly{display:none!important}
 .railend{align-self:center;margin-left:10px;background:var(--wax);border-color:#a8343f;color:var(--waxink);font:16px var(--fd);padding:6px 14px;box-shadow:0 0 16px rgba(255,140,40,.35)}
 body:not(.dm) #turnbox{display:none}
 .cdl .ci{font-variant-numeric:lining-nums tabular-nums}
+
+/* party tracker */
+#party{display:grid;gap:8px;margin-top:8px}
+.prow{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(20,16,12,.6)}
+.prow.me{border-color:rgba(184,148,82,.6)}
+.ptop{display:flex;align-items:center;gap:8px}
+.ptop b{font:18px/1.1 var(--fd);cursor:pointer;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
+.php{font-weight:700;font-variant-numeric:tabular-nums}
+.plink{min-height:24px;padding:0 8px;font-size:12px}
+.pbar{display:block;height:5px;margin:5px 0 4px;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok)}.pbar i.bl{background:var(--flame)}.pbar i.dn{background:var(--bad)}
+.pline{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;margin-top:3px}
+.plab{color:var(--dim);flex:1;min-width:110px}
+.pgroup{display:inline-flex;align-items:center;gap:4px}.pgroup small{color:var(--dim)}
+.prest{color:var(--dim);font-size:11px;width:58px;text-align:right}
+.pips{display:inline-flex;gap:7px;padding:0 3px}
+.pip2{width:14px;height:14px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--brass);background:transparent;transform:rotate(45deg);border-radius:3px}
+.pip2.av{background:radial-gradient(circle at 40% 40%,#ffe2a8,var(--flame));border-color:#ffcf8a;box-shadow:0 0 6px rgba(255,154,61,.6)}
+.pip2:disabled{cursor:default}
+.restbtns{display:flex;gap:4px}.restbtns button{min-height:26px;padding:0 8px;font-size:12px}
+.pedit{margin-top:8px;display:grid;gap:6px;font-size:13px}
+.slotgrid{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.slotgrid label{display:grid;gap:1px;color:var(--dim);font-size:11px;text-align:center}
+.slotgrid input{padding:2px 0;font-size:12px;text-align:center}
+.frow{display:grid;grid-template-columns:1fr 46px 92px auto;gap:4px}
+.frow input,.frow select,.frow button{padding:3px 5px;font-size:12px;min-height:26px}
+.seal .disc b.word{font:700 17px/1.1 var(--fb);text-align:center;padding:0 8px}
