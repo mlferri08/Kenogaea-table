@@ -22,10 +22,15 @@
     <div id="world">
       <img id="mapimg" alt="" draggable="false">
       <div id="grid"></div>
-      <div id="tokens"></div>
+      <div id="tokens">
+        <svg id="shapes" class="layer"></svg>
+        <svg id="fog" class="layer"><defs><mask id="fogmask" maskUnits="userSpaceOnUse"></mask></defs><rect id="fogfill" x="0" y="0" fill="#05040a" mask="url(#fogmask)"/><rect id="fogprev" fill="none" stroke-width="8" stroke-dasharray="20 12" width="0" height="0"/></svg>
+        <svg id="measures" class="layer"></svg>
+      </div>
       <div id="pings"></div>
       <div id="ruler" hidden></div>
     </div>
+    <div id="modehint" hidden></div>
     <div id="curtain" hidden><p>The DM is setting the scene…</p></div>
     <div class="zoom">
       <button id="zin" title="Zoom in">+</button>
@@ -43,6 +48,17 @@
 
     <section class="box" id="selbox" hidden>
       <div id="sel"></div>
+    </section>
+
+    <section class="box" id="areabox">
+      <h2>Spell areas</h2>
+      <form id="areaform" class="row">
+        <select id="areakind" aria-label="Shape"><option value="circle">Circle (radius)</option><option value="cone">Cone</option><option value="line">Line (5 ft wide)</option><option value="square">Cube</option></select>
+        <input id="areaft" type="number" value="20" min="5" step="5" aria-label="Size in feet" style="width:64px"><span class="dim">ft</span>
+        <button class="main" type="submit">Place</button>
+      </form>
+      <p class="hint">Click the map to drop it. Drag it to move; click it to turn or remove. Shift + drag the map to measure.</p>
+      <button id="clearareas">Clear areas</button>
     </section>
 
     <section class="box" id="dicebox">
@@ -73,6 +89,13 @@
         <button id="curtainbtn">Curtain</button>
         <button id="gridbtn">Grid</button>
         <button id="syncbtn" title="Move every player's view to yours">Sync view</button>
+        <button id="bringbtn">Bring party here</button>
+      </div>
+      <div class="row wrap">
+        <button id="fogbtn" title="Fog of war on this map">Fog</button>
+        <button id="revealbtn">Reveal</button>
+        <button id="coverbtn">Cover</button>
+        <button id="fogreset">Cover all</button>
       </div>
       <details>
         <summary>Add a token</summary>

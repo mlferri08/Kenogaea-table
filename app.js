@@ -1,4 +1,4 @@
-/* Kenogaea table: shared battle map, tokens, turn order and dice.
+/* Kenogaea table: shared battle map, tokens, turn order, dice, conditions, fog, spell areas and a shared ruler.
    Everything shared lives in Firebase Realtime Database under /t.
    DM link: add ?dm to the URL. Players: plain link, then pick a character. */
 (() => {
@@ -14,6 +14,7 @@ firebase.initializeApp(window.FIREBASE_CONFIG);
 const db = firebase.database();
 const R = db.ref("t");
 const NOW = firebase.database.ServerValue.TIMESTAMP;
+const TAB = Math.random().toString(36).slice(2, 10);   // this browser tab, for the shared ruler
 
 /* ---------- presets (first run only) ---------- */
 const PRESET_MAPS = {
@@ -34,10 +35,23 @@ const PRESET_TOKENS = {
 const TOKEN_FILES = ["rats-1","rats-2","rats-3","risen-1","risen-2","risen-3","risen-4","risen-5","risen-6","wolf-1","wolf-2","wolf-3",
   "smuggler-1","smuggler-2","smuggler-3","dockhand-1","dockhand-2","orrin-vell","grey-hood-1","grey-hood-2"];
 
+/* Conditions: [key, label, short code, colour, max level (1 = on/off)] */
+const CONDS = [
+  ["blinded","Blinded","Bli","#7a7a7a",1],["charmed","Charmed","Cha","#d16ba5",1],["deafened","Deafened","Dea","#7a7a7a",1],
+  ["exhaustion","Exhaustion","Exh","#b36b2c",6],["frightened","Frightened","Fri","#8c5bd6",1],["grappled","Grappled","Gra","#b8862b",1],
+  ["incapacitated","Incapacitated","Inc","#c94f4f",1],["invisible","Invisible","Inv","#5aa4d6",1],["paralyzed","Paralyzed","Par","#c94f4f",1],
+  ["petrified","Petrified","Pet","#8d8d8d",1],["poisoned","Poisoned","Poi","#4fa34f",1],["prone","Prone","Pro","#b8862b",1],
+  ["restrained","Restrained","Res","#b8862b",1],["stunned","Stunned","Stu","#c94f4f",1],["unconscious","Unconscious","Unc","#c94f4f",1],
+  ["waxed","Waxed (−10 ft)","Wax","#d9c27a",1],["soulstarved","Soul Starved","SS","#6d5bb3",3],
+  ["concentrating","Concentrating","Con","#3fa7a1",1],["inspired","Heroic Inspiration","Ins","#e0b13a",1],["dodging","Dodging","Dod","#5aa4d6",1]
+];
+const CI = Object.fromEntries(CONDS.map(c => [c[0], c]));
+
 /* ---------- state ---------- */
-let maps = {}, active = null, tokens = {}, turn = {}, curtain = false, mapImgs = {};
+let maps = {}, active = null, tokens = {}, turn = {}, curtain = false, mapImgs = {}, fog = {}, shapes = {}, measures = {};
 let meId = localStorage.getItem("kt_me") || null;
-let sel = null, dragging = null;
+let sel = null, selShape = null, dragging = null;
+let mode = null;            // null | "reveal" | "cover" | {place: kind}
 const view = { s: 0.5, tx: 0, ty: 0 };
 let fitted = null;
 
@@ -46,16 +60,28 @@ const g = () => { const m = maps[active]; return m ? m.w / m.cols : 100; };
 const visible = t => t && (DM || !t.hidden);
 const canMove = (id, t) => DM || (t && t.kind === "pc" && id === meId);
 const canEdit = canMove;
+const myColor = () => DM ? "#e5534b" : (tokens[meId] && tokens[meId].color) || "#e0b13a";
 const initials = n => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
-const status = t => !t.max ? "" : t.hp <= 0 ? "Down" : t.hp <= t.max / 2 ? "Bloodied" : "Healthy";
-const hpText = t => (DM || t.kind === "pc") ? `${t.hp}/${t.max}` : status(t);
+const dying = t => t.kind === "pc" && t.max > 0 && t.hp <= 0;
+const status = t => {
+  if (!t.max) return "";
+  if (dying(t)) { const d = t.ds || {}; return d.f >= 3 ? "Dead" : d.s >= 3 ? "Stable" : `Dying ${d.s || 0}✓ ${d.f || 0}✗`; }
+  return t.hp <= 0 ? "Down" : t.hp <= t.max / 2 ? "Bloodied" : "Healthy";
+};
+const hpText = t => {
+  if (dying(t)) return status(t);
+  return (DM || t.kind === "pc") ? `${t.hp}/${t.max}${t.temp ? " +" + t.temp : ""}` : status(t);
+};
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
 function rnd(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % n) + 1; }
+function upd(path, v) { return R.child(path).update(v); }
 
 /* ---------- dice ---------- */
 function roll(exprRaw) {
   let expr = String(exprRaw).toLowerCase().trim();
-  let mode = /\b(adv|advantage)\b/.test(expr) ? "adv" : /\b(dis|disadvantage)\b/.test(expr) ? "dis" : null;
+  const mode = /\b(adv|advantage)\b/.test(expr) ? "adv" : /\b(dis|disadvantage)\b/.test(expr) ? "dis" : null;
   expr = expr.replace(/\b(adv|advantage|dis|disadvantage)\b/g, "").replace(/\s+/g, "");
   if (!expr) expr = "1d20";
   const parts = expr.match(/[+-]?[^+-]+/g);
@@ -64,7 +90,7 @@ function roll(exprRaw) {
   for (const p of parts) {
     const sign = p[0] === "-" ? -1 : 1;
     const body = p.replace(/^[+-]/, "");
-    let m = body.match(/^(\d*)d(\d+)$/);
+    const m = body.match(/^(\d*)d(\d+)$/);
     if (m) {
       const n = Math.min(+(m[1] || 1), 100), sides = +m[2];
       if (!sides || sides > 1000) throw new Error("Odd dice");
@@ -85,9 +111,9 @@ function roll(exprRaw) {
   return { total, detail: detail.join(" ").replace(/^\+/, ""), nat: nat === 20 || nat === 1 ? nat : null, mode };
 }
 function myName() { return DM ? "DM" : (tokens[meId] && tokens[meId].name) || "Someone"; }
-function postRoll(expr, label) {
+function postRoll(expr, label, forceSecret) {
   let r; try { r = roll(expr); } catch (e) { flashExpr(e.message); return null; }
-  const sec = DM && $("secret").checked;
+  const sec = !!forceSecret || (DM && $("secret").checked);
   R.child("rolls").push({ who: myName(), expr: (label ? label + ": " : "") + expr, detail: r.detail, total: r.total, nat: r.nat, sec, t: NOW });
   return r;
 }
@@ -124,24 +150,56 @@ $("zout").onclick = () => zoomAt(1 / 1.25, stage.clientWidth / 2, stage.clientHe
 $("zfit").onclick = fit;
 window.addEventListener("resize", () => { if (fitted === active) fit(); });
 
-let pan = null;
+/* Background pointer: pan, or (by mode) draw fog, place an area, or measure with Shift */
+let act = null, lastMeasure = 0, measureTimer = null;
 stage.addEventListener("pointerdown", e => {
-  if (e.target.closest(".tok") || e.target.closest(".zoom")) return;
-  pan = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
-  stage.setPointerCapture(e.pointerId); stage.classList.add("panning");
+  if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape")) return;
+  const p = toWorld(e), gp = g();
+  stage.setPointerCapture(e.pointerId);
+  if (mode && mode.place) {
+    const id = R.child("shapes").push().key;
+    R.child("shapes/" + id).set({ map: active, kind: mode.place, ft: mode.ft, x: Math.round(p.x / gp), y: Math.round(p.y / gp), ang: 0, color: myColor(), by: DM ? "dm" : (meId || "anon") });
+    selShape = id; sel = null; setMode(null); renderSel(); return;
+  }
+  if (DM && (mode === "reveal" || mode === "cover")) { act = { kind: "fog", x0: p.x, y0: p.y, x1: p.x, y1: p.y }; drawFogPreview(); return; }
+  if (e.shiftKey) { act = { kind: "measure", x0: p.x, y0: p.y, x1: p.x, y1: p.y }; sendMeasure(); return; }
+  act = { kind: "pan", x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
+  stage.classList.add("panning");
 });
 stage.addEventListener("pointermove", e => {
-  if (!pan) return;
-  if (Math.abs(e.clientX - pan.x) + Math.abs(e.clientY - pan.y) > 4) pan.moved = true;
-  view.tx = pan.tx + e.clientX - pan.x; view.ty = pan.ty + e.clientY - pan.y; applyView();
+  if (!act) return;
+  if (act.kind === "pan") {
+    if (Math.abs(e.clientX - act.x) + Math.abs(e.clientY - act.y) > 4) act.moved = true;
+    view.tx = act.tx + e.clientX - act.x; view.ty = act.ty + e.clientY - act.y; applyView(); return;
+  }
+  const p = toWorld(e); act.x1 = p.x; act.y1 = p.y;
+  if (act.kind === "fog") drawFogPreview();
+  if (act.kind === "measure") {
+    measures[TAB] = { map: active, x0: act.x0, y0: act.y0, x1: act.x1, y1: act.y1, who: myName(), color: myColor() }; renderMeasures();
+    clearTimeout(measureTimer);
+    if (Date.now() - lastMeasure > 80) { lastMeasure = Date.now(); sendMeasure(); }
+    else measureTimer = setTimeout(() => { if (act && act.kind === "measure") { lastMeasure = Date.now(); sendMeasure(); } }, 90);
+  }
 });
 stage.addEventListener("pointerup", e => {
-  if (!pan) return; const moved = pan.moved; pan = null; stage.classList.remove("panning");
-  if (!moved && !e.target.closest(".tok")) { sel = null; renderSel(); renderTokens(); }
+  if (!act) return; const a = act; act = null; stage.classList.remove("panning");
+  if (a.kind === "pan" && !a.moved && !e.target.closest(".tok")) { sel = null; selShape = null; renderSel(); renderTokens(); renderShapes(); }
+  if (a.kind === "measure") { clearTimeout(measureTimer); delete measures[TAB]; renderMeasures(); R.child("measure/" + TAB).remove(); }
+  if (a.kind === "fog") {
+    $("fogprev").setAttribute("width", 0);
+    const gp = g(), x = Math.floor(Math.min(a.x0, a.x1) / gp), y = Math.floor(Math.min(a.y0, a.y1) / gp);
+    const w = Math.ceil(Math.max(a.x0, a.x1) / gp) - x, h = Math.ceil(Math.max(a.y0, a.y1) / gp) - y;
+    if (w > 0 && h > 0) R.child("fog/" + active).push({ x, y, w, h, c: mode === "cover" });
+  }
 });
 stage.addEventListener("dblclick", e => {
-  if (e.target.closest(".tok")) return;
+  if (e.target.closest(".tok") || e.target.closest(".shape") || mode) return;
   const p = toWorld(e); R.child("ping").set({ x: p.x, y: p.y, map: active, who: myName(), t: NOW });
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea,select")) return;
+  if (e.key === "Escape") { setMode(null); sel = null; selShape = null; renderSel(); renderTokens(); renderShapes(); }
+  if (DM && (e.key === "h" || e.key === "H") && sel && tokens[sel]) R.child("tokens/" + sel + "/hidden").set(!tokens[sel].hidden);
 });
 
 function showPing(p) {
@@ -153,7 +211,7 @@ function showPing(p) {
 function applyMap() {
   const m = maps[active];
   $("mapname").textContent = m ? m.name : "No map";
-  if (DM) $("mapsel").value = active || "";
+  if (DM) { $("mapsel").value = active || ""; $("fogbtn").classList.toggle("on", !!(m && m.fog)); }
   if (!m) { $("mapimg").removeAttribute("src"); return; }
   const img = $("mapimg");
   img.width = m.w; img.height = m.h; world.style.width = m.w + "px"; world.style.height = m.h + "px";
@@ -164,8 +222,9 @@ function applyMap() {
   const gp = m.w / m.cols, grid = $("grid");
   grid.style.backgroundImage = m.grid ? `linear-gradient(to right, rgba(255,255,255,.6) 2px, transparent 2px), linear-gradient(to bottom, rgba(255,255,255,.6) 2px, transparent 2px)` : "none";
   grid.style.backgroundSize = `${gp}px ${gp}px`;
+  for (const id of ["fog", "shapes", "measures"]) { const s = $(id); s.setAttribute("width", m.w); s.setAttribute("height", m.h); s.setAttribute("viewBox", `0 0 ${m.w} ${m.h}`); }
   if (fitted !== active) { fitted = active; fit(); }
-  renderTokens(); renderTurn();
+  renderTokens(); renderTurn(); renderFog(); renderShapes(); renderMeasures();
 }
 function applyCurtain() { $("curtain").hidden = DM || !curtain; if (DM) $("curtainbtn").classList.toggle("on", curtain); }
 
@@ -185,6 +244,7 @@ function renderTokens() {
     const size = (t.size || 1) * gp;
     if (!(dragging && dragging.id === id)) { e.style.left = t.x * gp + "px"; e.style.top = t.y * gp + "px"; }
     e.style.width = e.style.height = size + "px";
+    e.style.zIndex = t.kind === "pc" ? 3 : 1;
     const key = [t.img, t.color, t.name, size].join("|");
     if (e.dataset.key !== key) {
       e.dataset.key = key; e.textContent = "";
@@ -192,19 +252,25 @@ function renderTokens() {
       else { const f = el("div", "face", initials(t.name)); f.style.background = t.color || "#555"; f.style.fontSize = size * 0.36 + "px"; e.append(f); }
       e.append(el("div", "nm", t.name));
       const hb = el("div", "hpb"); hb.append(el("i")); e.append(hb);
+      e.append(el("div", "cds"));
     }
     const i = e.querySelector(".hpb i"), pct = t.max ? Math.max(0, Math.min(1, t.hp / t.max)) : 1;
     i.style.width = pct * 100 + "%"; i.className = t.hp <= 0 ? "dn" : pct <= 0.5 ? "bl" : "";
-    e.classList.toggle("sel", sel === id); e.classList.toggle("act", turn.on && turn.active === id);
+    const cds = e.querySelector(".cds"); cds.textContent = "";
+    const on = Object.entries(t.conds || {}).filter(([k, v]) => v && CI[k]);
+    for (const [k, v] of on.slice(0, 4)) { const c = CI[k], b = el("span", null, c[2] + (c[4] > 1 ? v : "")); b.style.background = c[3]; b.title = c[1] + (c[4] > 1 ? " " + v : ""); cds.append(b); }
+    if (on.length > 4) cds.append(el("span", "more", "+" + (on.length - 4)));
+    e.classList.toggle("sel", sel === id); e.classList.toggle("act", !!(turn.on && turn.active === id));
     e.classList.toggle("hid", !!t.hidden); e.classList.toggle("down", t.max > 0 && t.hp <= 0);
     e.classList.toggle("mine", canMove(id, t));
   }
 }
 let lastWrite = 0;
 function tokDown(e) {
+  if (mode) return;   // let the stage handle placing and fog
   e.stopPropagation();
   const id = e.currentTarget.dataset.id, t = tokens[id]; if (!t) return;
-  sel = id; renderSel(); renderTokens();
+  sel = id; selShape = null; renderSel(); renderTokens(); renderShapes();
   if (!canMove(id, t)) return;
   const p = toWorld(e), gp = g();
   dragging = { id, el: e.currentTarget, ox: p.x - t.x * gp, oy: p.y - t.y * gp, sx: t.x, sy: t.y, moved: false };
@@ -221,7 +287,7 @@ function tokMove(e) {
   const sq = Math.max(Math.abs(Math.round(fx) - dragging.sx), Math.abs(Math.round(fy) - dragging.sy));
   const ru = $("ruler"); ru.hidden = false; ru.textContent = sq * 5 + " ft";
   ru.style.left = (fx + (tokens[dragging.id].size || 1) / 2) * gp + "px"; ru.style.top = fy * gp + "px";
-  if (Date.now() - lastWrite > 120) { lastWrite = Date.now(); R.child("tokens/" + dragging.id).update({ x: fx, y: fy }); }
+  if (Date.now() - lastWrite > 120) { lastWrite = Date.now(); upd("tokens/" + dragging.id, { x: fx, y: fy }); }
 }
 function tokUp(e) {
   const d = dragging; dragging = null; $("ruler").hidden = true;
@@ -230,53 +296,233 @@ function tokUp(e) {
   const p = toWorld(e), gp = g();
   let fx = (p.x - d.ox) / gp, fy = (p.y - d.oy) / gp;
   if (!e.altKey) { fx = Math.round(fx); fy = Math.round(fy); }
-  R.child("tokens/" + d.id).update({ x: fx, y: fy });
+  upd("tokens/" + d.id, { x: fx, y: fy });
 }
 
-/* ---------- selected token panel ---------- */
+/* ---------- HP maths ---------- */
+function applyHp(id, v) {
+  const t = tokens[id]; if (!t) return;
+  v = v.trim().replace("−", "-");
+  let hp = t.hp, temp = t.temp || 0;
+  if (/^-\d+$/.test(v)) {
+    let dmg = -v; const fromTemp = Math.min(temp, dmg); temp -= fromTemp; dmg -= fromTemp;
+    if (dying(t) && dmg > 0) {   // damage at 0 HP is a failed death save
+      const ds = Object.assign({ s: 0, f: 0 }, t.ds); ds.f = Math.min(3, ds.f + 1); upd("tokens/" + id, { temp, ds }); return;
+    }
+    hp = Math.max(0, hp - dmg);
+  } else if (/^\+\d+$/.test(v)) hp = Math.min(t.max, hp + +v.slice(1));
+  else if (/^=?\d+$/.test(v)) hp = +v.replace("=", "");
+  else return;
+  const patch = { hp, temp };
+  if (hp > 0) patch.ds = null;
+  if (t.conds && t.conds.concentrating && /^-\d+$/.test(v) && hp < t.hp)
+    R.child("rolls").push({ who: myName(), expr: t.name + " is concentrating", detail: `CON save DC ${Math.max(10, Math.floor((t.hp - hp) / 2))}`, total: "Save!", nat: null, sec: false, t: NOW });
+  upd("tokens/" + id, patch);
+}
+
+/* ---------- selected token / area panel ---------- */
 function renderSel() {
-  const box = $("selbox"), s = $("sel"); const t = tokens[sel];
+  const box = $("selbox"), s = $("sel");
+  if (selShape && shapes[selShape]) { renderShapeSel(); return; }
+  const t = tokens[sel];
   if (!t || !visible(t)) { box.hidden = true; return; }
   box.hidden = false; s.textContent = "";
   const head = el("div", "row between"); head.append(el("h3", null, t.name), el("span", "dim", t.kind === "pc" ? "Character" : (t.hidden ? "Hidden" : "")));
   s.append(head);
-  const edit = canEdit(sel, t);
-  const hp = el("div", "hp"); hp.append(el("b", null, edit ? `${t.hp} / ${t.max}` : hpText(t)));
+  const edit = canEdit(sel, t), id = sel;
+  const hp = el("div", "hp"); hp.append(el("b", null, edit ? `${t.hp} / ${t.max}${t.temp ? "  +" + t.temp + " temp" : ""}` : hpText(t)));
   if (edit) {
     const inp = el("input"); inp.placeholder = "−5, +3 or =12"; inp.setAttribute("aria-label", "Change HP");
-    inp.addEventListener("keydown", ev => {
-      if (ev.key !== "Enter") return;
-      const v = inp.value.trim().replace("−", "-"); let n;
-      if (/^-\d+$/.test(v)) n = t.hp + +v; else if (/^\+\d+$/.test(v)) n = Math.min(t.max, t.hp + +v.slice(1));
-      else if (/^=?\d+$/.test(v)) n = +v.replace("=", ""); else return;
-      R.child("tokens/" + sel).update({ hp: Math.max(0, n) }); inp.value = "";
-    });
+    inp.addEventListener("keydown", ev => { if (ev.key === "Enter") { applyHp(id, inp.value); inp.value = ""; } });
     hp.append(inp);
   }
   s.append(hp);
+
+  if (dying(t) && (edit || DM)) s.append(deathSaves(id, t));
+
+  // conditions: chips on, everyone sees; editors toggle
+  const on = Object.entries(t.conds || {}).filter(([k, v]) => v && CI[k]);
+  if (on.length && !edit) { const r = el("div", "chips"); for (const [k, v] of on) { const c = CI[k]; const b = el("span", "chip on", c[1] + (c[4] > 1 ? " " + v : "")); b.style.borderColor = c[3]; r.append(b); } s.append(r); }
   if (edit) {
+    const det = el("details"); det.open = on.length > 0 || !!det.dataset.open;
+    det.append(el("summary", null, "Conditions" + (on.length ? ` (${on.length})` : "")));
+    const r = el("div", "chips");
+    for (const c of CONDS) {
+      const v = (t.conds || {})[c[0]] || 0;
+      const b = el("button", "chip" + (v ? " on" : ""), c[1] + (c[4] > 1 && v ? " " + v : ""));
+      b.style.borderColor = v ? c[3] : "";
+      b.title = c[4] > 1 ? "Click to add a level; after " + c[4] + " it clears" : "Click to toggle";
+      b.onclick = () => { const nv = c[4] > 1 ? (v >= c[4] ? 0 : v + 1) : (v ? 0 : 1); R.child(`tokens/${id}/conds/${c[0]}`).set(nv || null); };
+      r.append(b);
+    }
+    det.append(r); s.append(det);
+
     const st = el("div", "stats");
-    const field = (label, key, num = true) => {
-      const l = el("label", null, label); const i = el("input"); i.type = num ? "number" : "text"; i.value = t[key] ?? "";
-      i.addEventListener("change", () => { const v = num ? (i.value === "" ? null : +i.value) : i.value; R.child("tokens/" + sel + "/" + key).set(v); });
+    const field = (label, key) => {
+      const l = el("label", null, label); const i = el("input"); i.type = "number"; i.value = t[key] ?? "";
+      i.addEventListener("change", () => R.child("tokens/" + id + "/" + key).set(i.value === "" ? null : +i.value));
       l.append(i); st.append(l);
     };
-    field("Max HP", "max"); field("AC", "ac"); field("Init +", "im"); field("Initiative", "init");
-    if (DM) { field("Size", "size"); }
+    field("Max HP", "max"); field("Temp HP", "temp"); field("AC", "ac"); field("Init +", "im"); field("Initiative", "init");
+    if (DM) field("Size", "size");
     s.append(st);
-    const r = el("div", "row wrap");
+    const r2 = el("div", "row wrap");
     const ri = el("button", null, "Roll initiative");
-    ri.onclick = () => { const x = postRoll(`1d20${t.im >= 0 ? "+" : ""}${t.im || 0}`, t.name + " initiative"); if (x) R.child("tokens/" + sel + "/init").set(x.total); };
-    r.append(ri);
+    ri.onclick = () => { const x = postRoll(`1d20${(t.im || 0) >= 0 ? "+" : ""}${t.im || 0}`, t.name + " initiative", DM && t.kind === "npc"); if (x) R.child("tokens/" + id + "/init").set(x.total); };
+    const pic = el("label", "btnlike", "Change picture"); const pf = el("input"); pf.type = "file"; pf.accept = "image/*"; pf.hidden = true;
+    pf.onchange = async () => { if (pf.files[0]) R.child("tokens/" + id + "/img").set(await shrink(pf.files[0], 256, "image/webp")); };
+    pic.append(pf);
+    r2.append(ri, pic);
+    if (t.img && t.kind === "pc") { const np = el("button", null, "Remove picture"); np.onclick = () => R.child("tokens/" + id + "/img").remove(); r2.append(np); }
+    s.append(r2);
     if (DM) {
-      const n = el("label", null, "Name "); const ni = el("input"); ni.value = t.name; ni.onchange = () => R.child("tokens/" + sel + "/name").set(ni.value || t.name); n.append(ni);
+      const r3 = el("div", "row wrap");
       const hid = el("button", t.hidden ? "on" : "", t.hidden ? "Show to players" : "Hide from players");
-      hid.onclick = () => R.child("tokens/" + sel + "/hidden").set(!t.hidden);
+      hid.onclick = () => R.child("tokens/" + id + "/hidden").set(!t.hidden);
       const del = el("button", null, "Delete");
-      del.onclick = () => { if (del.dataset.arm) { R.child("tokens/" + sel).remove(); sel = null; renderSel(); } else { del.dataset.arm = 1; del.textContent = "Click again to delete"; } };
-      r.append(hid, del); s.append(r, n);
-    } else s.append(r);
+      del.onclick = () => { if (del.dataset.arm) { R.child("tokens/" + id).remove(); sel = null; renderSel(); } else { del.dataset.arm = 1; del.textContent = "Click again to delete"; } };
+      r3.append(hid, del);
+      const n = el("label", "namefield", "Name "); const ni = el("input"); ni.value = t.name; ni.onchange = () => R.child("tokens/" + id + "/name").set(ni.value || t.name); n.append(ni);
+      s.append(r3, n);
+    }
   }
+}
+function deathSaves(id, t) {
+  const d = Object.assign({ s: 0, f: 0 }, t.ds), box = el("div", "ds");
+  const line = (k, label) => {
+    const r = el("div", "dsrow"); r.append(el("span", "dim", label));
+    for (let i = 1; i <= 3; i++) {
+      const b = el("button", "pip " + k + (d[k] >= i ? " on" : ""), d[k] >= i ? "●" : "○");
+      b.setAttribute("aria-label", label + " " + i);
+      b.onclick = () => R.child(`tokens/${id}/ds/${k}`).set(d[k] >= i ? i - 1 : i);
+      r.append(b);
+    }
+    return r;
+  };
+  box.append(el("b", null, d.f >= 3 ? "Dead. The soulstone forms." : d.s >= 3 ? "Stable" : "Death saves"), line("s", "Saved"), line("f", "Failed"));
+  if (d.f < 3 && d.s < 3) {
+    const rb = el("button", "main", "Roll death save");
+    rb.onclick = () => {
+      const r = postRoll("1d20", t.name + " death save"); if (!r) return;
+      const v = r.total;
+      if (v === 20) upd("tokens/" + id, { hp: 1, ds: null });
+      else if (v === 1) upd("tokens/" + id, { ds: { s: d.s, f: Math.min(3, d.f + 2) } });
+      else if (v >= 10) upd("tokens/" + id, { ds: { s: d.s + 1, f: d.f } });
+      else upd("tokens/" + id, { ds: { s: d.s, f: d.f + 1 } });
+    };
+    box.append(rb);
+  }
+  return box;
+}
+
+/* ---------- fog of war ---------- */
+function renderFog() {
+  const m = maps[active], svg = $("fog"), mk = $("fogmask");
+  mk.textContent = "";
+  const on = !!(m && m.fog);
+  svg.style.display = on ? "" : "none";
+  if (!on) return;
+  mk.append(sv("rect", { x: 0, y: 0, width: m.w, height: m.h, fill: "white" }));
+  const gp = g();
+  for (const r of Object.values(fog[active] || {})) mk.append(sv("rect", { x: r.x * gp, y: r.y * gp, width: r.w * gp, height: r.h * gp, fill: r.c ? "white" : "black" }));
+  $("fogfill").setAttribute("width", m.w); $("fogfill").setAttribute("height", m.h);
+  $("fogfill").setAttribute("fill-opacity", DM ? 0.55 : 1);
+}
+function drawFogPreview() {
+  const a = act, p = $("fogprev");
+  p.setAttribute("x", Math.min(a.x0, a.x1)); p.setAttribute("y", Math.min(a.y0, a.y1));
+  p.setAttribute("width", Math.abs(a.x1 - a.x0)); p.setAttribute("height", Math.abs(a.y1 - a.y0));
+  p.setAttribute("stroke", mode === "cover" ? "#e5534b" : "#7fc79a");
+}
+
+/* ---------- spell areas ---------- */
+function shapeGeom(s) {
+  const gp = g(), fp = gp / 5, L = (s.ft || 10) * fp, x = s.x * gp, y = s.y * gp, a = (s.ang || 0) * Math.PI / 180;
+  const ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
+  if (s.kind === "circle") return { el: "circle", attrs: { cx: x, cy: y, r: L }, label: [x, y] };
+  if (s.kind === "square") return { el: "rect", attrs: { x, y, width: L, height: L }, label: [x + L / 2, y + L / 2] };
+  if (s.kind === "cone") { const pts = [[x, y], [x + ux * L + px * L / 2, y + uy * L + py * L / 2], [x + ux * L - px * L / 2, y + uy * L - py * L / 2]];
+    return { el: "polygon", attrs: { points: pts.map(p => p.join(",")).join(" ") }, label: [x + ux * L * 0.66, y + uy * L * 0.66] }; }
+  const w = 5 * fp / 2;   // line, 5 ft wide
+  const pts = [[x + px * w, y + py * w], [x + ux * L + px * w, y + uy * L + py * w], [x + ux * L - px * w, y + uy * L - py * w], [x - px * w, y - py * w]];
+  return { el: "polygon", attrs: { points: pts.map(p => p.join(",")).join(" ") }, label: [x + ux * L / 2, y + uy * L / 2] };
+}
+const canShape = s => DM || (s.by && s.by === meId);
+function renderShapes() {
+  if (shapeDrag) return;
+  const svg = $("shapes"); svg.textContent = "";
+  for (const [id, s] of Object.entries(shapes)) {
+    if (s.map !== active) continue;
+    const gm = shapeGeom(s), grp = sv("g", { class: "shape" + (selShape === id ? " sel" : ""), "data-id": id });
+    const body = sv(gm.el, Object.assign({ fill: s.color, "fill-opacity": 0.22, stroke: s.color, "stroke-width": 6 }, gm.attrs));
+    grp.append(body);
+    const t = sv("text", { x: gm.label[0], y: gm.label[1], class: "shapelbl" }); t.textContent = `${s.ft} ft ${s.kind === "circle" ? "radius" : s.kind}`; grp.append(t);
+    grp.addEventListener("pointerdown", e => shapeDown(e, id));
+    svg.append(grp);
+  }
+}
+let shapeDrag = null;
+function shapeDown(e, id) {
+  if (mode) return;
+  e.stopPropagation();
+  selShape = id; sel = null; renderSel(); renderTokens(); renderShapes();
+  const s = shapes[id]; if (!canShape(s)) return;
+  const p0 = toWorld(e), gp = g();
+  const grp = [...$("shapes").children].find(c => c.dataset.id === id);
+  shapeDrag = { id, last: 0 };
+  const move = ev => {
+    const p = toWorld(ev), dx = p.x - p0.x, dy = p.y - p0.y;
+    if (grp) grp.setAttribute("transform", `translate(${dx},${dy})`);
+    if (Date.now() - shapeDrag.last > 120) { shapeDrag.last = Date.now(); upd("shapes/" + id, { x: s.x + dx / gp, y: s.y + dy / gp }); }
+  };
+  const up = ev => {
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
+    const p = toWorld(ev); shapeDrag = null;
+    upd("shapes/" + id, { x: Math.round(s.x + (p.x - p0.x) / gp), y: Math.round(s.y + (p.y - p0.y) / gp) });
+  };
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+}
+function renderShapeSel() {
+  const box = $("selbox"), s = $("sel"), sh = shapes[selShape], id = selShape;
+  box.hidden = false; s.textContent = "";
+  s.append(el("h3", null, `${sh.ft} ft ${sh.kind === "circle" ? "circle (radius)" : sh.kind}`));
+  if (!canShape(sh)) { s.append(el("p", "dim", "Placed by someone else.")); return; }
+  const r = el("div", "row wrap");
+  if (sh.kind === "cone" || sh.kind === "line") for (const d of [-45, -15, 15, 45]) {
+    const b = el("button", null, (d > 0 ? "↻ " : "↺ ") + Math.abs(d) + "°"); b.onclick = () => R.child(`shapes/${id}/ang`).set(((sh.ang || 0) + d + 360) % 360); r.append(b);
+  }
+  const l = el("label", null, "Size (ft) "); const i = el("input"); i.type = "number"; i.value = sh.ft; i.style.width = "70px";
+  i.onchange = () => R.child(`shapes/${id}/ft`).set(Math.max(5, +i.value || 5)); l.append(i);
+  const del = el("button", null, "Remove"); del.onclick = () => { R.child("shapes/" + id).remove(); selShape = null; renderSel(); };
+  s.append(r, l, el("div", "row"), del);
+}
+$("areaform").addEventListener("submit", e => {
+  e.preventDefault();
+  setMode({ place: $("areakind").value, ft: Math.max(5, +$("areaft").value || 20) });
+});
+$("clearareas").onclick = () => { for (const [id, s] of Object.entries(shapes)) if (s.map === active && canShape(s)) R.child("shapes/" + id).remove(); };
+
+/* ---------- shared ruler (Shift + drag) ---------- */
+function sendMeasure() { const a = act; R.child("measure/" + TAB).set({ map: active, x0: a.x0, y0: a.y0, x1: a.x1, y1: a.y1, who: myName(), color: myColor(), t: NOW }); }
+function renderMeasures() {
+  const svg = $("measures"); svg.textContent = ""; const gp = g();
+  for (const m of Object.values(measures)) {
+    if (!m || m.map !== active) continue;
+    const sq = Math.max(Math.abs(Math.floor(m.x1 / gp) - Math.floor(m.x0 / gp)), Math.abs(Math.floor(m.y1 / gp) - Math.floor(m.y0 / gp)));
+    svg.append(sv("line", { x1: m.x0, y1: m.y0, x2: m.x1, y2: m.y1, stroke: m.color || "#fff", "stroke-width": 8, "stroke-linecap": "round", "stroke-dasharray": "24 14" }));
+    svg.append(sv("circle", { cx: m.x0, cy: m.y0, r: 10, fill: m.color || "#fff" }));
+    const t = sv("text", { x: m.x1, y: m.y1, class: "measlbl" }); t.textContent = `${sq * 5} ft · ${m.who}`; svg.append(t);
+  }
+}
+
+/* ---------- modes ---------- */
+function setMode(m) {
+  mode = m;
+  stage.classList.toggle("placing", !!mode);
+  if (DM) { $("revealbtn").classList.toggle("on", mode === "reveal"); $("coverbtn").classList.toggle("on", mode === "cover"); }
+  $("modehint").hidden = !mode;
+  $("modehint").textContent = !mode ? "" : mode.place ? `Click the map to place the ${mode.place}. Esc cancels.` :
+    mode === "reveal" ? "Drag a box over the map to reveal it. Esc when done." : "Drag a box to cover it with fog again. Esc when done.";
 }
 
 /* ---------- turn order ---------- */
@@ -298,8 +544,11 @@ function renderTurn() {
   const ol = $("order"); ol.textContent = "";
   for (const [id, t] of order(true)) {
     const li = el("li", (turn.on && turn.active === id ? "act" : "") + (t.max > 0 && t.hp <= 0 ? " down" : ""));
-    li.append(el("span", "in", String(t.init)), el("span", null, t.name + (t.hidden ? " (hidden)" : "")), el("span", "st", hpText(t)));
-    li.onclick = () => { sel = id; renderSel(); renderTokens(); };
+    const nm = el("span", null, t.name + (t.hidden ? " (hidden)" : ""));
+    const on = Object.entries(t.conds || {}).filter(([k, v]) => v && CI[k]);
+    if (on.length) nm.append(el("small", "cl", " " + on.map(([k, v]) => CI[k][2] + (CI[k][4] > 1 ? v : "")).join(" ")));
+    li.append(el("span", "in", String(t.init)), nm, el("span", "st", hpText(t)));
+    li.onclick = () => { sel = id; selShape = null; renderSel(); renderTokens(); };
     ol.append(li);
   }
   if (!ol.children.length) ol.append(el("li", "dim", "Nobody has rolled initiative on this map."));
@@ -314,8 +563,7 @@ function renderTurn() {
       }
       if (lines.length) R.child("rolls").push({ who: "DM", expr: "Monster initiative", detail: lines.join(" · "), total: lines.length + " rolled", nat: null, sec: true, t: NOW });
     };
-    const st = el("button", "main", turn.on ? "Next" : "Start");
-    st.onclick = () => step(1);
+    const st = el("button", "main", turn.on ? "Next" : "Start"); st.onclick = () => step(1);
     const pv = el("button", null, "Back"); pv.onclick = () => step(-1); pv.disabled = !turn.on;
     const end = el("button", null, "End fight");
     end.onclick = () => {
@@ -357,21 +605,22 @@ if (DM) {
   $("mapsel").onchange = e => R.child("active").set(e.target.value);
   $("curtainbtn").onclick = () => R.child("curtain").set(!curtain);
   $("gridbtn").onclick = () => { if (active) R.child("maps/" + active + "/grid").set(!(maps[active] && maps[active].grid)); };
+  $("fogbtn").onclick = () => { if (active) R.child("maps/" + active + "/fog").set(!(maps[active] && maps[active].fog)); };
+  $("revealbtn").onclick = () => setMode(mode === "reveal" ? null : "reveal");
+  $("coverbtn").onclick = () => setMode(mode === "cover" ? null : "cover");
+  $("fogreset").onclick = () => { if (active) R.child("fog/" + active).remove(); };
   $("syncbtn").onclick = () => {
     const W = stage.clientWidth, H = stage.clientHeight;
     R.child("view").set({ map: active, cx: (W / 2 - view.tx) / view.s, cy: (H / 2 - view.ty) / view.s, s: view.s, t: NOW });
+  };
+  $("bringbtn").onclick = () => {
+    const c = viewCenterCell(); let k = 0;
+    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
   };
   $("clearlog").onclick = () => R.child("rolls").remove();
   const ts = $("tokimgsel");
   ts.append(Object.assign(el("option", null, "Plain circle with initials"), { value: "" }));
   for (const f of TOKEN_FILES) ts.append(Object.assign(el("option", null, f.replace(/-/g, " ")), { value: "tokens/" + f + ".png" }));
-  // party button
-  const bring = el("button", null, "Bring party here");
-  bring.onclick = () => {
-    const c = viewCenterCell(); let k = 0;
-    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") R.child("tokens/" + id).update({ map: active, x: c.x + (k++ % 3), y: c.y + Math.floor(k / 3) });
-  };
-  $("syncbtn").after(bring);
   $("addtok").addEventListener("submit", async e => {
     e.preventDefault(); const f = e.target, fd = new FormData(f);
     let img = fd.get("img") || null; const file = fd.get("file");
@@ -409,19 +658,24 @@ async function shrink(file, max, type) {
 }
 
 /* ---------- wiring ---------- */
-function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); }
+function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); }
 async function seed() {
   const s = await R.child("seeded").once("value"); if (s.val()) return;
   await R.update({ maps: PRESET_MAPS, tokens: PRESET_TOKENS, active: "drains", curtain: false, turn: { on: false }, seeded: true });
 }
 firebase.auth().signInAnonymously().then(async () => {
   db.ref(".info/connected").on("value", s => conn(s.val() ? "Live" : "Reconnecting…"));
+  R.child("measure/" + TAB).onDisconnect().remove();
   if (DM) await seed();
   R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); });
-  R.child("active").on("value", s => { active = s.val(); fitted = null; sel = null; renderSel(); applyMap(); });
+  R.child("active").on("value", s => { active = s.val(); fitted = null; sel = null; selShape = null; setMode(null); renderSel(); applyMap(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
   R.child("tokens").on("value", s => { tokens = s.val() || {}; renderAll(); });
   R.child("turn").on("value", s => { turn = s.val() || {}; renderTokens(); renderTurn(); });
+  R.child("fog").on("value", s => { fog = s.val() || {}; renderFog(); });
+  R.child("shapes").on("value", s => { shapes = s.val() || {}; renderShapes(); if (selShape) renderSel(); });
+  R.child("measure").on("value", s => { const all = s.val() || {}; delete all[TAB]; measures = all; renderMeasures();
+    if (act && act.kind === "measure") { measures[TAB] = { map: active, x0: act.x0, y0: act.y0, x1: act.x1, y1: act.y1, who: myName(), color: myColor() }; renderMeasures(); } });
   R.child("ping").on("value", s => showPing(s.val()));
   if (!DM) R.child("view").on("value", s => {
     const v = s.val(); if (!v || v.map !== active || Date.now() - (v.t || 0) > 10000) return;
