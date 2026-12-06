@@ -203,3 +203,4 @@ body:not(.dm) #turnbox{display:none}
 .frow{display:grid;grid-template-columns:1fr 46px 92px auto;gap:4px}
 .frow input,.frow select,.frow button{padding:3px 5px;font-size:12px;min-height:26px}
 .seal .disc b.word{font:700 17px/1.1 var(--fb);text-align:center;padding:0 8px}
+#stage,#stage *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}

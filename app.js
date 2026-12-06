@@ -165,6 +165,13 @@ window.addEventListener("resize", () => { if (fitted === active) fit(); });
 
 /* Background pointer: pan, or (by mode) draw fog, place an area, or measure with Shift */
 let act = null, lastMeasure = 0, measureTimer = null;
+/* No text selection or native drag on the map: a stray selection made while panning
+   would otherwise turn the next token grab into a browser drag and cancel it. */
+stage.addEventListener("dragstart", e => e.preventDefault());
+stage.addEventListener("selectstart", e => { if (!e.target.closest || !e.target.closest(".zoom")) e.preventDefault(); });
+stage.addEventListener("pointerdown", e => {
+  if (!e.target.closest(".zoom")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
+}, true);
 stage.addEventListener("pointerdown", e => {
   if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape")) return;
   const p = toWorld(e), gp = g();
@@ -176,6 +183,8 @@ stage.addEventListener("pointerdown", e => {
   }
   if (DM && (mode === "reveal" || mode === "cover")) { act = { kind: "fog", x0: p.x, y0: p.y, x1: p.x, y1: p.y }; drawFogPreview(); return; }
   if (e.shiftKey) { act = { kind: "measure", x0: p.x, y0: p.y, x1: p.x, y1: p.y }; sendMeasure(); return; }
+  const near = tokenAt(p);
+  if (near) { beginTokDrag(near, e, stage); return; }
   act = { kind: "pan", x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
   stage.classList.add("panning");
 });
@@ -282,17 +291,34 @@ let lastWrite = 0;
 function tokDown(e) {
   if (mode) return;   // let the stage handle placing and fog
   e.stopPropagation();
-  const id = e.currentTarget.dataset.id, t = tokens[id]; if (!t) return;
+  beginTokDrag(e.currentTarget.dataset.id, e, e.currentTarget);
+}
+/* The visible token (gold ring, glow, name) is a bit bigger than its box, so presses near the edge
+   land on the map. tokenAt() finds the token under the pointer with some slack, so the edge still grabs it. */
+function tokenAt(p) {
+  const gp = g(); let best = null, bestD = Infinity, bestZ = -1;
+  for (const [id, t] of Object.entries(tokens)) {
+    if (t.map !== active || !visible(t)) continue;
+    const r = (t.size || 1) * gp / 2, cx = t.x * gp + r, cy = t.y * gp + r;
+    const d = Math.hypot(p.x - cx, p.y - cy), z = t.kind === "pc" ? 3 : 1;
+    if (d <= r * 1.2 + 6 / view.s && (z > bestZ || (z === bestZ && d < bestD))) { best = id; bestD = d; bestZ = z; }
+  }
+  return best;
+}
+function beginTokDrag(id, e, capEl) {
+  const t = tokens[id]; if (!t) return;
   sel = id; selShape = null; renderSel(); renderTokens(); renderShapes();
   if (!canMove(id, t)) return;
   const p = toWorld(e), gp = g();
-  dragging = { id, el: e.currentTarget, ox: p.x - t.x * gp, oy: p.y - t.y * gp, sx: t.x, sy: t.y, moved: false };
-  e.currentTarget.setPointerCapture(e.pointerId);
-  e.currentTarget.addEventListener("pointermove", tokMove);
-  e.currentTarget.addEventListener("pointerup", tokUp, { once: true });
+  dragging = { id, el: tokEls[id], ox: p.x - t.x * gp, oy: p.y - t.y * gp, sx: t.x, sy: t.y, moved: false, pid: e.pointerId };
+  if (!dragging.el) { dragging = null; return; }
+  // Listen on the window, not the token: a drag can't get stuck if the token loses pointer capture.
+  window.addEventListener("pointermove", tokMove);
+  window.addEventListener("pointerup", tokUp);
+  window.addEventListener("pointercancel", tokUp);
 }
 function tokMove(e) {
-  if (!dragging) return;
+  if (!dragging || e.pointerId !== dragging.pid) return;
   const p = toWorld(e), gp = g();
   const fx = (p.x - dragging.ox) / gp, fy = (p.y - dragging.oy) / gp;
   dragging.moved = true;
@@ -303,9 +329,11 @@ function tokMove(e) {
   if (Date.now() - lastWrite > 120) { lastWrite = Date.now(); upd("tokens/" + dragging.id, { x: fx, y: fy }); }
 }
 function tokUp(e) {
-  const d = dragging; dragging = null; $("ruler").hidden = true;
-  d.el.removeEventListener("pointermove", tokMove);
+  const d = dragging; if (!d || e.pointerId !== d.pid) return;
+  dragging = null; $("ruler").hidden = true;
+  window.removeEventListener("pointermove", tokMove); window.removeEventListener("pointerup", tokUp); window.removeEventListener("pointercancel", tokUp);
   if (!d.moved) return;
+  if (e.type === "pointercancel") { upd("tokens/" + d.id, { x: Math.round(tokens[d.id].x), y: Math.round(tokens[d.id].y) }); return; }
   const p = toWorld(e), gp = g();
   let fx = (p.x - d.ox) / gp, fy = (p.y - d.oy) / gp;
   if (!e.altKey) { fx = Math.round(fx); fy = Math.round(fy); }
