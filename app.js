@@ -599,6 +599,13 @@ function renderSel() {
     hp.append(inp);
   }
   s.append(hp);
+  if (edit) {   // initiative sits right under HP
+    const il = el("div", "initline");
+    il.append(el("span", null, "Initiative"), el("b", null, typeof t.init === "number" ? String(t.init) : "not rolled"));
+    const ri = el("button", "main", typeof t.init === "number" ? "Reroll" : "Roll initiative");
+    ri.onclick = () => { const x = postRoll(`1d20${(t.im || 0) >= 0 ? "+" : ""}${t.im || 0}`, "Initiative", DM && t.kind === "npc", t.name); if (x) R.child("tokens/" + id + "/init").set(x.total); };
+    il.append(ri); s.append(il);
+  }
 
   if (dying(t) && (edit || DM)) s.append(deathSaves(id, t));
   if (turn.on && t.map === active && (edit || DM)) {
@@ -638,12 +645,10 @@ function renderSel() {
     if (DM) field("Size", "size");
     s.append(st);
     const r2 = el("div", "row wrap");
-    const ri = el("button", null, "Roll initiative");
-    ri.onclick = () => { const x = postRoll(`1d20${(t.im || 0) >= 0 ? "+" : ""}${t.im || 0}`, "Initiative", DM && t.kind === "npc", t.name); if (x) R.child("tokens/" + id + "/init").set(x.total); };
     const pic = el("label", "btnlike", "Change picture"); const pf = el("input"); pf.type = "file"; pf.accept = "image/*"; pf.hidden = true;
     pf.onchange = async () => { if (pf.files[0]) R.child("tokens/" + id + "/img").set(await shrink(pf.files[0], 256, "image/webp")); };
     pic.append(pf);
-    r2.append(ri, pic);
+    r2.append(pic);
     if (t.img && t.kind === "pc") { const np = el("button", null, "Remove picture"); np.onclick = () => R.child("tokens/" + id + "/img").remove(); r2.append(np); }
     s.append(r2);
     if (DM) {
@@ -1033,8 +1038,8 @@ function step(dir) {
   if (i >= o.length) { i = 0; round++; } else if (i < 0) { i = o.length - 1; round = Math.max(1, round - 1); }
   R.child("turn").set({ on: true, round, active: o[i][0] });
 }
-function renderTurn() {
-  const ol = $("order"); ol.textContent = "";
+function fillOrder(ol) {
+  ol.textContent = "";
   for (const [id, t] of order(true)) {
     const li = el("li", (turn.on && turn.active === id ? "act" : "") + (t.max > 0 && t.hp <= 0 ? " down" : ""));
     const nm = el("span", null, t.name + (t.hidden ? " (hidden)" : ""));
@@ -1045,6 +1050,13 @@ function renderTurn() {
     ol.append(li);
   }
   if (!ol.children.length) ol.append(el("li", "dim", "Nobody has rolled initiative on this map."));
+}
+/* Players: the turn order sits in their own character box, right under their HP. */
+function fillSelOrder() { const ol = document.querySelector("#sel .ordl"); if (ol) fillOrder(ol); }
+function renderTurn() {
+  const ol = $("order");
+  fillOrder(ol);
+  fillSelOrder();
   renderRail();
   $("round").textContent = turn.on ? "Round " + (turn.round || 1) : "";
   const c = $("turnctl"); c.textContent = "";

@@ -328,3 +328,13 @@ button.pwhere{cursor:pointer}button.pwhere:hover{border-color:var(--brass)}.pwhe
 .tnm{position:absolute;transform:translate(-50%,2px);white-space:nowrap;background:rgba(0,0,0,.72);padding:0 .5em;border-radius:999px;font-weight:700;font-size:calc(13px * var(--inv,1));pointer-events:none}
 .tnm.hid{opacity:.5}
 #lockchip{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:30;background:rgba(20,16,14,.9);border:1px solid var(--flame);color:var(--flame);padding:.25em .9em;border-radius:999px;font-weight:700;pointer-events:none}
+body:not(.dm) #turnbox{display:none}
+.ordl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}
+.ordl li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;border:1px solid transparent}
+.ordl li.act{border-color:var(--flame);background:rgba(242,163,58,.1)}
+.ordl li.down{opacity:.5;text-decoration:line-through}
+.ordl .in{font-variant-numeric:tabular-nums;font-weight:700;text-align:center}
+.ordl .st{font-size:13px;color:var(--dim)}
+.ordl li.dim{display:block}
+.ordl small.cl{color:var(--flame);font-weight:700}
+.initline{display:flex;align-items:center;gap:10px;margin-top:8px}.initline b{font-size:18px;font-variant-numeric:tabular-nums}.initline button{margin-left:auto}
