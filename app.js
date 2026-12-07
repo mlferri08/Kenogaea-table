@@ -67,10 +67,10 @@ const PRESET_TOKENS = {
   "scav-2": { name: "Scavenger 2", kind: "npc", full: "tokens/full/scav-2.webp", flat: true, img: "tokens/scav-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 21, y: 15, size: 1, hidden: true },
   "doorman":      { name: "Tauren doorman", kind: "npc", full: "tokens/full/doorman.webp", flat: true, img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
   "receptionist": { name: "Receptionist",   kind: "npc", full: "tokens/full/receptionist.webp", flat: true, img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
-  // The players never see "the Carver": his token is "Cael", said Kay-ell (Fleezy, Dec 6). Delifera calls him "K". One for when he steps out into reception, one in his office.
-  "carver-rec":   { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", flat: true, img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
+  // The players never see "the Carver": his name is Cael, said Kay-ell (Fleezy, Dec 6), but the table does not show it until Fleezy says so: the tokens read "The owner". Delifera calls him "K". One for when he steps out into reception, one in his office.
+  "carver-rec":   { name: "The owner",         kind: "npc", full: "tokens/full/carver.webp", flat: true, img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
   "client":       { name: "A client",       kind: "npc", full: "tokens/full/client.webp", img: "tokens/client.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 16, y: 3,  size: 1, hidden: true },
-  "carver":       { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", flat: true, img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true },
+  "carver":       { name: "The owner",         kind: "npc", full: "tokens/full/carver.webp", flat: true, img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true },
   // Dec 6: the Pit (arena) fighters, drafted by Claude, and the manor's butler. All hidden until revealed.
   "brawler-1": { name: "Pit Brawler 1", kind: "npc", full: "tokens/full/brawler.webp", img: "tokens/brawler-1.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 8,  size: 1, hidden: true },
   "brawler-2": { name: "Pit Brawler 2", kind: "npc", full: "tokens/full/brawler.webp", img: "tokens/brawler-2.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 10, size: 1, hidden: true },
@@ -1528,7 +1528,7 @@ async function seed() {
   const v = (await R.child("seedv").once("value")).val() || 1;
   for (let k = v + 1; k <= SEED_V; k++) for (const id of SEED_V_TOKENS[k] || []) if (PRESET_TOKENS[id]) add["tokens/" + id] = PRESET_TOKENS[id];
   if (v === 3) { const tk = (await R.child("tokens").once("value")).val() || {};      // v4: "The owner" got a name
-    for (const id of ["carver", "carver-rec"]) if (tk[id] && tk[id].name === "The owner") add["tokens/" + id + "/name"] = "Cael"; }
+    for (const id of ["carver", "carver-rec"]) if (tk[id] && tk[id].name === "Cael") add["tokens/" + id + "/name"] = "The owner"; }
   if (v < SEED_V) add.seedv = SEED_V;
   if (Object.keys(add).length) await R.update(add);
 }

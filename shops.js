@@ -82,8 +82,8 @@ window.KT_SHOPS = [
    { id: "owl", n: "Smoke-Eyed Owl", r: "blue", p: 950, one: true, d: "HP 12. Flies 60 ft. Once a day, see through its eyes for 10 minutes, up to a mile away. +1 to your spell save DC and spell attack rolls." } ] },
  { id: "arena", map: "ll-docks", x: 59, y: 118, icon: "⚔", name: "The Pit", where: "Under the Riverdocks", blurb: "A warehouse cellar door, a bored doorman, and a roar from below.",
    info: ["Fights are to the knockout, not the death: a pit healer drags the loser out at 0 HP.", "Singles (1 on 1): entry 200 gp, purse 700 gp. You fight Old Tusk.", "Teams (your side against theirs): entry 200 gp and purse 700 gp per fighter. You fight Old Tusk, The Eel and the Pit Hexer.", "Tell the pit boss which bout you want."] },
- { id: "manor", map: "ll-keep", x: 92.8, y: 56.2, icon: "⌂", name: "Cael's manor", where: "Old Keep", blurb: "Five bedrooms, five baths, slate roofs, and nobody home but the butler.",
-   info: ["Cael has given you the run of the house. Affairs keep him busy, here and elsewhere.", "Long rests here are free, and each of you has a room.", "The butler is undead, impeccably dressed, and answers the door before you knock."] }
+ { id: "manor", map: "ll-keep", x: 92.8, y: 56.2, icon: "⌂", name: "The manor", where: "Old Keep", blurb: "Five bedrooms, five baths, slate roofs, and nobody home but the butler.",
+   info: ["You have been given the run of the house. Its owner is rarely here.", "Long rests here are free, and each of you has a room.", "The butler is undead, impeccably dressed, and answers the door before you knock."] }
  ,
  { id: "jobboard", map: "ll-gatehold", x: 39, y: 36.4, icon: "☰", name: "The Contract Wall", where: "The Warden's Post, Gatehold", blurb: "Notices nailed three deep. Each one is half a day outside the walls.",
    info: ["Wolves on the Ore Road. Posted by the Mining Guild. A pack is taking ore carts' mules. Pay: 150 gp and three loads of common ore.",
@@ -96,7 +96,7 @@ window.KT_SHOPS = [
 /* Portals: a two-way door between two maps. A player whose token is within 15 ft clicks it to step through;
    the DM's click sends every character on that map through and follows them. */
 window.KT_PORTALS = [
-  { id: "cael-door", name: "Cael's door",
-    a: { map: "sw-zoffice", x: 5.5, y: 5.5, label: "To Cael's manor" },
-    b: { map: "ll-keep", x: 91.5, y: 60.5, label: "To Cael's workshop" } }
+  { id: "cael-door", name: "The door",
+    a: { map: "sw-zoffice", x: 5.5, y: 5.5, label: "To the manor" },
+    b: { map: "ll-keep", x: 91.5, y: 60.5, label: "To the workshop" } }
 ];
