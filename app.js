@@ -380,7 +380,7 @@ function renderTokens() {
     }
     const size = (t.size || 1) * gp;
     if (!(dragging && dragging.id === id)) { e.style.left = t.x * gp + "px"; e.style.top = t.y * gp + "px"; }
-    e.style.width = e.style.height = size + "px";
+    e.style.width = e.style.height = size + "px"; e.style.setProperty("--sz", size + "px");
     e.style.zIndex = 10 + Math.round((t.y + (t.size || 1)) * 4) * 2 + (t.kind === "pc" ? 1 : 0);   // figures lower on the map draw in front
     e.classList.toggle("stand", !!t.full); e.classList.toggle("flat", !!(t.full && t.flat));   // flat: top-down art lying on its square
     const key = [t.full, t.flat, t.img, t.color, t.name, size].join("|");
