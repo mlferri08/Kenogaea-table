@@ -363,10 +363,13 @@ function applyMap() {
 function applyCurtain() { $("curtain").hidden = DM || !curtain; if (DM) $("curtainbtn").classList.toggle("on", curtain); }
 
 /* ---------- tokens ---------- */
-const tokEls = {};
+const tokEls = {}, nmEls = {};
+/* Names sit in their own layer above every token, so a neighbouring figure never covers one. */
+function nmLayer() { let l = $("toknames"); if (!l) { l = el("div"); l.id = "toknames"; $("tokens").append(l); } return l; }
+function placeNm(id, x, y) { const n = nmEls[id], t = tokens[id]; if (!n || !t) return; const gp = g(); n.style.left = (x + (t.size || 1) / 2) * gp + "px"; n.style.top = (y + (t.size || 1)) * gp + "px"; }
 function renderTokens() {
   const box = $("tokens"), gp = g();
-  for (const id of Object.keys(tokEls)) { const t = tokens[id]; if (!t || t.map !== active || !visible(t)) { tokEls[id].remove(); delete tokEls[id]; } }
+  for (const id of Object.keys(tokEls)) { const t = tokens[id]; if (!t || t.map !== active || !visible(t)) { tokEls[id].remove(); delete tokEls[id]; if (nmEls[id]) { nmEls[id].remove(); delete nmEls[id]; } } }
   for (const [id, t] of Object.entries(tokens)) {
     if (t.map !== active || !visible(t)) continue;
     let e = tokEls[id];
@@ -389,7 +392,6 @@ function renderTokens() {
       }
       else if (t.img) { const im = el("img"); im.src = t.img; im.alt = ""; im.draggable = false; e.append(im); }
       else { const f = el("div", "face", initials(t.name)); f.style.background = t.color || "#555"; f.style.fontSize = size * 0.36 + "px"; e.append(f); }
-      e.append(el("div", "nm", t.name));
       const hb = el("div", "hpb"); hb.append(el("i")); e.append(hb);
       e.append(el("div", "cds"));
     }
@@ -404,6 +406,10 @@ function renderTokens() {
     e.classList.toggle("hid", !!t.hidden); e.classList.toggle("down", t.max > 0 && t.hp <= 0);
     e.classList.toggle("mine", canMove(id, t));
     e.classList.toggle("tgt", target === id);
+    let nm = nmEls[id]; if (!nm) { nm = nmEls[id] = el("div", "tnm"); nmLayer().append(nm); }
+    if (nm.textContent !== t.name) nm.textContent = t.name;
+    nm.classList.toggle("hid", !!t.hidden);
+    if (!(dragging && dragging.id === id)) placeNm(id, t.x, t.y);
   }
 }
 let lastWrite = 0;
@@ -506,7 +512,7 @@ function tokMove(e) {
   const p = toWorld(e), gp = g();
   const fx = (p.x - dragging.ox) / gp, fy = (p.y - dragging.oy) / gp;
   dragging.moved = true;
-  dragging.el.style.left = fx * gp + "px"; dragging.el.style.top = fy * gp + "px";
+  dragging.el.style.left = fx * gp + "px"; dragging.el.style.top = fy * gp + "px"; placeNm(dragging.id, fx, fy);
   const ft = cellDist(dragging.sx, dragging.sy, fx, fy), t = tokens[dragging.id];
   const ru = $("ruler"); ru.hidden = false;
   if (budgeted(dragging.id, t)) {

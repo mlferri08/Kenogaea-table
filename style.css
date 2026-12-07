@@ -325,3 +325,6 @@ button.pwhere{cursor:pointer}button.pwhere:hover{border-color:var(--brass)}.pwhe
 .tok.stand.flat.sel img.body{filter:drop-shadow(0 0 5px var(--flame)) drop-shadow(0 0 5px var(--flame))}
 .tok.stand.flat.act img.body{filter:drop-shadow(0 0 8px rgba(255,154,61,.95)) drop-shadow(0 0 14px rgba(255,140,40,.8))}
 .tok.stand.flat.tgt img.body{filter:drop-shadow(0 0 5px #ff6b6b) drop-shadow(0 0 5px #ff6b6b)}
+#toknames{position:absolute;left:0;top:0;z-index:100000;pointer-events:none}
+.tnm{position:absolute;transform:translate(-50%,2px);white-space:nowrap;background:rgba(0,0,0,.72);padding:0 .5em;border-radius:999px;font-weight:700;font-size:calc(13px * var(--inv,1));pointer-events:none}
+.tnm.hid{opacity:.5}
