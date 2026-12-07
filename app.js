@@ -598,6 +598,11 @@ function renderSel() {
     hp.append(inp);
   }
   s.append(hp);
+  if (DM && t.kind !== "pc") {   // reveal sits at the top, where it can't be missed
+    const rv = el("button", t.hidden ? "main revbtn" : "revbtn", t.hidden ? "Show to players" : "Hide from players");
+    rv.onclick = () => R.child("tokens/" + cur + "/hidden").set(!t.hidden);
+    s.append(rv);
+  }
   if (edit) {   // initiative sits right under HP
     const il = el("div", "initline");
     il.append(el("span", null, "Initiative"), el("b", null, typeof t.init === "number" ? String(t.init) : "not rolled"));

@@ -355,3 +355,4 @@ body.dm #selbox{order:-1}
 .shopmark.portal .coin{border-color:#7d6bd6;color:#b9a8ff;background:radial-gradient(circle,#2a1f55 0,#120d22 70%);box-shadow:0 0 0 4px rgba(125,107,214,.25),0 0 14px rgba(125,107,214,.7)}
 .shopmark.portal.near .coin{border-color:#cdbfff;color:#fff}
 .shopmark.portal .lbl{border-color:#7d6bd6}
+.revbtn{width:100%;margin-top:8px}
