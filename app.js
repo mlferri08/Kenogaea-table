@@ -65,7 +65,6 @@ const PRESET_TOKENS = {
   // Session 1 additions (Dec 6). Scavengers use the 2024 Bandit. The doorman and receptionist have no stats yet.
   "scav-1": { name: "Scavenger 1", kind: "npc", full: "tokens/full/scav-1.webp", flat: true, img: "tokens/scav-1.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 1, y: 9, size: 1, hidden: true },
   "scav-2": { name: "Scavenger 2", kind: "npc", full: "tokens/full/scav-2.webp", flat: true, img: "tokens/scav-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 21, y: 15, size: 1, hidden: true },
-  "scav-3": { name: "Scavenger 3", kind: "npc", full: "tokens/full/scav-3.webp", flat: true, img: "tokens/scav-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "sw-door", x: 5, y: 14, size: 1, hidden: true },
   "doorman":      { name: "Tauren doorman", kind: "npc", full: "tokens/full/doorman.webp", flat: true, img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
   "receptionist": { name: "Receptionist",   kind: "npc", full: "tokens/full/receptionist.webp", flat: true, img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
   // The players never see "the Carver": his token is "Cael", said Kay-ell (Fleezy, Dec 6). Delifera calls him "K". One for when he steps out into reception, one in his office.
