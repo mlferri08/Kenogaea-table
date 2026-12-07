@@ -1,4 +1,4 @@
-/* Kenogaea table: each character's actions, read from their D&D Beyond sheets (Dec 5, level 1).
+/* Kenogaea table: each character's actions, read from their D&D Beyond sheets (level 3, Dec 6; Adam has none).
    Loaded before app.js. Fields:
      g     group heading           n     name
      hit   attack bonus            save  saving throw ability (DC comes from the character's dc)
@@ -15,11 +15,18 @@ window.KT_ACTIONS = {
     { g: "Attacks", n: "Dagger", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft or thrown 20/60", cost: "A", ts: true, note: "Nick: one extra Light-weapon attack as part of the Attack action." },
     { g: "Attacks", n: "Sickle", hit: 3, dmg: "1d4+1", type: "slashing", rng: "5 ft", cost: "A", ts: true, note: "Nick." },
     { g: "Attacks", n: "Unarmed Strike", hit: 3, dmg: "2", type: "bludgeoning", rng: "5 ft", cost: "A" },
+    { g: "Attacks", n: "Force Demolisher (INT)", hit: 4, dmg: "1d10+2", type: "force", rng: "reach 10 ft", cost: "A", note: "Arcane Armor. On a hit against a creature at least one size smaller: push or pull it up to 10 ft." },
+    { g: "Attacks", n: "Force Demolisher (STR)", hit: 3, dmg: "1d10+1", type: "force", rng: "reach 10 ft", cost: "A", note: "Arcane Armor. On a hit against a creature at least one size smaller: push or pull it up to 10 ft." },
     { g: "Cantrips", n: "Mage Hand", cost: "A", rng: "30 ft", text: "A spectral hand appears for 1 minute." },
     { g: "Cantrips", n: "Mending", cost: "1 min", rng: "touch", text: "Repairs one break or tear in an object." },
     { g: "1st level", n: "Catapult", lvl: 1, save: "DEX", dmg: "3d8", type: "bludgeoning", rng: "60 ft", cost: "A", text: "A 1–5 lb object flies in a line. The first creature in its path takes the damage on a failed save." },
     { g: "1st level", n: "Sanctuary", lvl: 1, save: "WIS", rng: "30 ft", cost: "BA", text: "Anyone attacking the warded creature must pass the save or pick a new target." },
-    { g: "Features", n: "Tinker's Magic", feat: "tinker", cost: "A", text: "Makes one item from the Tinker's Magic list within 5 ft. It vanishes on a long rest." }
+    { g: "1st level", n: "Magic Missile", lvl: 1, auto: { n: 3, dmg: "1d4+1" }, type: "force", rng: "120 ft", cost: "A", text: "Three darts that always hit. Split them between targets if you like." },
+    { g: "1st level", n: "Thunderwave", lvl: 1, save: "CON", dmg: "2d8", type: "thunder", rng: "self, 15-ft cube", cost: "A", text: "Half damage on a successful save. A failed save also pushes the creature 10 ft away." },
+    { g: "1st level", n: "Snare", lvl: 1, save: "DEX", rng: "touch", cost: "1 min", text: "A hidden trap, 8 hours. A creature that walks in and fails the save is Restrained and hoisted up." },
+    { g: "Features", n: "Tinker's Magic", feat: "tinker", cost: "A", text: "Makes one item from the Tinker's Magic list within 5 ft. It vanishes on a long rest." },
+    { g: "Features", n: "Giant Stature", feat: "giant", cost: "BA", text: "1 minute: your armor enlarges. Reach +5 ft, and you become Large if there is room." },
+    { g: "Features", n: "Create Arcane Armor", cost: "A", text: "With Smith's Tools in hand, turn the armor you wear into Arcane Armor." }
   ], toggles: [{ k: "ts", n: "True Strike", hint: "Weapon attacks use INT: +4 to hit, +2 damage, radiant if you like." }] },
 
   "pc-brandolf": { sa: 5, dc: 13, mod: 3, items: [
@@ -32,14 +39,19 @@ window.KT_ACTIONS = {
     { g: "Cantrips", n: "Minor Illusion", cost: "A", rng: "30 ft", text: "A sound or an image of an object, up to a 5-ft cube." },
     { g: "Cantrips", n: "Shape Water", cost: "A", rng: "30 ft", text: "Moves, shapes, colours or freezes a 5-ft cube of water." },
     { g: "Cantrips", n: "Word of Misfortune", cost: "A", rng: "60 ft", text: "See the spell on your sheet." },
-    { g: "1st level", n: "Chromatic Orb", lvl: 1, hit: 5, dmg: "3d8", type: "acid, cold, fire, lightning, poison or thunder (pick one)", rng: "90 ft", cost: "A" },
     { g: "1st level", n: "Witch Bolt", lvl: 1, hit: 5, dmg: "2d12", type: "lightning", rng: "60 ft", cost: "A", text: "Concentration. On later turns, the bonus action below deals 1d12 again." },
     { g: "1st level", n: "Witch Bolt, later turns", dmg: "1d12", type: "lightning", cost: "BA", sure: true, text: "Automatic while you keep concentration and the target stays in range." },
     { g: "1st level", n: "Silvery Barbs", lvl: 1, cost: "R", rng: "60 ft", text: "When a creature succeeds on an attack, check or save: it rerolls and uses the lower roll. Give another creature advantage on its next roll." },
     { g: "1st level", n: "Mage Armor", lvl: 1, cost: "A", rng: "touch", text: "8 hours: base AC becomes 13 + DEX." },
-    { g: "1st level", n: "Detect Magic", lvl: 1, ritual: true, cost: "A", rng: "self", text: "Concentration, 10 minutes: sense magic within 30 ft." },
+    { g: "1st level", n: "Detect Magic", lvl: 1, ritual: true, free: "el", cost: "A", rng: "self", text: "Concentration, 10 minutes: sense magic within 30 ft." },
     { g: "1st level", n: "Comprehend Languages", lvl: 1, ritual: true, free: "mi", cost: "A", rng: "self", text: "1 hour: understand any spoken or written language." },
-    { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 1 level. Click a used slot in the Party box to get it back." }
+    { g: "2nd level", n: "Misty Step", lvl: 2, cost: "BA", rng: "self", text: "Teleport up to 30 ft to a space you can see." },
+    { g: "2nd level", n: "Suggestion", lvl: 2, save: "WIS", rng: "30 ft", cost: "A", text: "Concentration, up to 8 hours: on a failed save the creature follows a reasonable-sounding course of action." },
+    { g: "2nd level", n: "Detect Thoughts", lvl: 2, save: "WIS", rng: "self", cost: "A", text: "Concentration, 1 minute: read surface thoughts within 30 ft. Probing deeper calls for the save." },
+    { g: "2nd level", n: "Locate Object", lvl: 2, cost: "A", rng: "self", text: "Concentration, 10 minutes: sense the direction to an object you know, within 1,000 ft." },
+    { g: "2nd level", n: "Ominous Winds", lvl: 2, save: "CHA", rng: "60 ft", cost: "A", text: "Concentration, 1 minute. See the spell on your sheet." },
+    { g: "2nd level", n: "Witch Bolt (2nd-level slot)", lvl: 2, hit: 5, dmg: "3d12", type: "lightning", rng: "60 ft", cost: "A", text: "Concentration. Later turns still deal 1d12 as a bonus action." },
+    { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." }
   ] },
 
   "pc-meep": { sa: 5, dc: 13, mod: 3, items: [   // level 3 Evoker, read from his D&D Beyond sheet on Dec 6
