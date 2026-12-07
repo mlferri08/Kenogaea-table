@@ -42,14 +42,18 @@ window.KT_ACTIONS = {
     { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 1 level. Click a used slot in the Party box to get it back." }
   ] },
 
-  "pc-meep": { sa: 5, dc: 13, mod: 3, items: [
+  "pc-meep": { sa: 5, dc: 13, mod: 3, items: [   // level 3 Evoker, read from his D&D Beyond sheet on Dec 6
     { g: "Attacks", n: "Unarmed Strike", hit: 1, dmg: "0", type: "bludgeoning", rng: "5 ft", cost: "A" },
     { g: "Cantrips", n: "Fire Bolt", hit: 4, dmg: "1d10", type: "fire", rng: "120 ft", cost: "A" },
     { g: "Cantrips", n: "Shocking Grasp", hit: 5, dmg: "1d8", type: "lightning", rng: "touch", cost: "A", note: "On a hit the target can't take reactions until its next turn." },
     { g: "Cantrips", n: "Mage Hand", cost: "A", rng: "30 ft", text: "A spectral hand appears for 1 minute." },
     { g: "Cantrips", n: "Minor Illusion", cost: "A", rng: "30 ft", text: "A sound or an image of an object, up to a 5-ft cube." },
+    { g: "1st level", n: "Chromatic Orb", lvl: 1, hit: 5, dmg: "3d8", type: "acid, cold, fire, lightning, poison or thunder (pick one)", rng: "90 ft", cost: "A" },
     { g: "1st level", n: "Magic Missile", lvl: 1, free: "mi", auto: { n: 3, dmg: "1d4+1" }, type: "force", rng: "120 ft", cost: "A", text: "Three darts that always hit. Split them between targets if you like." },
-    { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 1 level. Click a used slot in the Party box to get it back." }
+    { g: "1st level", n: "Detect Magic", lvl: 1, ritual: true, free: "el", cost: "A", rng: "self", text: "Concentration, 10 minutes: sense magic within 30 ft." },
+    { g: "2nd level", n: "Shatter", lvl: 2, save: "CON", dmg: "3d8", type: "thunder", rng: "60 ft", cost: "A", text: "Every creature in a 10-ft radius. Half damage on a successful save." },
+    { g: "2nd level", n: "Chromatic Orb (2nd-level slot)", lvl: 2, hit: 5, dmg: "4d8", type: "acid, cold, fire, lightning, poison or thunder (pick one)", rng: "90 ft", cost: "A" },
+    { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." }
   ] }
 };
 
