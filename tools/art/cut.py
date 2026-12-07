@@ -27,7 +27,7 @@ m1=ndi.uniform_filter(g,7); m2=ndi.uniform_filter(g*g,7); sd=np.sqrt(np.maximum(
 fx0=((np.arange(W)+ox)%px); fy0=((np.arange(H)+oy)%py)
 inner=(np.minimum(fx0,px-fx0)[None,:]>=4.5)&(np.minimum(fy0,py-fy0)[:,None]>=4.5)   # 7px window stays inside one cell
 flat=(sd<float(sys.argv[4]) if len(sys.argv)>4 else sd<5)|~inner                 # real checker is flat; drawn art is not
-bgL=isl&neutral&(r>0.66)&(r<1.08)&flat                     # light square, maybe under a soft shadow
+bgL=isl&neutral&(r>(float(sys.argv[5]) if len(sys.argv)>5 else 0.66))&(r<1.08)&flat   # argv[5]: how dark a shadowed light square may be                     # light square, maybe under a soft shadow
 ambD=(~isl)&(sat<=10)&(g>dk-19)&(g<dk+14)&flat            # dark square: cannot tell from dark cloth
 # pixels near a cell edge are blends: treat as ambiguous too when neutral
 fx=((np.arange(W)+ox)%px); fy=((np.arange(H)+oy)%py)
@@ -55,8 +55,11 @@ ci=np.floor((np.arange(W)+ox)/px).astype(int); cj=np.floor((np.arange(H)+oy)/py)
 cid=cj[:,None]*(ci.max()+2)+ci[None,:]; ids=np.unique(cid); NC=ci.max()+2
 def frac(m): return dict(zip(ids,ndi.mean(m.astype(float),cid,ids)))
 fa=frac(amb|bgL); fb=frac(~fg); fd=frac(~isl)
-kill=[k for k in ids if fd[k]>0.5 and fa[k]>0.9 and sum(fb.get(k+d,1)>0.85 for d in (1,-1,NC,-NC))>=3]
-fg&=~np.isin(cid,kill)
+for _ in range(3):   # repeat: clearing one dark square exposes the next
+    fb=frac(~fg)
+    kill=[k for k in ids if fd[k]>0.5 and fa[k]>0.85 and fb[k]<0.99 and sum(fb.get(k+d,1)>0.8 for d in (1,-1,NC,-NC))>=2]
+    if not kill: break
+    fg&=~np.isin(cid,kill)
 fg=ndi.binary_opening(fg,iterations=1)
 lab,n=ndi.label(fg); sz=ndi.sum(fg,lab,range(1,n+1)); fg=np.isin(lab,1+np.where(sz>sz.max()*0.02)[0])
 al=Image.fromarray((fg*255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.0))

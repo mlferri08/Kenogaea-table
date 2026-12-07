@@ -68,9 +68,9 @@ const PRESET_TOKENS = {
   "doorman":      { name: "Tauren doorman", kind: "npc", full: "tokens/full/doorman.webp", flat: true, img: "tokens/doorman.png",      hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 13, y: 12, size: 2, hidden: true },
   "receptionist": { name: "Receptionist",   kind: "npc", full: "tokens/full/receptionist.webp", flat: true, img: "tokens/receptionist.png", hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 10, y: 3,  size: 1, hidden: true },
   // The players never see "the Carver": his token is "Cael", said Kay-ell (Fleezy, Dec 6). Delifera calls him "K". One for when he steps out into reception, one in his office.
-  "carver-rec":   { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
+  "carver-rec":   { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", flat: true, img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 17, y: 2,  size: 1, hidden: true },
   "client":       { name: "A client",       kind: "npc", full: "tokens/full/client.webp", img: "tokens/client.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-reception", x: 16, y: 3,  size: 1, hidden: true },
-  "carver":       { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true },
+  "carver":       { name: "Cael",           kind: "npc", full: "tokens/full/carver.webp", flat: true, img: "tokens/carver.png",       hp: 0, max: 0, ac: "", im: 0, map: "sw-zoffice",   x: 10.5, y: 2.8, size: 1, hidden: true },
   // Dec 6: the Pit (arena) fighters, drafted by Claude, and the manor's butler. All hidden until revealed.
   "brawler-1": { name: "Pit Brawler 1", kind: "npc", full: "tokens/full/brawler.webp", img: "tokens/brawler-1.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 8,  size: 1, hidden: true },
   "brawler-2": { name: "Pit Brawler 2", kind: "npc", full: "tokens/full/brawler.webp", img: "tokens/brawler-2.png", hp: 22, max: 22, ac: 12, im: 1, map: "ar-pit", x: 19, y: 10, size: 1, hidden: true },
