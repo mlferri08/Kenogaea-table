@@ -607,7 +607,7 @@ function renderSel() {
   }
   if (t.buff && t.buff.ac) {
     const bl = el("div", "initline"); bl.append(el("span", null, t.buff.ac.n + " is on"), el("b", null, "AC " + t.ac));
-    if (edit) { const off = el("button", null, "End it"); off.title = "Back to AC " + t.buff.ac.was; off.onclick = () => upd("tokens/" + id, { ac: t.buff.ac.was === "" ? null : t.buff.ac.was, buff: null }); bl.append(off); }
+    if (edit) { const off = el("button", null, "End it"); off.title = "Back to AC " + t.buff.ac.was; off.onclick = () => upd("tokens/" + id, acPatch(id, t.items, null)); bl.append(off); }
     s.append(bl);
   }
   if (edit) {   // initiative sits right under HP
@@ -721,7 +721,10 @@ function doAction(id, it, how) {
     if (featLeft(t, it.feat) < 1) { actNote(`${it.n} is used up until it recharges.`); return; }
     patch[`res/feats/${it.feat}/used`] = (t.res.feats[it.feat].used || 0) + 1;
   }
-  if (it.acset && !(t.buff && t.buff.ac)) { patch["buff/ac"] = { n: it.n, was: t.ac == null ? "" : t.ac }; patch.ac = it.acset; }   // Mage Armor: AC up until it ends
+  if (it.acset && !(t.buff && t.buff.ac)) {   // Mage Armor: AC up until it ends; no effect over armor
+    if (Object.values(t.items || {}).some(x => x.eq && ruleOf(x).armor != null)) spent += "No effect: you're wearing armor. ";
+    else Object.assign(patch, acPatch(id, t.items, { n: it.n, set: it.acset, was: t.acNaked != null ? t.acNaked : (t.ac == null ? "" : t.ac) }));
+  }
   const ek = { A: "a", BA: "b", R: "re" }[it.cost];
   if (turn.on && ek) { const eco = Object.assign({}, t.eco && t.eco.r === turn.round ? t.eco : { r: turn.round }); eco[ek] = true; patch.eco = eco; }
 
@@ -1229,7 +1232,7 @@ function llCross(mapId, x, y, size) {
   }
   return null;
 }
-let shop = {}, shopSeen = null, shopBuyer = null, shopLocal = null;
+let shop = {}, shopSeen = null, shopBuyer = null, shopLocal = null, plDest = "me";
 const SHOP_REACH = 3.5;    // squares: your token must be within 15 ft of the merchant to see the stock
 const nearShop = d => DM || (!!tokens[meId] && tokens[meId].map === d.map && Math.max(Math.abs(tokens[meId].x + .5 - d.x), Math.abs(tokens[meId].y + .5 - d.y)) <= SHOP_REACH);
 let marksEl = null;
@@ -1272,8 +1275,8 @@ function renderShop() {
   if (shopSeen !== def.id) { shopSeen = def.id; m.hidden = false; }
   if (m.hidden) return;
   const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
-  if (DM) { if (!tokens[shopBuyer]) shopBuyer = (tokens[sel] && tokens[sel].kind === "pc") ? sel : (pcs[0] || [null])[0]; } else shopBuyer = meId;
-  const buyer = tokens[shopBuyer], c = $("shopcard"), sold = shop.sold || {}; c.textContent = "";
+  if (DM) { if (shopBuyer !== "stash" && !tokens[shopBuyer]) shopBuyer = (tokens[sel] && tokens[sel].kind === "pc") ? sel : (pcs[0] || [null])[0]; } else shopBuyer = plDest === "stash" ? "stash" : meId;
+  const buyer = shopBuyer === "stash" ? { name: "the party stash" } : tokens[shopBuyer], c = $("shopcard"), sold = shop.sold || {}; c.textContent = "";
   const head = el("div", "row between"); const ttl = el("div"); ttl.append(el("h2", null, def.name), el("p", "dim", def.where + ". " + def.blurb));
   const x = el("button", null, "Close"); x.onclick = () => { m.hidden = true; shopLocal = null; renderShop(); }; head.append(ttl, x); c.append(head);
   for (const line of def.info || []) c.append(el("p", "sinfo", line));
@@ -1281,8 +1284,12 @@ function renderShop() {
   const who = el("div", "row shopwho");
   if (DM) {
     const ps = el("select"); ps.setAttribute("aria-label", "Buying for"); for (const [id, t] of pcs) { const o = el("option", null, t.name); o.value = id; ps.append(o); }
+    ps.append(new Option("Party stash", "stash"));
     ps.value = shopBuyer || ""; ps.onchange = () => { shopBuyer = ps.value; renderShop(); }; who.append(el("span", "dim", "Buying for"), ps);
-  } else who.append(el("span", "dim", buyer ? "Buying for " + buyer.name : "Pick your character to buy."));
+  } else if (tokens[meId]) {
+    const ps = el("select"); ps.setAttribute("aria-label", "Buying for"); ps.append(new Option(tokens[meId].name, "me"), new Option("Party stash", "stash"));
+    ps.value = plDest; ps.onchange = () => { plDest = ps.value; renderShop(); }; who.append(el("span", "dim", "Buying for"), ps);
+  } else who.append(el("span", "dim", "Pick your character to buy."));
   who.append(el("span", "dim", "Party gold"), el("b", "pgold", gp(partyGold)));
   c.append(who);
   const list = el("div", "shoplist");
@@ -1294,17 +1301,111 @@ function renderShop() {
     const buy = el("button", "main", gone ? "Sold" : "Buy"); buy.disabled = !!gone || !buyer || partyGold < it.p;
     if (gone) buy.title = "Sold to " + sold[key];
     buy.onclick = () => {
-      const b = tokens[shopBuyer]; if (!b || partyGold < it.p) return;
+      const dest = shopBuyer, b = dest === "stash" ? { name: DM ? "Party" : tokens[meId].name } : tokens[dest]; if (!b || partyGold < it.p) return;
       if (/^ration$/i.test(it.n)) R.child("rations").set(rations + 1);      // rations go into the shared pool, not a pack
-      else R.child(`tokens/${shopBuyer}/items`).push({ n: it.n, r: it.r, d: it.d, p: it.p, from: def.name });
+      else invAdd(dest, { n: it.n, r: it.r, d: it.d, p: it.p, from: def.name });
       if (it.one) R.child("shop/sold/" + key).set(b.name);
-      setPool(partyGold - it.p, `bought ${it.n} at ${def.name}`, shopBuyer, { item: it.n, shop: def.name });
+      setPool(partyGold - it.p, `bought ${it.n} at ${def.name}` + (dest === "stash" ? " for the stash" : ""), dest === "stash" ? (DM ? null : meId) : dest, { item: it.n, shop: def.name });
       R.child("rolls").push({ who: b.name, expr: "Bought " + it.n, detail: def.name, total: gp(it.p), nat: null, sec: false, t: NOW });
     };
     const side = el("div", "sside"); side.append(el("span", "sprice", gp(it.p)), buy);
     row.append(tx, side); list.append(row);
   }
   c.append(list);
+}
+/* ---------- inventory: packs, the party stash, quantities, Use, Give, Wear ---------- */
+const PC_DEX = { "pc-bahookie": 2, "pc-brandolf": 1, "pc-meep": -1, "pc-adam": 2 };      // DEX modifiers, from the sheets (Dec 6)
+const PC_ARMOR = { "pc-bahookie": ["light", "medium", "heavy", "shield"], "pc-brandolf": [], "pc-meep": [], "pc-adam": ["light", "medium", "heavy", "shield"] };   // armor training
+const ITEM_RULES = {
+  "Potion of Healing": { heal: "2d4+2" }, "Potion of Greater Healing": { heal: "4d4+4" },
+  "Antitoxin": { use: 1 }, "Spell Scroll, 1st level": { use: 1 }, "Candle of the Second Breath": { use: 1 },
+  "Leather Armor": { armor: 11, dex: 99, kind: "light" }, "Studded Leather": { armor: 12, dex: 99, kind: "light" },
+  "Steppe-Ghost Leathers": { armor: 13, dex: 99, kind: "light" }, "Chain Shirt": { armor: 13, dex: 2, kind: "medium" },
+  "Breastplate": { armor: 14, dex: 2, kind: "medium" }, "Stitched Wardcoat": { armor: 13, dex: 99 },
+  "Shield": { bonus: 2, kind: "shield" }, "Ember-Rivet Shield": { bonus: 3, kind: "shield" },
+  "Cloak of Protection": { bonus: 1 }, "Anvilheart Plating": { bonus: 1 }
+};
+let stash = {};
+const ruleOf = it => ITEM_RULES[it && it.n] || {};
+const invPath = o => o === "stash" ? "stash" : `tokens/${o}/items`;
+const invOf = o => o === "stash" ? stash : ((tokens[o] && tokens[o].items) || {});
+const ownerName = o => o === "stash" ? "the party stash" : (tokens[o] ? tokens[o].name : "?");
+const qty = it => it.q || 1;
+function invAdd(o, it, q) {       // same name, not worn: the stack grows
+  q = q || 1; const hit = Object.entries(invOf(o)).find(([, x]) => x.n === it.n && !x.eq);
+  if (hit) return R.child(`${invPath(o)}/${hit[0]}/q`).set(qty(hit[1]) + q);
+  const n = Object.assign({}, it, { q }); delete n.eq; return R.child(invPath(o)).push(n);
+}
+/* AC from what a character wears, and Mage Armor. acNaked is their own AC with nothing worn and no Mage Armor. */
+function acPatch(id, items, buffAc) {
+  const t = tokens[id]; if (!t) return {};
+  const naked = t.acNaked != null ? t.acNaked : (t.buff && t.buff.ac && t.buff.ac.was !== undefined ? t.buff.ac.was : t.ac);
+  const worn = Object.values(items || {}).filter(x => x && x.eq), arm = worn.map(ruleOf).find(r => r.armor != null);
+  if (arm) buffAc = null;                                   // Mage Armor ends when armor goes on
+  if (!worn.length && !buffAc) return { ac: naked === "" ? null : naked, acNaked: null, buff: null };
+  const dex = PC_DEX[id] || 0;
+  let ac = arm ? arm.armor + Math.min(dex, arm.dex) : buffAc ? (buffAc.set != null ? buffAc.set : 13 + dex) : naked;
+  for (const x of worn) ac += ruleOf(x).bonus || 0;
+  return { ac, acNaked: naked, buff: buffAc ? { ac: buffAc } : null };
+}
+function invTake(o, k, q) {      // removes q from a stack; taking off what was worn first
+  const it = invOf(o)[k]; if (!it) return null;
+  const left = qty(it) - (q || 1), up = {};
+  if (left > 0) up[`${k}/q`] = left; else up[k] = null;
+  if (o !== "stash" && it.eq && left <= 0) {
+    const items = Object.assign({}, invOf(o)); delete items[k];
+    const ap = acPatch(o, items, tokens[o].buff && tokens[o].buff.ac), tu = {};
+    for (const [kk, v] of Object.entries(up)) tu["items/" + kk] = v;
+    upd("tokens/" + o, Object.assign(tu, ap));
+  } else R.child(invPath(o)).update(up);
+  return it;
+}
+function invGive(from, k, to) {
+  const it = invOf(from)[k]; if (!it || from === to) return;
+  invTake(from, k, 1); const c = Object.assign({}, it); delete c.q; invAdd(to, c, 1);
+  R.child("rolls").push({ who: from === "stash" ? myName() : tokens[from].name, expr: `${it.n} → ${ownerName(to)}`, detail: from === "stash" ? "From the party stash" : "Handed over", total: "Given", nat: null, sec: false, t: NOW });
+}
+function invUse(o, k) {
+  const it = invOf(o)[k], r = ruleOf(it), t = tokens[o]; if (!it || !t) return;
+  if (r.heal) {
+    const h = roll(r.heal); applyHp(o, "+" + h.total);
+    R.child("rolls").push({ who: t.name, expr: "Drank " + it.n, detail: h.detail, total: "+" + h.total + " HP", nat: null, sec: false, t: NOW });
+  } else R.child("rolls").push({ who: t.name, expr: "Used " + it.n, detail: it.d || "", total: "Used", nat: null, sec: false, t: NOW });
+  invTake(o, k, 1);
+}
+function invWear(id, k, on) {
+  const t = tokens[id], items = JSON.parse(JSON.stringify(invOf(id))), it = items[k], r = ruleOf(it); if (!t || !it) return;
+  const up = {};
+  if (on) {
+    for (const [kk, x] of Object.entries(items)) if (x.eq && kk !== k) {
+      const rr = ruleOf(x); if ((r.armor != null && rr.armor != null) || (r.kind === "shield" && rr.kind === "shield")) { x.eq = null; up[`items/${kk}/eq`] = null; }
+    }
+    if (qty(it) > 1) {      // wear one of a stack: split it off
+      const nk = R.child(invPath(id)).push().key; items[nk] = Object.assign({}, it, { q: 1, eq: true }); it.q = qty(it) - 1;
+      up[`items/${k}/q`] = it.q; up[`items/${nk}`] = items[nk];
+    } else { it.eq = true; up[`items/${k}/eq`] = true; }
+    if (r.kind && !(PC_ARMOR[id] || []).includes(r.kind))
+      R.child("rolls").push({ who: t.name, expr: "Not trained: " + it.n, detail: r.kind === "shield" ? "Without shield training: no AC from it, and disadvantage on STR and DEX tests and attacks."
+        : `Without ${r.kind} armor training: can't cast spells, and has disadvantage on STR and DEX tests and attacks while wearing it.`, total: "Warning", nat: null, sec: false, t: NOW });
+  } else { it.eq = null; up[`items/${k}/eq`] = null; }
+  if (on && t.buff && t.buff.ac && r.armor != null) R.child("rolls").push({ who: t.name, expr: t.buff.ac.n + " ends", detail: "Armor went on.", total: "Ended", nat: null, sec: false, t: NOW });
+  upd("tokens/" + id, Object.assign(up, acPatch(id, items, t.buff && t.buff.ac)));
+}
+function invRow(o, k, it, can) {
+  const r = ruleOf(it), li = el("div", "pitem" + (it.eq ? " eq" : "")), tx = el("span");
+  tx.append(el("b", "r-" + (it.r || "common"), it.n + (qty(it) > 1 ? "  ×" + qty(it) : "")));
+  if (it.eq) tx.append(el("small", "eqtag", r.kind === "shield" ? "In hand" : "Worn"));
+  if (it.d) tx.append(el("small", null, it.d));
+  li.append(tx); if (!can) return li;
+  const bt = el("span", "pbtns");
+  if (o !== "stash" && (r.heal || r.use)) { const u = el("button", "mini", r.heal ? "Drink" : "Use"); u.title = r.heal ? `Heals ${r.heal} and uses one up` : "Uses one up"; u.onclick = () => invUse(o, k); bt.append(u); }
+  if (o !== "stash" && (r.armor != null || r.bonus)) { const w = el("button", "mini" + (it.eq ? " on" : ""), it.eq ? "Take off" : r.kind === "shield" ? "Hold" : "Wear"); w.onclick = () => invWear(o, k, !it.eq); bt.append(w); }
+  const gv = el("select", "mini givesel"); gv.setAttribute("aria-label", "Give " + it.n); gv.append(new Option("Give…", ""));
+  for (const [pid, pt] of Object.entries(tokens)) if (pt.kind === "pc" && pt.map !== "offstage" && pid !== o) gv.append(new Option(pt.name, pid));
+  if (o !== "stash") gv.append(new Option("Party stash", "stash"));
+  gv.onchange = () => { if (gv.value) invGive(o, k, gv.value); };
+  const x = el("button", "mini", "×"); x.title = qty(it) > 1 ? "Throw one away" : "Throw it away"; x.onclick = () => invTake(o, k, 1);
+  bt.append(gv, x); li.append(bt); return li;
 }
 /* ---------- the purse: a DM window with party gold, the ration pool and what was bought this session ---------- */
 let ledger = {}, rations = 0, sessStart = 0, purseEl = null, logOpen = false, partyGold = 0;   // partyGold: t/pool, the party's shared gold (they agreed to partyGold it, Dec 6)
@@ -1339,6 +1440,12 @@ function renderPurse() {      // everyone sees it; only the DM changes rations o
   for (const e of bought) { const li = el("li", "out"); li.append(el("span", "lgamt", gp(-e.d)), el("span", null, `${e.n}: ${e.item}` + (e.shop ? ` (${e.shop})` : ""))); ul.append(li); }
   if (!bought.length) ul.append(el("li", "dim", "Nothing yet."));
   body.append(ul);
+  body.append(el("h3", "psub", "Party stash"));
+  const sb = el("div", "pack stash"); const se = Object.entries(stash || {});
+  for (const [k, it] of se) sb.append(invRow("stash", k, it, true));
+  if (!se.length) sb.append(el("p", "dim", "Empty. Buy for the party stash in a shop, or give an item to it."));
+  if (DM) { const ai = el("input", "goldin wide"); ai.placeholder = "Add to the stash, then Enter"; ai.onkeydown = e => { if (e.key === "Enter" && ai.value.trim()) { invAdd("stash", { n: ai.value.trim() }); ai.value = ""; } }; sb.append(ai); }
+  body.append(sb);
   const det = el("details"); det.open = keepOpen; det.ontoggle = () => { logOpen = det.open; };
   const all = thisSession();
   det.append(el("summary", null, `Every gold change (${all.length})`));
@@ -1396,14 +1503,9 @@ function renderParty() {
     }
     const items = Object.entries(t.items || {});
     const pk = el("details", "pack"); pk.open = !!packOpen[id]; pk.ontoggle = () => { packOpen[id] = pk.open; };
-    pk.append(el("summary", null, `Pack (${items.length})`));
-    for (const [k, it] of items) {
-      const li = el("div", "pitem"); const tx = el("span"); tx.append(el("b", "r-" + (it.r || "common"), it.n)); if (it.d) tx.append(el("small", null, it.d));
-      li.append(tx);
-      if (edit) { const x = el("button", "mini", "×"); x.title = "Remove"; x.onclick = () => R.child(`tokens/${id}/items/${k}`).remove(); li.append(x); }
-      pk.append(li);
-    }
-    if (edit) { const ai = el("input", "goldin wide"); ai.placeholder = "Add an item, then Enter"; ai.onkeydown = e => { if (e.key === "Enter" && ai.value.trim()) R.child(`tokens/${id}/items`).push({ n: ai.value.trim() }); }; pk.append(ai); }
+    pk.append(el("summary", null, `Pack (${items.reduce((n, [, x]) => n + qty(x), 0)})`));
+    for (const [k, it] of items) pk.append(invRow(id, k, it, edit));
+    if (edit) { const ai = el("input", "goldin wide"); ai.placeholder = "Add an item, then Enter"; ai.onkeydown = e => { if (e.key === "Enter" && ai.value.trim()) { invAdd(id, { n: ai.value.trim() }); ai.value = ""; } }; pk.append(ai); }
     row.append(pk);
     if (edit) {
       const eb = el("button", "plink", partyEdit === id ? "Done" : "Edit");
@@ -1447,7 +1549,7 @@ function rest(kind) {
     if (kind === "long") {
       for (const lv of Object.keys(res.slots || {})) patch[`res/slots/${lv}/used`] = 0;
       patch.hp = t.max; patch.temp = 0; patch.ds = null;
-      if (t.buff && t.buff.ac) { patch.ac = t.buff.ac.was === "" ? null : t.buff.ac.was; patch.buff = null; }   // an 8-hour spell does not outlast the night
+      if (t.buff && t.buff.ac) Object.assign(patch, acPatch(id, t.items, null));   // an 8-hour spell does not outlast the night
       const ex = t.conds && t.conds.exhaustion; if (ex) patch["conds/exhaustion"] = ex > 1 ? ex - 1 : null;
     }
     upd("tokens/" + id, patch);
@@ -1594,6 +1696,7 @@ firebase.auth().signInAnonymously().then(async () => {
   });
   R.child("rations").on("value", s => { rations = +s.val() || 0; renderPurse(); });
   R.child("pool").on("value", s => { partyGold = +s.val() || 0; renderPurse(); renderShop(); });
+  R.child("stash").on("value", s => { stash = s.val() || {}; renderPurse(); });
   R.child("ledger").on("value", s => { ledger = s.val() || {}; renderParty(); });
   R.child("sessstart").on("value", s => { sessStart = +s.val() || 0; renderParty(); });
   R.child("roam").on("value", s => { roam = !!s.val(); if (DM) $("roambtn").classList.toggle("on", roam); pickMap(); renderParty(); });

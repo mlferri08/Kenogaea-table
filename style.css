@@ -369,3 +369,11 @@ body.dm #selbox{order:-1}
 .purse>.pursebody>.mini{margin-top:8px}
 body:not(.dm) .purse{top:10px}
 .purse .goldin{width:110px;margin-left:8px}
+/* inventory */
+.pbtns{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none;max-width:52%}
+.pbtns .mini{min-height:22px;padding:0 6px}
+.givesel{width:64px;font-size:11px;padding:0 2px;min-height:22px}
+.pitem.eq{background:rgba(224,177,58,.07)}
+.eqtag{color:var(--brass);font-weight:700}
+.purse .stash .pitem:first-child{border-top:0}
+.purse .goldin.wide{width:100%;margin:6px 0 0}
