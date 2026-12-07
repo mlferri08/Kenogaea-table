@@ -1296,8 +1296,10 @@ function renderShop() {
     buy.onclick = () => {
       const b = tokens[shopBuyer]; if (!b || (b.gold || 0) < it.p) return;
       R.child(`tokens/${shopBuyer}/gold`).set(Math.round(((b.gold || 0) - it.p) * 100) / 100);
-      R.child(`tokens/${shopBuyer}/items`).push({ n: it.n, r: it.r, d: it.d, p: it.p, from: def.name });
+      if (/^ration$/i.test(it.n)) R.child("rations").set(rations + 1);      // rations go into the shared pool, not a pack
+      else R.child(`tokens/${shopBuyer}/items`).push({ n: it.n, r: it.r, d: it.d, p: it.p, from: def.name });
       if (it.one) R.child("shop/sold/" + key).set(b.name);
+      logGold(shopBuyer, -it.p, `bought ${it.n} at ${def.name}`, { item: it.n, shop: def.name });
       R.child("rolls").push({ who: b.name, expr: "Bought " + it.n, detail: def.name, total: gp(it.p), nat: null, sec: false, t: NOW });
     };
     const side = el("div", "sside"); side.append(el("span", "sprice", gp(it.p)), buy);
@@ -1305,7 +1307,45 @@ function renderShop() {
   }
   c.append(list);
 }
+/* ---------- the purse: a DM window with party gold, the ration pool and what was bought this session ---------- */
+let ledger = {}, rations = 0, sessStart = 0, purseEl = null, logOpen = false;
+function logGold(id, d, why, extra) { const t = tokens[id]; if (!t || !d) return; R.child("ledger").push(Object.assign({ id, n: t.name, d: Math.round(d * 100) / 100, why, t: NOW }, extra || {})); }
+const thisSession = () => Object.values(ledger).filter(e => (e.t || 0) >= sessStart).sort((a, b) => (b.t || 0) - (a.t || 0));
+const spentBy = id => thisSession().filter(e => e.id === id && e.d < 0).reduce((a, e) => a - e.d, 0);
+function renderPurse() {      // everyone sees it; only the DM changes rations or starts a new session
+  if (!purseEl) {
+    purseEl = el("section", "box floatbox purse"); const head = el("div", "row between"); head.append(el("h2", null, "Purse"));
+    purseEl.append(head, el("div", "pursebody")); stage.append(purseEl); floatWin(purseEl, "kt_purse", head);
+  }
+  const body = purseEl.querySelector(".pursebody"), keepOpen = logOpen; body.textContent = "";
+  const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
+  const now = pcs.reduce((a, [, t]) => a + (t.gold || 0), 0), spent = pcs.reduce((a, [id]) => a + spentBy(id), 0);
+  const g = el("div", "pline"); g.append(el("span", "plab", "Party gold"), el("b", "pgold", gp(now)));
+  const sp = el("div", "pline"); sp.append(el("span", "plab", "Spent this session"), el("b", "lspent", gp(spent)));
+  const r = el("div", "pline"); r.append(el("span", "plab", "Rations"));
+  const rm = el("button", "mini", "−"); rm.onclick = () => R.child("rations").set(Math.max(0, rations - 1));
+  const rp = el("button", "mini", "+"); rp.onclick = () => R.child("rations").set(rations + 1);
+  if (DM) r.append(rm, el("b", "pgold", String(rations)), rp); else r.append(el("b", "pgold", String(rations)));
+  body.append(g, sp, r);
+  body.append(el("h3", "psub", "Bought this session"));
+  const bought = thisSession().filter(e => e.item);
+  const ul = el("ul", "lglist");
+  for (const e of bought) { const li = el("li", "out"); li.append(el("span", "lgamt", gp(-e.d)), el("span", null, `${e.n}: ${e.item}` + (e.shop ? ` (${e.shop})` : ""))); ul.append(li); }
+  if (!bought.length) ul.append(el("li", "dim", "Nothing yet."));
+  body.append(ul);
+  const det = el("details"); det.open = keepOpen; det.ontoggle = () => { logOpen = det.open; };
+  const all = thisSession();
+  det.append(el("summary", null, `Every gold change (${all.length})`));
+  const ul2 = el("ul", "lglist");
+  for (const e of all) { const li = el("li", e.d < 0 ? "out" : "in"); li.append(el("span", "lgamt", (e.d < 0 ? "−" : "+") + gp(Math.abs(e.d))), el("span", null, `${e.n}: ${e.why}`)); ul2.append(li); }
+  det.append(ul2); body.append(det);
+  const ns = el("button", "mini", "New session");
+  ns.title = "Start counting from zero. Earlier purchases stay in the database.";
+  ns.onclick = () => { if (ns.dataset.arm) R.child("sessstart").set(NOW); else { ns.dataset.arm = 1; ns.textContent = "Click again: new session"; } };
+  if (DM) body.append(ns);
+}
 function renderParty() {
+  renderPurse();
   const box = $("party"); box.textContent = "";
   const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
   for (const [id, t] of pcs) {
@@ -1349,10 +1389,12 @@ function renderParty() {
       row.append(fl);
     }
     const gl = el("div", "pline"); gl.append(el("span", "plab", "Gold"), el("b", "pgold", gp(t.gold || 0)));
+    if (DM && spentBy(id)) gl.append(el("small", "lspent", "spent " + gp(spentBy(id))));
     if (edit) {
       const gi = el("input", "goldin"); gi.placeholder = "+50  −20  =100"; gi.setAttribute("aria-label", "Change " + t.name + "'s gold");
       gi.onkeydown = e => { if (e.key !== "Enter") return; const v = gi.value.trim().replace("−", "-"), n = parseFloat(v.replace(/^[=+]/, "")); if (isNaN(n)) return;
-        const cur = t.gold || 0; R.child(`tokens/${id}/gold`).set(Math.max(0, Math.round((v[0] === "+" || v[0] === "-" ? cur + n : n) * 100) / 100)); };
+        const cur = t.gold || 0, nv = Math.max(0, Math.round((v[0] === "+" || v[0] === "-" ? cur + n : n) * 100) / 100);
+        R.child(`tokens/${id}/gold`).set(nv); logGold(id, nv - cur, DM ? "changed by the DM" : "changed by hand"); };
       gl.append(gi);
     }
     row.append(gl);
@@ -1466,7 +1508,7 @@ if (DM) {
   $("shopsel").onchange = e => { shopLocal = null; R.child("shop/open").set(e.target.value || null); };
   $("paybtn").onclick = () => {
     const n = parseFloat($("payamt").value); if (!(n > 0)) return; const up = {}, names = [];
-    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { up[`tokens/${id}/gold`] = Math.round(((t.gold || 0) + n) * 100) / 100; names.push(t.name); }
+    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { up[`tokens/${id}/gold`] = Math.round(((t.gold || 0) + n) * 100) / 100; names.push(t.name); logGold(id, n, "paid by the DM"); }
     if (!names.length) return; R.update(up); $("payamt").value = "";
     R.child("rolls").push({ who: "DM", expr: "Gold for the party", detail: names.join(", "), total: "+" + gp(n) + " each", nat: null, sec: false, t: NOW });
   };
@@ -1555,6 +1597,9 @@ firebase.auth().signInAnonymously().then(async () => {
     c.hidden = !moveLock;
     renderTokens();
   });
+  R.child("rations").on("value", s => { rations = +s.val() || 0; renderPurse(); });
+  R.child("ledger").on("value", s => { ledger = s.val() || {}; renderParty(); });
+  R.child("sessstart").on("value", s => { sessStart = +s.val() || 0; renderParty(); });
   R.child("roam").on("value", s => { roam = !!s.val(); if (DM) $("roambtn").classList.toggle("on", roam); pickMap(); renderParty(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
   $("shopbtn").onclick = () => { $("shop").hidden = false; renderShop(); };
