@@ -1283,7 +1283,7 @@ function renderShop() {
     const ps = el("select"); ps.setAttribute("aria-label", "Buying for"); for (const [id, t] of pcs) { const o = el("option", null, t.name); o.value = id; ps.append(o); }
     ps.value = shopBuyer || ""; ps.onchange = () => { shopBuyer = ps.value; renderShop(); }; who.append(el("span", "dim", "Buying for"), ps);
   } else who.append(el("span", "dim", buyer ? "Buying for " + buyer.name : "Pick your character to buy."));
-  if (buyer) who.append(el("b", "pgold", gp(buyer.gold || 0)));
+  who.append(el("span", "dim", "Party gold"), el("b", "pgold", gp(partyGold)));
   c.append(who);
   const list = el("div", "shoplist");
   for (const it of def.items) {
@@ -1291,15 +1291,14 @@ function renderShop() {
     const row = el("div", "sitem" + (gone ? " gone" : "")); const tx = el("div");
     tx.append(el("b", "r-" + it.r, it.n), el("small", null, it.d));
     if (DM && (it.for || it.dm)) tx.append(el("small", "dmnote", [it.for && "For: " + it.for, it.dm].filter(Boolean).join(" · ")));
-    const buy = el("button", "main", gone ? "Sold" : "Buy"); buy.disabled = !!gone || !buyer || (buyer.gold || 0) < it.p;
+    const buy = el("button", "main", gone ? "Sold" : "Buy"); buy.disabled = !!gone || !buyer || partyGold < it.p;
     if (gone) buy.title = "Sold to " + sold[key];
     buy.onclick = () => {
-      const b = tokens[shopBuyer]; if (!b || (b.gold || 0) < it.p) return;
-      R.child(`tokens/${shopBuyer}/gold`).set(Math.round(((b.gold || 0) - it.p) * 100) / 100);
+      const b = tokens[shopBuyer]; if (!b || partyGold < it.p) return;
       if (/^ration$/i.test(it.n)) R.child("rations").set(rations + 1);      // rations go into the shared pool, not a pack
       else R.child(`tokens/${shopBuyer}/items`).push({ n: it.n, r: it.r, d: it.d, p: it.p, from: def.name });
       if (it.one) R.child("shop/sold/" + key).set(b.name);
-      logGold(shopBuyer, -it.p, `bought ${it.n} at ${def.name}`, { item: it.n, shop: def.name });
+      setPool(partyGold - it.p, `bought ${it.n} at ${def.name}`, shopBuyer, { item: it.n, shop: def.name });
       R.child("rolls").push({ who: b.name, expr: "Bought " + it.n, detail: def.name, total: gp(it.p), nat: null, sec: false, t: NOW });
     };
     const side = el("div", "sside"); side.append(el("span", "sprice", gp(it.p)), buy);
@@ -1308,10 +1307,11 @@ function renderShop() {
   c.append(list);
 }
 /* ---------- the purse: a DM window with party gold, the ration pool and what was bought this session ---------- */
-let ledger = {}, rations = 0, sessStart = 0, purseEl = null, logOpen = false;
-function logGold(id, d, why, extra) { const t = tokens[id]; if (!t || !d) return; R.child("ledger").push(Object.assign({ id, n: t.name, d: Math.round(d * 100) / 100, why, t: NOW }, extra || {})); }
+let ledger = {}, rations = 0, sessStart = 0, purseEl = null, logOpen = false, partyGold = 0;   // partyGold: t/pool, the party's shared gold (they agreed to partyGold it, Dec 6)
+function logGold(id, d, why, extra) { if (!d) return; const t = tokens[id]; R.child("ledger").push(Object.assign({ id: id || "party", n: t ? t.name : "Party", d: Math.round(d * 100) / 100, why, t: NOW }, extra || {})); }
+const setPool = (v, why, id, extra) => { const nv = Math.max(0, Math.round(v * 100) / 100); R.child("pool").set(nv); logGold(id || null, nv - partyGold, why, extra); };
 const thisSession = () => Object.values(ledger).filter(e => (e.t || 0) >= sessStart).sort((a, b) => (b.t || 0) - (a.t || 0));
-const spentBy = id => thisSession().filter(e => e.id === id && e.d < 0).reduce((a, e) => a - e.d, 0);
+const spentNow = () => thisSession().filter(e => e.d < 0).reduce((a, e) => a - e.d, 0);
 function renderPurse() {      // everyone sees it; only the DM changes rations or starts a new session
   if (!purseEl) {
     purseEl = el("section", "box floatbox purse"); const head = el("div", "row between"); head.append(el("h2", null, "Purse"));
@@ -1319,9 +1319,14 @@ function renderPurse() {      // everyone sees it; only the DM changes rations o
   }
   const body = purseEl.querySelector(".pursebody"), keepOpen = logOpen; body.textContent = "";
   const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
-  const now = pcs.reduce((a, [, t]) => a + (t.gold || 0), 0), spent = pcs.reduce((a, [id]) => a + spentBy(id), 0);
-  const g = el("div", "pline"); g.append(el("span", "plab", "Party gold"), el("b", "pgold", gp(now)));
-  const sp = el("div", "pline"); sp.append(el("span", "plab", "Spent this session"), el("b", "lspent", gp(spent)));
+  const g = el("div", "pline"); g.append(el("span", "plab", "Party gold"), el("b", "pgold", gp(partyGold)));
+  if (DM) {
+    const gi = el("input", "goldin"); gi.placeholder = "+50  −20  =100"; gi.setAttribute("aria-label", "Change the party's gold");
+    gi.onkeydown = e => { if (e.key !== "Enter") return; const v = gi.value.trim().replace("−", "-"), n = parseFloat(v.replace(/^[=+]/, "")); if (isNaN(n)) return;
+      setPool(v[0] === "+" || v[0] === "-" ? partyGold + n : n, "changed by the DM"); gi.value = ""; };
+    g.append(gi);
+  }
+  const sp = el("div", "pline"); sp.append(el("span", "plab", "Spent this session"), el("b", "lspent", gp(spentNow())));
   const r = el("div", "pline"); r.append(el("span", "plab", "Rations"));
   const rm = el("button", "mini", "−"); rm.onclick = () => R.child("rations").set(Math.max(0, rations - 1));
   const rp = el("button", "mini", "+"); rp.onclick = () => R.child("rations").set(rations + 1);
@@ -1388,16 +1393,6 @@ function renderParty() {
         el("small", "prest", f.reset === "short" ? "short rest" : "long rest"));
       row.append(fl);
     }
-    const gl = el("div", "pline"); gl.append(el("span", "plab", "Gold"), el("b", "pgold", gp(t.gold || 0)));
-    if (DM && spentBy(id)) gl.append(el("small", "lspent", "spent " + gp(spentBy(id))));
-    if (edit) {
-      const gi = el("input", "goldin"); gi.placeholder = "+50  −20  =100"; gi.setAttribute("aria-label", "Change " + t.name + "'s gold");
-      gi.onkeydown = e => { if (e.key !== "Enter") return; const v = gi.value.trim().replace("−", "-"), n = parseFloat(v.replace(/^[=+]/, "")); if (isNaN(n)) return;
-        const cur = t.gold || 0, nv = Math.max(0, Math.round((v[0] === "+" || v[0] === "-" ? cur + n : n) * 100) / 100);
-        R.child(`tokens/${id}/gold`).set(nv); logGold(id, nv - cur, DM ? "changed by the DM" : "changed by hand"); };
-      gl.append(gi);
-    }
-    row.append(gl);
     const items = Object.entries(t.items || {});
     const pk = el("details", "pack"); pk.open = !!packOpen[id]; pk.ontoggle = () => { packOpen[id] = pk.open; };
     pk.append(el("summary", null, `Pack (${items.length})`));
@@ -1507,10 +1502,9 @@ if (DM) {
   $("lockbtn").onclick = () => R.child("movelock").set(!moveLock);
   $("shopsel").onchange = e => { shopLocal = null; R.child("shop/open").set(e.target.value || null); };
   $("paybtn").onclick = () => {
-    const n = parseFloat($("payamt").value); if (!(n > 0)) return; const up = {}, names = [];
-    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { up[`tokens/${id}/gold`] = Math.round(((t.gold || 0) + n) * 100) / 100; names.push(t.name); logGold(id, n, "paid by the DM"); }
-    if (!names.length) return; R.update(up); $("payamt").value = "";
-    R.child("rolls").push({ who: "DM", expr: "Gold for the party", detail: names.join(", "), total: "+" + gp(n) + " each", nat: null, sec: false, t: NOW });
+    const n = parseFloat($("payamt").value); if (!(n > 0)) return;
+    setPool(partyGold + n, "paid by the DM"); $("payamt").value = "";
+    R.child("rolls").push({ who: "DM", expr: "Gold for the party", detail: "Into the shared purse", total: "+" + gp(n), nat: null, sec: false, t: NOW });
   };
   $("curtainbtn").onclick = () => R.child("curtain").set(!curtain);
   $("gridbtn").onclick = () => { if (active) R.child("maps/" + active + "/grid").set(!(maps[active] && maps[active].grid)); };
@@ -1598,6 +1592,7 @@ firebase.auth().signInAnonymously().then(async () => {
     renderTokens();
   });
   R.child("rations").on("value", s => { rations = +s.val() || 0; renderPurse(); });
+  R.child("pool").on("value", s => { partyGold = +s.val() || 0; renderPurse(); renderShop(); });
   R.child("ledger").on("value", s => { ledger = s.val() || {}; renderParty(); });
   R.child("sessstart").on("value", s => { sessStart = +s.val() || 0; renderParty(); });
   R.child("roam").on("value", s => { roam = !!s.val(); if (DM) $("roambtn").classList.toggle("on", roam); pickMap(); renderParty(); });
