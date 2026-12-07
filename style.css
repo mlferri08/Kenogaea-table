@@ -345,3 +345,6 @@ body:not(.dm) #turnbox{display:none}
 .shopmark.seen .coin{opacity:.5}
 .shopmark.seen.near .coin{opacity:.8}
 .shopmark .newq{width:18px;height:18px;margin-left:-12px;margin-top:-18px;border-radius:50%;display:grid;place-items:center;background:var(--flame);color:#1a1410;font-weight:800;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.7)}
+/* DM: the selected token (HP, actions) sits right under Turn order, above the long Party box */
+body.dm #turnbox{order:-2}
+body.dm #selbox{order:-1}
