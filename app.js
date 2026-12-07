@@ -1309,7 +1309,8 @@ function renderShop() {
 /* ---------- the purse: a DM window with party gold, the ration pool and what was bought this session ---------- */
 let ledger = {}, rations = 0, sessStart = 0, purseEl = null, logOpen = false, partyGold = 0;   // partyGold: t/pool, the party's shared gold (they agreed to partyGold it, Dec 6)
 function logGold(id, d, why, extra) { if (!d) return; const t = tokens[id]; R.child("ledger").push(Object.assign({ id: id || "party", n: t ? t.name : "Party", d: Math.round(d * 100) / 100, why, t: NOW }, extra || {})); }
-const setPool = (v, why, id, extra) => { const nv = Math.max(0, Math.round(v * 100) / 100); R.child("pool").set(nv); logGold(id || null, nv - partyGold, why, extra); };
+const setPool = (v, why, id, extra) => {   // work out the change first: Firebase fires our own "value" listener inside set(), which updates partyGold at once
+  const nv = Math.max(0, Math.round(v * 100) / 100), d = nv - partyGold; R.child("pool").set(nv); logGold(id || null, d, why, extra); };
 const thisSession = () => Object.values(ledger).filter(e => (e.t || 0) >= sessStart).sort((a, b) => (b.t || 0) - (a.t || 0));
 const spentNow = () => thisSession().filter(e => e.d < 0).reduce((a, e) => a - e.d, 0);
 function renderPurse() {      // everyone sees it; only the DM changes rations or starts a new session
