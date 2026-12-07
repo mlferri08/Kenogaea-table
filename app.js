@@ -36,6 +36,7 @@ const PRESET_MAPS = {
   riverdocks: { name: "Riverdocks",               src: "maps/riverdocks.jpg", cols: 24, w: 2400, h: 1800, grid: false },
   // Lastlight districts: one world, cut per district at 40 px per 5 ft square (tools/lastlight)
   "ll-keep": { name: "Lastlight: Old Keep", src: "maps/lastlight/keep.jpg?v=1", cols: 145, w: 5800, h: 4120, grid: false },
+  "ll-manor": { name: "Lastlight: The manor", src: "maps/lastlight/manor.jpg?v=1", cols: 40, w: 1600, h: 1200, grid: false },   // inside the manor in Old Keep: tools/lastlight/manor.py
   "ll-candlerows": { name: "Lastlight: The Candlerows", src: "maps/lastlight/candlerows.jpg?v=1", cols: 103, w: 4120, h: 4200, grid: false },
   "ll-lantern": { name: "Lastlight: The Lantern Close", src: "maps/lastlight/lantern.jpg?v=1", cols: 89, w: 3560, h: 2480, grid: false },
   "ll-market": { name: "Lastlight: Market Ring", src: "maps/lastlight/market.jpg?v=1", cols: 92, w: 3680, h: 3280, grid: false },
@@ -79,7 +80,7 @@ const PRESET_TOKENS = {
   "eel":       { name: "The Eel",       kind: "npc", full: "tokens/full/eel.webp", img: "tokens/eel.png",       hp: 33, max: 33, ac: 14, im: 3, map: "ar-pit", x: 20, y: 9,  size: 1, hidden: true },
   "tusk":      { name: "Old Tusk",      kind: "npc", full: "tokens/full/tusk.webp", img: "tokens/tusk.png",      hp: 52, max: 52, ac: 15, im: 1, map: "ar-pit", x: 20, y: 10, size: 1, hidden: true },
   "hexer":     { name: "Pit Hexer",     kind: "npc", full: "tokens/full/hexer.webp", img: "tokens/hexer.png",     hp: 27, max: 27, ac: 12, im: 2, map: "ar-pit", x: 20, y: 11, size: 1, hidden: true },
-  "butler":    { name: "The butler",    kind: "npc", full: "tokens/full/butler.webp", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-keep", x: 94, y: 58, size: 1, hidden: true },
+  "butler":    { name: "The butler",    kind: "npc", full: "tokens/full/butler.webp", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-manor", x: 20, y: 20, size: 1, hidden: true },
   // Dec 6: contract encounters outside the walls, drafted by Claude for level 3. Hidden until revealed.
   "wolf-1": { name: "Wolf 1", kind: "npc", full: "tokens/full/wolf.webp", img: "tokens/wolf-1.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 18, y: 7, size: 1, hidden: true },
   "wolf-2": { name: "Wolf 2", kind: "npc", full: "tokens/full/wolf.webp", img: "tokens/wolf-2.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 19, y: 9, size: 1, hidden: true },

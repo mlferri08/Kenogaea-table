@@ -98,5 +98,8 @@ window.KT_SHOPS = [
 window.KT_PORTALS = [
   { id: "cael-door", name: "The door",
     a: { map: "sw-zoffice", x: 5.5, y: 5.5, label: "To the manor" },
-    b: { map: "ll-keep", x: 91.5, y: 60.5, label: "To the workshop" } }
+    b: { map: "ll-manor", x: 20.5, y: 18.2, label: "To the workshop" } },
+  { id: "manor-door", name: "The front door",
+    a: { map: "ll-keep", x: 91.5, y: 60.5, label: "Into the manor" },
+    b: { map: "ll-manor", x: 18.5, y: 24.2, label: "Out to Old Keep" } }
 ];
