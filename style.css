@@ -338,3 +338,6 @@ body:not(.dm) #turnbox{display:none}
 .ordl li.dim{display:block}
 .ordl small.cl{color:var(--flame);font-weight:700}
 .initline{display:flex;align-items:center;gap:10px;margin-top:8px}.initline b{font-size:18px;font-variant-numeric:tabular-nums}.initline button{margin-left:auto}
+/* dead: a skull where the flame would be */
+.cdl.out .flame,.cdl.out.act .flame{opacity:1;width:auto;height:22px;margin:0 0 -2px;background:none;box-shadow:none;border-radius:0;animation:none;filter:none}
+.cdl.out .flame::before{content:"💀";font-size:17px;line-height:22px}
