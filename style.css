@@ -173,7 +173,6 @@ body:not(.dm) .dmonly{display:none!important}
 @media (prefers-reduced-motion:reduce){.cdl.act .flame{animation:none}.seal.in,.seal.out{animation:none;opacity:1}.cdl .wax{transition:none}}
 .cdl.hid{opacity:.45}
 .railend{align-self:center;margin-left:10px;background:var(--wax);border-color:#a8343f;color:var(--waxink);font:16px var(--fd);padding:6px 14px;box-shadow:0 0 16px rgba(255,140,40,.35)}
-body:not(.dm) #turnbox{display:none}
 .cdl .ci{font-variant-numeric:lining-nums tabular-nums}
 
 /* party tracker */
