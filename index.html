@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1796616188">
+<link rel="stylesheet" href="style.css?v=1796619920">
 </head>
 <body>
 <header class="bar">
   <h1>Kenogaea</h1>
   <span id="mapname" class="dim"></span>
-  <button id="invbtn" class="barbtn">Inventory</button>
+  <span class="winwrap"><button id="winbtn" class="barbtn" title="Show, hide, shrink or put back the windows over the map">Windows</button><div id="winmenu" hidden></div></span>
   <span id="whoami" class="who"></span>
   <span id="conn" class="conn">Connecting…</span>
 </header>
@@ -28,6 +28,7 @@
         <svg id="fog" class="layer"><defs><filter id="fogsoft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="14"/></filter><mask id="fogmask" maskUnits="userSpaceOnUse"></mask></defs><rect id="fogfill" x="0" y="0" fill="#05040a" mask="url(#fogmask)"/><rect id="fogprev" fill="none" stroke-width="8" stroke-dasharray="20 12" width="0" height="0"/></svg>
         <svg id="measures" class="layer"></svg>
         <svg id="mvpath" class="layer"></svg>
+        <svg id="aimsvg" class="layer"></svg>
         <div id="mvask" class="mvask" hidden></div>
       </div>
       <div id="pings"></div>
@@ -41,6 +42,7 @@
       <button id="zin" title="Zoom in">+</button>
       <button id="zout" title="Zoom out">−</button>
       <button id="zfit" title="Fit map">Fit</button>
+      <button id="rulerbtn" title="Ruler: drag on the map to measure. Everyone sees it. Shift-drag works too.">Ruler</button>
     </div>
   </main>
 
@@ -59,6 +61,8 @@
     <section class="box" id="selbox" hidden>
       <div id="sel"></div>
     </section>
+
+    <section class="box" id="invbox" hidden></section>
 
     <section class="box" id="areabox">
       <h2>Spell areas</h2>
@@ -161,8 +165,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js?v=1796534530"></script>
-<script src="shops.js?v=1796616188"></script>
-<script src="actions.js?v=1796616188"></script>
-<script src="app.js?v=1796616188"></script>
+<script src="shops.js?v=1796619920"></script>
+<script src="actions.js?v=1796619920"></script>
+<script src="app.js?v=1796619920"></script>
 </body>
 </html>

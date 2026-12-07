@@ -243,7 +243,7 @@ function addLog(key, r, replace) {
     row.append(el("span", "dim", r.applied === "dismissed" ? "Dismissed: no damage to " + tn : r.applied ? `Applied (${r.applied}) to ${tn}` : "Waiting for you in the Damage window"));
     li.append(row);
   }
-  if (DM) { if (r.kind === "act" && r.tgt && r.dmg > 0 && !r.applied) dmgWait[key] = r; else delete dmgWait[key]; renderDmg(); }
+  if (DM) { if (r.kind === "act" && r.dmg > 0 && ((r.tgt && !r.applied) || (r.tgts && r.tgts.some(k => !(r.appliedTo || {})[k])))) dmgWait[key] = r; else delete dmgWait[key]; renderDmg(); }
   const old = $("r-" + key);
   if (replace && old) old.replaceWith(li); else $("log").prepend(li);
 }
@@ -264,6 +264,8 @@ function zoomAt(f, cx, cy) {
 function toWorld(e) { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left - view.tx) / view.s, y: (e.clientY - r.top - view.ty) / view.s }; }
 stage.addEventListener("wheel", e => { if (e.target.closest(".floatbox")) return; e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 $("zin").onclick = () => zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
+let rulerOn = false;
+$("rulerbtn").onclick = () => { rulerOn = !rulerOn; $("rulerbtn").classList.toggle("on", rulerOn); stage.classList.toggle("ruling", rulerOn); };
 $("zout").onclick = () => zoomAt(1 / 1.25, stage.clientWidth / 2, stage.clientHeight / 2);
 $("zfit").onclick = fit;
 window.addEventListener("resize", () => { if (fitted === active) fit(); });
@@ -282,8 +284,9 @@ stage.addEventListener("pointerdown", e => {
   if (!e.target.closest(".zoom") && !e.target.closest(".mvask") && !e.target.closest(".shopmark") && !e.target.closest(".floatbox")) { e.preventDefault(); const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); }
 }, true);
 stage.addEventListener("pointerdown", e => {
-  if (e.target.closest(".tok") || e.target.closest(".zoom") || e.target.closest(".shape") || e.target.closest(".mvask") || e.target.closest(".shopmark") || e.target.closest(".floatbox")) return;
+  if ((e.target.closest(".tok") && !(rulerOn && !aim)) || e.target.closest(".zoom") || e.target.closest(".shape") || e.target.closest(".mvask") || e.target.closest(".shopmark") || e.target.closest(".floatbox")) return;
   const p = toWorld(e), gp = g();
+  if (aim) { aimAt(p, null); return; }
   stage.setPointerCapture(e.pointerId);
   if (mode && mode.place) {
     const id = R.child("shapes").push().key;
@@ -291,7 +294,7 @@ stage.addEventListener("pointerdown", e => {
     selShape = id; sel = null; setMode(null); renderSel(); return;
   }
   if (DM && (mode === "reveal" || mode === "cover")) { act = { kind: "fog", x0: p.x, y0: p.y, x1: p.x, y1: p.y }; drawFogPreview(); return; }
-  if (e.shiftKey) { act = { kind: "measure", x0: p.x, y0: p.y, x1: p.x, y1: p.y }; sendMeasure(); return; }
+  if (e.shiftKey || rulerOn) { act = { kind: "measure", x0: p.x, y0: p.y, x1: p.x, y1: p.y }; sendMeasure(); return; }
   const near = tokenAt(p);
   if (near) { beginTokDrag(near, e, stage); return; }
   act = { kind: "pan", x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
@@ -334,6 +337,18 @@ stage.addEventListener("dblclick", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.target.matches("input,textarea,select")) return;
+  if (e.key === "Escape" && aim) { endAim(); return; }
+  const AR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (AR && !e.altKey && !e.ctrlKey && !e.metaKey) {      // arrows step your token one square (the DM: the selected token)
+    const id = DM ? sel : meId, t = id && tokens[id];
+    if (t && t.map === active && canMove(id, t)) {
+      e.preventDefault(); const m = maps[active], rows = m ? Math.round(m.h / (m.w / m.cols)) : 999, sz = t.size || 1;
+      const pd = pending && pending.id === id ? pending : null;
+      const fx = Math.max(0, Math.min((m ? m.cols : 999) - sz, Math.round(t.x) + AR[0])), fy = Math.max(0, Math.min(rows - sz, Math.round(t.y) + AR[1]));
+      if (fx !== Math.round(t.x) || fy !== Math.round(t.y)) dropTok(id, pd ? pd.sx : Math.round(t.x), pd ? pd.sy : Math.round(t.y), fx, fy, DM && e.shiftKey, true);
+      return;
+    }
+  }
   if (e.key === "Escape") { setMode(null); sel = null; selShape = null; renderSel(); renderTokens(); renderShapes(); }
   if (DM && (e.key === "h" || e.key === "H") && sel && tokens[sel]) R.child("tokens/" + sel + "/hidden").set(!tokens[sel].hidden);
 });
@@ -408,6 +423,16 @@ function renderTokens() {
     e.classList.toggle("hid", !!t.hidden); e.classList.toggle("down", t.max > 0 && t.hp <= 0);
     e.classList.toggle("mine", canMove(id, t));
     e.classList.toggle("tgt", target === id);
+    // fallen: enemies get a skull (CSS); a character at 0 HP gets a "Down" badge with their death saves, or "Dead"
+    const pcDown = t.kind === "pc" && t.max > 0 && t.hp <= 0, pcDead = pcDown && t.ds && t.ds.f >= 3;
+    e.classList.toggle("pcdown", pcDown);
+    let mk = e.querySelector(".dmark");
+    if (pcDown) {
+      if (!mk) { mk = el("div", "dmark"); e.append(mk); }
+      const ds = Object.assign({ s: 0, f: 0 }, t.ds); mk.className = "dmark" + (pcDead ? " dead" : ""); mk.textContent = "";
+      mk.append(el("b", null, pcDead ? "Dead" : "Down"));
+      if (!pcDead) mk.append(el("span", "dsp", "✓".repeat(ds.s) + "○".repeat(3 - ds.s) + "  " + "✗".repeat(ds.f) + "○".repeat(3 - ds.f)));
+    } else if (mk) mk.remove();
     let nm = nmEls[id]; if (!nm) { nm = nmEls[id] = el("div", "tnm"); nmLayer().append(nm); }
     if (nm.textContent !== t.name) nm.textContent = t.name;
     nm.classList.toggle("hid", !!t.hidden);
@@ -417,6 +442,7 @@ function renderTokens() {
 let lastWrite = 0;
 function tokDown(e) {
   if (mode) return;   // let the stage handle placing and fog
+  if (rulerOn && !aim) return;   // the ruler measures from a token too: let the stage start it
   e.stopPropagation();
   beginTokDrag(e.currentTarget.dataset.id, e, e.currentTarget);
 }
@@ -434,8 +460,8 @@ function tokenAt(p) {
 }
 function beginTokDrag(id, e, capEl) {
   const t = tokens[id]; if (!t) return;
-  if (!DM && tokens[meId] && id !== meId) { target = target === id ? null : id; sel = null; renderSel(); renderTokens(); return; }
-  if (DM && e.altKey && sel && id !== sel) { target = id; renderSel(); renderTokens(); return; }
+  if (aim) { aimAt(toWorld(e), id); return; }                 // picking the target of an action
+  if (!DM && tokens[meId] && id !== meId) return;            // players: other tokens are just looked at
   if ((pending && pending.id === id) || t.pend) { sel = id; renderSel(); showConfirm(); return; }   // answer the prompt first
   sel = id; selShape = null; renderSel(); renderTokens(); renderShapes();
   if (!canMove(id, t)) return;
@@ -525,23 +551,18 @@ function tokMove(e) {
   ru.style.left = (fx + (tokens[dragging.id].size || 1) / 2) * gp + "px"; ru.style.top = fy * gp + "px";
   if (Date.now() - lastWrite > 120) { lastWrite = Date.now(); upd("tokens/" + dragging.id, { x: fx, y: fy }); }
 }
-function tokUp(e) {
-  const d = dragging; if (!d || e.pointerId !== d.pid) return;
-  setTimeout(renderAll, 0);   // catch up on anything skipped during the drag
-  dragging = null; $("ruler").hidden = true;
-  window.removeEventListener("pointermove", tokMove); window.removeEventListener("pointerup", tokUp); window.removeEventListener("pointercancel", tokUp);
-  if (!d.moved) return;
-  if (e.type === "pointercancel") { upd("tokens/" + d.id, { x: Math.round(tokens[d.id].x), y: Math.round(tokens[d.id].y) }); return; }
-  const p = toWorld(e), gp = g();
-  let fx = (p.x - d.ox) / gp, fy = (p.y - d.oy) / gp;
-  if (!e.altKey) { fx = Math.round(fx); fy = Math.round(fy); }
-  const t = tokens[d.id], ft = cellDist(d.sx, d.sy, fx, fy);
-  const free = DM && e.shiftKey;   // DM: hold Shift while dropping to place a token without spending movement
+/* Where a moved token lands: movement budget and the "Move 15 ft?" prompt in a fight, district crossing in free roam.
+   free: the DM placing it without spending movement. arrow: an arrow-key step. */
+function dropTok(id, sx, sy, fx, fy, free, arrow) {
+  const t = tokens[id], ft = cellDist(sx, sy, fx, fy), d = { id, sx, sy };
+  if (budgeted(d.id, t) && ft === 0 && t.pend) {      // back where it started: nothing to confirm
+    upd("tokens/" + id, { x: fx, y: fy, pend: null }); if (pending && pending.id === id) pending = null; showConfirm(); return;
+  }
   if (budgeted(d.id, t) && ft > 0 && !free) {
     const left = Math.max(0, effSpeed(t) - usedFt(t));
     $("mvpath").textContent = "";
     if (ft > left) {
-      upd("tokens/" + d.id, { x: d.sx, y: d.sy });
+      if (!arrow) upd("tokens/" + d.id, { x: d.sx, y: d.sy });     // an arrow press past the budget just doesn't move
       flashNote(d.id, [`Too far: ${ft} ft`, left ? `Only ${left} ft left this round` : "No movement left this round"]);
       return;
     }
@@ -552,9 +573,21 @@ function tokUp(e) {
   } else {
     const hop = roam && !(turn && turn.on) ? llCross(t.map, fx, fy, t.size || 1) : null;
     if (hop) { tokens[d.id] = Object.assign({}, t, hop); upd("tokens/" + d.id, hop); R.child("rolls").push({ who: t.name, expr: "Walks into " + maps[hop.map].name.replace(/^Lastlight: /, ""), detail: "", total: "→", nat: null, sec: false, t: NOW }); if (!DM) pickMap(); }
-    else upd("tokens/" + d.id, { x: fx, y: fy });
+    else { tokens[d.id] = Object.assign({}, t, { x: fx, y: fy }); upd("tokens/" + d.id, { x: fx, y: fy }); }   // local copy first: quick arrow presses build on it
     $("mvpath").textContent = "";
   }
+}
+function tokUp(e) {
+  const d = dragging; if (!d || e.pointerId !== d.pid) return;
+  setTimeout(renderAll, 0);   // catch up on anything skipped during the drag
+  dragging = null; $("ruler").hidden = true;
+  window.removeEventListener("pointermove", tokMove); window.removeEventListener("pointerup", tokUp); window.removeEventListener("pointercancel", tokUp);
+  if (!d.moved) return;
+  if (e.type === "pointercancel") { upd("tokens/" + d.id, { x: Math.round(tokens[d.id].x), y: Math.round(tokens[d.id].y) }); return; }
+  const p = toWorld(e), gp = g();
+  let fx = (p.x - d.ox) / gp, fy = (p.y - d.oy) / gp;
+  if (!e.altKey) { fx = Math.round(fx); fy = Math.round(fy); }
+  dropTok(d.id, d.sx, d.sy, fx, fy, DM && e.shiftKey, false);
 }
 
 /* ---------- HP maths ---------- */
@@ -676,7 +709,7 @@ function renderSel() {
 }
 
 /* ---------- actions: each character's attacks, spells and features (data in actions.js) ---------- */
-let target = null, advMode = null, actsOpen = true;
+let target = null, advMode = null, actsOpen = true, actTab = "A";
 const actToggles = {};
 const SIGN = n => (n >= 0 ? "+" : "") + n;
 function actionsFor(id, t) {
@@ -701,7 +734,7 @@ function slotAvail(t, lvl) {
 const featLeft = (t, k) => { const f = t.res && t.res.feats && t.res.feats[k]; return f ? f.max - (f.used || 0) : 0; };
 function actNote(text) { const n = $("actnote"); if (n) { n.textContent = text; n.hidden = false; setTimeout(() => { if ($("actnote")) $("actnote").hidden = true; }, 3000); } }
 
-function doAction(id, it, how) {
+function doAction(id, it, how, extra) {
   const t = tokens[id]; if (!t) return;
   const A = actionsFor(id, t) || {}, T = target && tokens[target] && target !== id ? tokens[target] : null, tg = T ? target : null;
   const patch = {};
@@ -765,6 +798,18 @@ function doAction(id, it, how) {
     e.total = it.n; e.sub = it.text || ""; e.detail = spent + (it.text || "");
   }
   if (it.hit != null && spent) e.detail = spent + e.detail;
+  if (extra && extra.tgts) {      // an area: every creature caught in it waits in the Damage window
+    const names = extra.tgts.map(k => tokens[k] && tokens[k].name).filter(Boolean);
+    e.tgt = null; e.tgts = extra.tgts.length ? extra.tgts : null;
+    e.sub = (e.sub ? e.sub + " · " : "") + (names.length ? "hits " + names.join(", ") : "nobody in the area");
+    e.detail = (e.detail || "") + (names.length ? ` Caught in it: ${names.join(", ")}.` : " Nobody was in the area.");
+  }
+  if (extra && extra.shape) {     // show the area to everyone for a few seconds
+    const sk = R.child("shapes").push().key;
+    R.child("shapes/" + sk).set(Object.assign({ map: active, ang: 0, color: myColor(), by: DM ? "dm" : (meId || "anon"), tmp: true }, extra.shape));
+    setTimeout(() => R.child("shapes/" + sk).remove(), 8000);
+  }
+  if (extra && extra.moveTo) patch.x = extra.moveTo.x, patch.y = extra.moveTo.y, e.detail = (e.detail || "") + " Teleported.";
   R.child("rolls").push(e);
   if (Object.keys(patch).length) upd("tokens/" + id, patch);
   advMode = null;
@@ -774,23 +819,23 @@ function actionsPanel(id, t) {
   const A = actionsFor(id, t), wrap = el("details", "acts"); wrap.open = actsOpen;
   wrap.addEventListener("toggle", () => { actsOpen = wrap.open; });
   wrap.append(el("summary", null, "Actions"));
-  // target and advantage
+  // advantage, and the tabs
   const top = el("div", "atop");
-  const tl = el("label", "tgtsel", "Target ");
-  const ts = el("select"); ts.append(Object.assign(el("option", null, "No target"), { value: "" }));
-  const others = Object.entries(tokens).filter(([k, o]) => k !== id && o.map === t.map && visible(o)).map(([k, o]) => [k, o, distFt(t, o)]).sort((a, b) => a[2] - b[2]);
-  for (const [k, o, d] of others) ts.append(Object.assign(el("option", null, `${o.name} · ${d} ft`), { value: k }));
-  if (target && !others.some(([k]) => k === target)) target = null;
-  ts.value = target || "";
-  ts.onchange = () => { target = ts.value || null; renderTokens(); renderSel(); };
-  tl.append(ts); top.append(tl);
-  const adv = el("button", "chip" + (advMode === "adv" ? " on" : ""), "Adv"), dis = el("button", "chip" + (advMode === "dis" ? " on" : ""), "Dis");
+  const adv = el("button", "chip" + (advMode === "adv" ? " on" : ""), "Advantage"), dis = el("button", "chip" + (advMode === "dis" ? " on" : ""), "Disadvantage");
   adv.title = "Advantage on the next attack"; dis.title = "Disadvantage on the next attack";
   adv.onclick = () => { advMode = advMode === "adv" ? null : "adv"; renderSel(); };
   dis.onclick = () => { advMode = advMode === "dis" ? null : "dis"; renderSel(); };
   top.append(adv, dis); wrap.append(top);
-  if (target && tokens[target]) { const o = tokens[target]; wrap.append(el("div", "tgtline", `${o.name}: ${hpText(o) || "?"}`)); }
-  else if (!DM) wrap.append(el("div", "hint", "Click an enemy on the map to target it."));
+  const ecoOf = it => ({ A: "A", BA: "BA", R: "R" })[it.cost] || "O";
+  const TABS = [["A", "Action"], ["BA", "Bonus action"], ["R", "Reaction"], ["O", "Other"]].filter(([k]) => A && A.items.some(it => ecoOf(it) === k));
+  if (!TABS.some(([k]) => k === actTab)) actTab = TABS.length ? TABS[0][0] : "A";
+  if (TABS.length > 1) {
+    const tb = el("div", "etabs");
+    for (const [k, lab] of TABS) { const b = el("button", "etab" + (k === actTab ? " on" : ""), lab); b.onclick = () => { actTab = k; renderSel(); }; tb.append(b); }
+    wrap.append(tb);
+  }
+  if (aim && aim.id === id) wrap.append(el("div", "hint aiming", `Aiming ${aim.it.n}: click on the map. Esc cancels.`));
+  else wrap.append(el("div", "hint", "Click an action, then click its target on the map."));
   // action economy this round
   if (turn.on) {
     const eco = t.eco && t.eco.r === turn.round ? t.eco : {}, row = el("div", "eco");
@@ -810,6 +855,7 @@ function actionsPanel(id, t) {
   if (A) {
     let group = null;
     for (const it of A.items) {
+      if (ecoOf(it) !== actTab && TABS.length > 1) continue;
       if (it.g !== group) {
         group = it.g;
         let head = group;
@@ -817,7 +863,7 @@ function actionsPanel(id, t) {
         wrap.append(el("div", "agroup", head));
       }
       const row = el("div", "arow");
-      const go = el("button", "abtn", it.n);
+      const go = el("button", "abtn" + (aim && aim.id === id && aim.it === it ? " aimon" : ""), it.n);
       const meta = [];
       if (it.hit != null) meta.push(SIGN(it.ts && actToggles[id + ":ts"] ? A.sa : it.hit) + " to hit");
       if (it.save) meta.push(`${it.save} ${it.dc || A.dc}`);
@@ -830,14 +876,14 @@ function actionsPanel(id, t) {
       row.append(go, m);
       if (it.lvl) {
         const slotOK = !!slotAvail(t, it.lvl), freeOK = it.free && featLeft(t, it.free) > 0;
-        go.onclick = () => doAction(id, it, slotOK ? "slot" : freeOK ? "free" : "slot");
+        go.onclick = () => startAim(id, it, slotOK ? "slot" : freeOK ? "free" : "slot");
         go.disabled = !slotOK && !freeOK && !it.ritual;
         const opts = el("span", "aopts");
-        if (it.free) { const f = el("button", "mini", "Free cast"); f.disabled = !freeOK; f.title = "Once per long rest, no slot"; f.onclick = () => doAction(id, it, "free"); opts.append(f); }
-        if (it.ritual) { const r = el("button", "mini", "Ritual"); r.title = "Takes 10 minutes longer, no slot"; r.onclick = () => doAction(id, it, "ritual"); opts.append(r); }
+        if (it.free) { const f = el("button", "mini", "Free cast"); f.disabled = !freeOK; f.title = "Once per long rest, no slot"; f.onclick = () => startAim(id, it, "free"); opts.append(f); }
+        if (it.ritual) { const r = el("button", "mini", "Ritual"); r.title = "Takes 10 minutes longer, no slot"; r.onclick = () => startAim(id, it, "ritual"); opts.append(r); }
         if (opts.children.length) row.append(opts);
       } else {
-        go.onclick = () => doAction(id, it);
+        go.onclick = () => startAim(id, it);
         if (it.feat) go.disabled = featLeft(t, it.feat) < 1;
       }
       wrap.append(row);
@@ -849,7 +895,7 @@ function actionsPanel(id, t) {
     const dmgI = Object.assign(el("input"), { value: "1d6+1", title: "Damage" });
     const typI = Object.assign(el("input"), { value: "slashing", title: "Damage type" });
     q.append(el("span", "dim", "Quick attack"), hitI, dmgI, typI, Object.assign(el("button", null, "Roll"), { type: "submit" }));
-    q.onsubmit = ev => { ev.preventDefault(); doAction(id, { n: "Attack", hit: +hitI.value || 0, dmg: dmgI.value || "1", type: typI.value, cost: "A" }); };
+    q.onsubmit = ev => { ev.preventDefault(); startAim(id, { n: "Attack", hit: +hitI.value || 0, dmg: dmgI.value || "1", type: typI.value, cost: "A" }); };
     wrap.append(q);
   }
   return wrap;
@@ -858,7 +904,8 @@ function actionsPanel(id, t) {
 /* DM: apply an action's damage to its target from the dice log */
 /* DM: damage waiting for a ruling sits in its own window over the map (top left; drag it by its title). Apply, Half, Double or Dismiss. */
 const dmgWait = {};
-function floatWin(box, key, handle) {
+const WINS = [];   // every movable window, for the Windows menu
+function floatWin(box, key, handle, label) {
   let pos = null, d = null; try { pos = JSON.parse(localStorage.getItem(key)); } catch (e) {}
   const place = p => { if (!p) { box.style.left = box.style.top = box.style.right = box.style.bottom = ""; return; }
     box.style.right = box.style.bottom = "auto"; box.style.left = Math.max(0, Math.min(stage.clientWidth - 80, p.x)) + "px"; box.style.top = Math.max(0, Math.min(stage.clientHeight - 40, p.y)) + "px"; };
@@ -869,34 +916,141 @@ function floatWin(box, key, handle) {
   handle.addEventListener("pointerdown", e => { if (e.button || e.target.closest("button")) return; e.preventDefault(); const r = box.getBoundingClientRect();
     d = { dx: e.clientX - r.left, dy: e.clientY - r.top, s: stage.getBoundingClientRect() };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); });
-  handle.addEventListener("dblclick", () => { pos = null; try { localStorage.removeItem(key); } catch (e) {} place(null); });
+  handle.addEventListener("dblclick", e => { if (e.target.closest("button")) return; pos = null; try { localStorage.removeItem(key); } catch (x) {} place(null); });
+  // shrink to the title bar, and hide from the Windows menu; both kept per browser
+  const mb = el("button", "mini wmin");
+  const setMin = v => { box.classList.toggle("min", v); mb.textContent = v ? "+" : "–"; mb.title = v ? "Open it up" : "Shrink to the title bar"; try { localStorage.setItem(key + ":min", v ? "1" : "0"); } catch (e) {} };
+  const setHide = v => { box.classList.toggle("userhid", v); try { localStorage.setItem(key + ":hide", v ? "1" : "0"); } catch (e) {} renderWinMenu(); };
+  mb.onclick = e => { e.stopPropagation(); setMin(!box.classList.contains("min")); renderWinMenu(); };
+  handle.append(mb);
+  let m0 = false, h0 = false; try { m0 = localStorage.getItem(key + ":min") === "1"; h0 = localStorage.getItem(key + ":hide") === "1"; } catch (e) {}
+  setMin(m0); box.classList.toggle("userhid", h0);
+  WINS.push({ key, box, label: label || key, setMin, setHide, reset: () => { pos = null; try { localStorage.removeItem(key); } catch (e) {} place(null); setMin(false); setHide(false); } });
+  renderWinMenu();
+}
+function renderWinMenu() {
+  const m = $("winmenu"); if (!m) return; m.textContent = "";
+  for (const w of WINS) {
+    const r = el("div", "wrow"), on = !w.box.classList.contains("userhid"), small = w.box.classList.contains("min");
+    const sh = el("button", on ? "on" : "", on ? "Shown" : "Hidden"); sh.onclick = () => w.setHide(on);
+    const mn = el("button", small ? "on" : "", small ? "Shrunk" : "Full"); mn.onclick = () => { w.setMin(!small); renderWinMenu(); }; mn.disabled = !on;
+    r.append(el("span", null, w.label), sh, mn); m.append(r);
+  }
+  const all = el("button", "main", "Put everything back");
+  all.title = "Every window shown, full size, in its starting spot; the candles too";
+  all.onclick = () => { for (const w of WINS) w.reset(); try { localStorage.removeItem("kt_rail"); } catch (e) {} const gr = document.querySelector("#rail .grip"); if (gr) gr.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); renderWinMenu(); };
+  m.append(el("p", "dim", "Drag a window by its title. – shrinks it to the title bar."), all);
 }
 let dmgEl = null;
 function renderDmg() {
   if (!DM) return;
   if (!dmgEl) {
     dmgEl = el("section", "box floatbox dmgwin"); const head = el("div", "row between"); head.append(el("h2", null, "Damage"), el("span", "dim dmgn"));
-    dmgEl.append(head, el("div", "dmglist")); stage.append(dmgEl); floatWin(dmgEl, "kt_dmgwin", head);
+    dmgEl.append(head, el("div", "dmglist")); stage.append(dmgEl); floatWin(dmgEl, "kt_dmgwin", head, "Damage");
   }
   const list = dmgEl.querySelector(".dmglist"), keys = Object.keys(dmgWait); list.textContent = "";
   dmgEl.querySelector(".dmgn").textContent = keys.length ? keys.length + " waiting" : "";
   dmgEl.classList.toggle("idle", !keys.length);
   if (!keys.length) { list.append(el("p", "dim", "Nothing waiting.")); return; }
   for (const key of keys) {
-    const r = dmgWait[key], tn = tokens[r.tgt] ? tokens[r.tgt].name : "target", it = el("div", "dmgitem");
-    const line = el("div"); line.append(el("b", null, (r.who || "Someone") + " → " + tn)); it.append(line, el("small", null, [r.expr, r.sub].filter(Boolean).join(" · ")));
-    const row = el("div", "apply");
-    for (const [lab, m] of [[`Apply ${r.dmg}`, 1], [`Half ${Math.floor(r.dmg / 2)}`, 0.5], [`Double ${r.dmg * 2}`, 2]]) { const b = el("button", m === 1 ? "main" : "", lab); b.onclick = () => applyFromLog(key, r, m); row.append(b); }
-    const x = el("button", null, "Dismiss"); x.title = "No damage; clear it from this window"; x.onclick = () => R.child("rolls/" + key + "/applied").set("dismissed"); row.append(x);
-    it.append(row); list.append(it);
+    const r = dmgWait[key], whoList = r.tgts ? r.tgts.filter(k => !(r.appliedTo || {})[k]) : [r.tgt];
+    for (const tid of whoList) {
+      const tn = tokens[tid] ? tokens[tid].name : "target", it = el("div", "dmgitem");
+      const line = el("div"); line.append(el("b", null, (r.who || "Someone") + " → " + tn)); it.append(line, el("small", null, [r.expr, r.save ? `${r.save} save ${r.total}: half on a success` : r.sub].filter(Boolean).join(" · ")));
+      const row = el("div", "apply");
+      for (const [lab, m] of [[`Apply ${r.dmg}`, 1], [`Half ${Math.floor(r.dmg / 2)}`, 0.5], [`Double ${r.dmg * 2}`, 2]]) { const b = el("button", m === 1 ? "main" : "", lab); b.onclick = () => applyFromLog(key, r, m, tid); row.append(b); }
+      const x = el("button", null, "Dismiss"); x.title = "No damage; clear it from this window"; x.onclick = () => applyFromLog(key, r, 0, tid); row.append(x);
+      it.append(row); list.append(it);
+    }
   }
 }
-function applyFromLog(key, r, mult) {
-  const amt = Math.floor((r.dmg || 0) * mult);
-  if (r.tgt && tokens[r.tgt] && amt > 0) applyHp(r.tgt, "-" + amt);
-  R.child("rolls/" + key + "/applied").set(mult === 0.5 ? "half" : mult === 2 ? "double" : "full");
+function applyFromLog(key, r, mult, tid) {
+  const amt = Math.floor((r.dmg || 0) * mult), who = tid || r.tgt;
+  if (who && tokens[who] && amt > 0) applyHp(who, "-" + amt);
+  const lab = mult === 0 ? "dismissed" : mult === 0.5 ? "half" : mult === 2 ? "double" : "full";
+  if (r.tgts) R.child(`rolls/${key}/appliedTo/${who}`).set(lab); else R.child("rolls/" + key + "/applied").set(lab);
 }
 
+/* ---------- aiming: pick an action, then click its target on the map ----------
+   unit: click a creature (range checked) · area: click where a sphere lands · cube: click the side it blasts out of · move: click a square to teleport to */
+let aim = null, aimP = null;
+function aimKind(it) {
+  if (it.tg) return it.tg.area ? "area" : it.tg.cube ? "cube" : it.tg.move ? "move" : "unit";
+  if (it.hit != null || it.auto || (it.sure && it.dmg)) return "unit";
+  if (it.save && !/^self/i.test(it.rng || "")) return "unit";
+  return "none";
+}
+function rngFt(it) { const s = String(it.rng || ""); if (/touch/i.test(s)) return 5; const n = s.match(/\d+/g); return n ? Math.max(...n.map(Number)) : null; }
+function startAim(id, it, how) {
+  if (aimKind(it) === "none") { target = null; doAction(id, it, how); return; }
+  aim = { id, it, how, k: aimKind(it), rng: it.tg && it.tg.move ? it.tg.move : rngFt(it) }; aimP = null;
+  aimNote("");
+  stage.classList.add("aiming"); renderAim(); renderSel();
+}
+function endAim() { aim = null; aimP = null; stage.classList.remove("aiming"); renderAim(); renderSel(); }
+function aimNote(text) { const b = $("aimbar"); if (b) { b.querySelector(".aimwarn").textContent = text; } }
+function cubeAt(t, p) {     // a cube that starts at the caster's side facing p
+  const gp = g(), s = t.size || 1, n = aim.it.tg.cube / 5, cx = (t.x + s / 2) * gp, cy = (t.y + s / 2) * gp, a = Math.atan2(p.y - cy, p.x - cx);
+  const dx = Math.round(Math.cos(a)), dy = Math.round(Math.sin(a));
+  const x0 = dx > 0 ? t.x + s : dx < 0 ? t.x - n : t.x + s / 2 - n / 2, y0 = dy > 0 ? t.y + s : dy < 0 ? t.y - n : t.y + s / 2 - n / 2;
+  return { x: Math.round(x0), y: Math.round(y0), n };
+}
+function inArea(a, t, p) {   // ids caught, and the shape to draw
+  const gp = g();
+  if (a.k === "area") {
+    const X = Math.round(p.x / gp), Y = Math.round(p.y / gp), r = a.it.tg.area / 5;
+    const ids = Object.keys(tokens).filter(k => { const o = tokens[k], so = o.size || 1; return o.map === t.map && visible(o) && Math.hypot(o.x + so / 2 - X, o.y + so / 2 - Y) <= r + (so - 1) / 2 + 0.1; });
+    return { ids, shape: { kind: "circle", ft: a.it.tg.area, x: X, y: Y }, cx: X, cy: Y };
+  }
+  const c = cubeAt(t, p);
+  const ids = Object.keys(tokens).filter(k => { if (k === a.id) return false; const o = tokens[k], so = o.size || 1, ox = o.x + so / 2, oy = o.y + so / 2; return o.map === t.map && visible(o) && ox > c.x && ox < c.x + c.n && oy > c.y && oy < c.y + c.n; });
+  return { ids, shape: { kind: "square", ft: c.n * 5, x: c.x, y: c.y } };
+}
+function aimAt(p, tokId) {
+  const a = aim, t = a && tokens[a.id]; if (!t) return endAim();
+  const s = t.size || 1, gp = g();
+  if (a.k === "unit") {
+    const tid = tokId || tokenAt(p); if (!tid) return aimNote("Click a creature.");
+    const d = distFt(t, tokens[tid]);
+    if (a.rng != null && d > a.rng) return aimNote(`Too far: ${tokens[tid].name} is ${d} ft away. ${a.it.n} reaches ${a.rng} ft.`);
+    endAim(); target = tid; doAction(a.id, a.it, a.how); target = null; renderTokens(); return;
+  }
+  if (a.k === "move") {
+    const X = Math.floor(p.x / gp), Y = Math.floor(p.y / gp), d = Math.max(Math.abs(X - t.x), Math.abs(Y - t.y)) * 5;
+    if (d > a.rng) return aimNote(`Too far: ${d} ft. ${a.it.n} reaches ${a.rng} ft.`);
+    endAim(); doAction(a.id, a.it, a.how, { moveTo: { x: X, y: Y } }); return;
+  }
+  const hit = inArea(a, t, p);
+  if (a.k === "area" && a.rng != null) {
+    const d = Math.max(0, Math.round(Math.max(Math.abs(hit.cx - (t.x + s / 2)), Math.abs(hit.cy - (t.y + s / 2))) - s / 2)) * 5;
+    if (d > a.rng) return aimNote(`Too far: ${d} ft. ${a.it.n} reaches ${a.rng} ft.`);
+  }
+  endAim(); doAction(a.id, a.it, a.how, { tgts: hit.ids, shape: hit.shape });
+}
+function renderAim() {
+  const svg = $("aimsvg"); if (!svg) return; svg.textContent = "";
+  let bar = $("aimbar");
+  if (!aim) { if (bar) bar.hidden = true; document.querySelectorAll(".tok.aimhov").forEach(x => x.classList.remove("aimhov")); return; }
+  const t = tokens[aim.id]; if (!t || t.map !== active) { if (bar) bar.hidden = true; return; }
+  if (!bar) {
+    bar = el("div"); bar.id = "aimbar"; const tx = el("span", "aimtx"), w = el("span", "aimwarn"), x = el("button", null, "Cancel");
+    x.onclick = () => endAim(); bar.append(tx, w, x); stage.append(bar);
+  }
+  bar.hidden = false;
+  const how = { unit: "click a creature", area: "click where it lands", cube: "click the side it blasts out of", move: "click the square to land on" }[aim.k];
+  bar.querySelector(".aimtx").textContent = `${aim.it.n}: ${how}` + (aim.rng ? ` (${aim.rng} ft)` : "") + ". Esc or right-click to cancel.";
+  const gp = g(), s = t.size || 1, cx = (t.x + s / 2) * gp, cy = (t.y + s / 2) * gp, col = myColor();
+  if (aim.rng && aim.k !== "cube") svg.append(sv("circle", { cx, cy, r: (aim.rng / 5 + s / 2) * gp, fill: col, "fill-opacity": 0.06, stroke: col, "stroke-width": 4, "stroke-dasharray": "14 10" }));
+  document.querySelectorAll(".tok.aimhov").forEach(x => x.classList.remove("aimhov"));
+  if (!aimP) return;
+  if (aim.k === "unit") { const tid = tokenAt(aimP); if (tid && tokEls[tid]) tokEls[tid].classList.add("aimhov"); return; }
+  if (aim.k === "move") { const X = Math.floor(aimP.x / gp), Y = Math.floor(aimP.y / gp); svg.append(sv("rect", { x: X * gp + 3, y: Y * gp + 3, width: gp - 6, height: gp - 6, rx: 8, fill: col, "fill-opacity": 0.25, stroke: col, "stroke-width": 5 })); return; }
+  const hit = inArea(aim, t, aimP), gm = shapeGeom(Object.assign({ ang: 0 }, hit.shape));
+  svg.append(sv(gm.el, Object.assign({ fill: col, "fill-opacity": 0.22, stroke: col, "stroke-width": 5 }, gm.attrs)));
+  for (const k of hit.ids) if (tokEls[k]) tokEls[k].classList.add("aimhov");
+}
+stage.addEventListener("pointermove", e => { if (aim) { aimP = toWorld(e); renderAim(); } });
+stage.addEventListener("contextmenu", e => { if (aim) { e.preventDefault(); endAim(); } });
 function deathSaves(id, t) {
   const d = Object.assign({ s: 0, f: 0 }, t.ds), box = el("div", "ds");
   const line = (k, label) => {
@@ -1134,17 +1288,7 @@ let sealTimer = null, logReady = false, clockOffset = 0;
 /* Players get the Party box as its own small window over the map, top right; drag it by its title. The DM keeps it in the side panel. */
 if (!DM) (() => {
   const box = $("partybox"); stage.append(box); box.classList.add("floatbox");
-  let pos = null, d = null; try { pos = JSON.parse(localStorage.getItem("kt_partywin")); } catch (e) {}
-  const place = p => { if (!p) { box.style.left = box.style.top = box.style.right = ""; return; }
-    box.style.right = "auto"; box.style.left = Math.max(0, Math.min(stage.clientWidth - 80, p.x)) + "px"; box.style.top = Math.max(0, Math.min(stage.clientHeight - 40, p.y)) + "px"; };
-  place(pos); window.addEventListener("resize", () => place(pos));
-  const head = box.querySelector(".row.between"); head.classList.add("fhandle"); head.title = "Drag to move. Double-click to put it back.";
-  const mv = e => { if (!d) return; pos = { x: e.clientX - d.s.left - d.dx, y: e.clientY - d.s.top - d.dy }; place(pos); };
-  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); if (d && pos) try { localStorage.setItem("kt_partywin", JSON.stringify(pos)); } catch (e) {} d = null; };
-  head.addEventListener("pointerdown", e => { if (e.button || e.target.closest("button")) return; e.preventDefault(); const r = box.getBoundingClientRect();
-    d = { dx: e.clientX - r.left, dy: e.clientY - r.top, s: stage.getBoundingClientRect() };
-    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); });
-  head.addEventListener("dblclick", () => { pos = null; try { localStorage.removeItem("kt_partywin"); } catch (e) {} place(null); });
+  floatWin(box, "kt_partywin", box.querySelector(".row.between"), "Party");
 })();
 /* The candle rail can be dragged anywhere over the map. Each person's spot is kept in their own browser; double-click the grip to put it back. */
 (() => {
@@ -1269,6 +1413,8 @@ function renderMarks() {
   }
 }
 function renderShop() {
+  // A card a player opened by walking up closes when they walk away or change map; it used to stay up across town.
+  if (!DM && shopLocal) { const d0 = (window.KT_SHOPS || []).find(x => x.id === shopLocal); if (!d0 || !nearShop(d0)) { shopLocal = null; if (!shop.open) { $("shop").hidden = true; shopSeen = null; } } }
   const m = $("shop"), def = (window.KT_SHOPS || []).find(x => x.id === (shopLocal || shop.open));
   $("shopbtn").hidden = !def;
   if (!def) { m.hidden = true; shopSeen = null; return; }
@@ -1393,23 +1539,21 @@ function invWear(id, k, on) {
 }
 /* The Inventory window: one tab per character and one for the party stash.
    It redraws only when inventory data changes, so a half-typed item or an open Give row survives token moves. */
-let invEl = null, invTab = null, invGiveKey = null, invSig = "", invShown = true, invPicked = false;
-try { invShown = localStorage.getItem("kt_inv") !== "0"; } catch (e) {}
-const canTouch = o => DM || o === "stash" || o === meId;
-function invToggle(v) { invShown = v; try { localStorage.setItem("kt_inv", v ? "1" : "0"); } catch (e) {} invSig = ""; renderInv(); }
+/* The Inventory section of the side panel: one tab per character and one for the party stash.
+   It redraws only when inventory data changes, so a half-typed item or an open Give row survives token moves. */
+let invEl = null, invTab = null, invGiveKey = null, invSig = "", invPicked = false;
+const canTouch = o => DM || (!!meId && !!tokens[meId] && (o === "stash" || o === meId));   // watchers only look
+function invShow(id) { invTab = id; invPicked = true; invGiveKey = null; invSig = ""; renderInv(); const b = $("invbox"); if (b) b.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
 function renderInv() {
-  const btn = $("invbtn"); if (btn) btn.classList.toggle("on", invShown);
+  const box = $("invbox"); if (!box) return;
   if (!invEl) {
-    invEl = el("section", "box floatbox invwin"); const head = el("div", "row between");
-    const x = el("button", "mini", "×"); x.title = "Close. The Inventory button at the top opens it again."; x.onclick = () => invToggle(false);
-    head.append(el("h2", null, "Inventory"), x);
+    invEl = box;
     const add = el("input", "goldin wide invadd"); add.placeholder = "Add an item: type its name, press Enter";
     add.onkeydown = e => { if (e.key === "Enter" && add.value.trim() && invTab && canTouch(invTab)) { invAdd(invTab, { n: add.value.trim() }); add.value = ""; } };
-    invEl.append(head, el("div", "invtabs"), el("div", "invsum"), el("div", "invlist"), add);
-    stage.append(invEl); floatWin(invEl, "kt_invwin", head);
+    box.append(el("h2", null, "Inventory"), el("div", "invtabs"), el("div", "invsum"), el("div", "invlist"), add);
   }
-  invEl.hidden = !invShown; if (!invShown) return;
   const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
+  box.hidden = !pcs.length; if (!pcs.length) return;
   const owners = pcs.map(([id]) => id).concat("stash");
   if (!invPicked && !DM && tokens[meId]) invTab = meId;            // a player starts on their own character until they pick a tab
   if (!owners.includes(invTab)) invTab = !DM && tokens[meId] ? meId : owners[0];
@@ -1468,7 +1612,7 @@ const spentNow = () => thisSession().filter(e => e.d < 0).reduce((a, e) => a - e
 function renderPurse() {      // everyone sees it; only the DM changes rations or starts a new session
   if (!purseEl) {
     purseEl = el("section", "box floatbox purse"); const head = el("div", "row between"); head.append(el("h2", null, "Purse"));
-    purseEl.append(head, el("div", "pursebody")); stage.append(purseEl); floatWin(purseEl, "kt_purse", head);
+    purseEl.append(head, el("div", "pursebody")); stage.append(purseEl); floatWin(purseEl, "kt_purse", head, "Purse");
   }
   const psig = JSON.stringify([partyGold, rations, sessStart, ledger, DM]);
   if (psig === purseSig) return; purseSig = psig;
@@ -1550,7 +1694,7 @@ function renderParty() {
     }
     const nItems = Object.values(t.items || {}).reduce((n, x) => n + qty(x), 0);
     const pk = el("button", "plink packlink", `Inventory (${nItems})`); pk.title = "Open " + t.name + "'s inventory";
-    pk.onclick = () => { invTab = id; invPicked = true; invGiveKey = null; invToggle(true); };
+    pk.onclick = () => invShow(id);
     row.append(pk);
     if (edit) {
       const eb = el("button", "plink", partyEdit === id ? "Done" : "Edit");
@@ -1645,7 +1789,7 @@ function renderMapSel() {
 if (DM) {
   $("buildtag").textContent = "Build " + BUILD + ". If this number doesn't change after an update, press Ctrl+Shift+R.";
   $("mapsel").onchange = e => R.child("active").set(e.target.value);
-  for (const d of window.KT_SHOPS || []) { const o = el("option", null, d.name); o.value = d.id; $("shopsel").append(o); }
+  for (const d of window.KT_SHOPS || []) { if (!d.items) continue; const o = el("option", null, d.name); o.value = d.id; $("shopsel").append(o); }   // places with nothing to sell (the manor) can't be forced open
   $("roambtn").onclick = () => R.child("roam").set(!roam);
   $("lockbtn").onclick = () => R.child("movelock").set(!moveLock);
   $("shopsel").onchange = e => { shopLocal = null; R.child("shop/open").set(e.target.value || null); };
@@ -1711,7 +1855,7 @@ async function shrink(file, max, type) {
 }
 
 /* ---------- wiring ---------- */
-function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); renderParty(); renderShop(); renderMarks(); }
+function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); renderParty(); renderShop(); renderMarks(); renderAim(); }
 async function seed() {
   const s = await R.child("seeded").once("value");
   if (!s.val()) { await R.update({ maps: PRESET_MAPS, tokens: PRESET_TOKENS, active: "drains", curtain: false, turn: { on: false }, seeded: true, seedv: SEED_V }); return; }
@@ -1747,7 +1891,8 @@ firebase.auth().signInAnonymously().then(async () => {
   R.child("roam").on("value", s => { roam = !!s.val(); if (DM) $("roambtn").classList.toggle("on", roam); pickMap(); renderParty(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
   $("shopbtn").onclick = () => { $("shop").hidden = false; renderShop(); };
-  $("invbtn").onclick = () => { if (!invShown) invPicked = false; invToggle(!invShown); };
+  $("winbtn").onclick = e => { e.stopPropagation(); const m = $("winmenu"); m.hidden = !m.hidden; $("winbtn").classList.toggle("on", !m.hidden); renderWinMenu(); };
+  document.addEventListener("pointerdown", e => { const m = $("winmenu"); if (m && !m.hidden && !e.target.closest("#winmenu,#winbtn")) { m.hidden = true; $("winbtn").classList.remove("on"); } });
   R.child("shop").on("value", s => { shop = s.val() || {}; if (DM) $("shopsel").value = shop.open || ""; renderShop(); });
   R.child("tokens").on("value", s => {
     tokens = s.val() || {};

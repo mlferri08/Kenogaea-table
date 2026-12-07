@@ -8,6 +8,8 @@
      free  feature key that lets this spell be cast once without a slot
      ritual true: can be cast as a ritual (10 extra minutes, no slot)
      ts    weapon attack that True Strike can upgrade      graze  damage dealt on a miss (Graze mastery)
+     tg    how it is aimed: { area: radius ft } a sphere at a point, { cube: ft } out of the caster, { move: ft } teleport;
+           without it, attacks and save spells aim at one creature, the rest need no target
      acset AC while the spell lasts (Mage Armor)
      auto  { n, dmg } automatic hits (Magic Missile darts)   text  what happens, for spells with no roll */
 window.KT_ACTIONS = {
@@ -23,7 +25,7 @@ window.KT_ACTIONS = {
     { g: "1st level", n: "Catapult", lvl: 1, save: "DEX", dmg: "3d8", type: "bludgeoning", rng: "60 ft", cost: "A", text: "A 1–5 lb object flies in a line. The first creature in its path takes the damage on a failed save." },
     { g: "1st level", n: "Sanctuary", lvl: 1, save: "WIS", rng: "30 ft", cost: "BA", text: "Anyone attacking the warded creature must pass the save or pick a new target." },
     { g: "1st level", n: "Magic Missile", lvl: 1, auto: { n: 3, dmg: "1d4+1" }, type: "force", rng: "120 ft", cost: "A", text: "Three darts that always hit. Split them between targets if you like." },
-    { g: "1st level", n: "Thunderwave", lvl: 1, save: "CON", dmg: "2d8", type: "thunder", rng: "self, 15-ft cube", cost: "A", text: "Half damage on a successful save. A failed save also pushes the creature 10 ft away." },
+    { g: "1st level", n: "Thunderwave", lvl: 1, tg: { cube: 15 }, save: "CON", dmg: "2d8", type: "thunder", rng: "self, 15-ft cube", cost: "A", text: "Half damage on a successful save. A failed save also pushes the creature 10 ft away." },
     { g: "1st level", n: "Snare", lvl: 1, save: "DEX", rng: "touch", cost: "1 min", text: "A hidden trap, 8 hours. A creature that walks in and fails the save is Restrained and hoisted up." },
     { g: "Features", n: "Tinker's Magic", feat: "tinker", cost: "A", text: "Makes one item from the Tinker's Magic list within 5 ft. It vanishes on a long rest." },
     { g: "Features", n: "Giant Stature", feat: "giant", cost: "BA", text: "1 minute: your armor enlarges. Reach +5 ft, and you become Large if there is room." },
@@ -46,7 +48,7 @@ window.KT_ACTIONS = {
     { g: "1st level", n: "Mage Armor", lvl: 1, acset: 14, cost: "A", rng: "touch", text: "8 hours: your AC becomes 14 (13 + DEX). The table sets it, and puts it back when you end it or take a long rest." },
     { g: "1st level", n: "Detect Magic", lvl: 1, ritual: true, free: "el", cost: "A", rng: "self", text: "Concentration, 10 minutes: sense magic within 30 ft." },
     { g: "1st level", n: "Comprehend Languages", lvl: 1, ritual: true, free: "mi", cost: "A", rng: "self", text: "1 hour: understand any spoken or written language." },
-    { g: "2nd level", n: "Misty Step", lvl: 2, cost: "BA", rng: "self", text: "Teleport up to 30 ft to a space you can see." },
+    { g: "2nd level", n: "Misty Step", lvl: 2, tg: { move: 30 }, cost: "BA", rng: "self", text: "Teleport up to 30 ft to a space you can see." },
     { g: "2nd level", n: "Suggestion", lvl: 2, save: "WIS", rng: "30 ft", cost: "A", text: "Concentration, up to 8 hours: on a failed save the creature follows a reasonable-sounding course of action." },
     { g: "2nd level", n: "Detect Thoughts", lvl: 2, save: "WIS", rng: "self", cost: "A", text: "Concentration, 1 minute: read surface thoughts within 30 ft. Probing deeper calls for the save." },
     { g: "2nd level", n: "Locate Object", lvl: 2, cost: "A", rng: "self", text: "Concentration, 10 minutes: sense the direction to an object you know, within 1,000 ft." },
@@ -64,7 +66,7 @@ window.KT_ACTIONS = {
     { g: "1st level", n: "Chromatic Orb", lvl: 1, hit: 5, dmg: "3d8", type: "acid, cold, fire, lightning, poison or thunder (pick one)", rng: "90 ft", cost: "A" },
     { g: "1st level", n: "Magic Missile", lvl: 1, free: "mi", auto: { n: 3, dmg: "1d4+1" }, type: "force", rng: "120 ft", cost: "A", text: "Three darts that always hit. Split them between targets if you like." },
     { g: "1st level", n: "Detect Magic", lvl: 1, ritual: true, free: "el", cost: "A", rng: "self", text: "Concentration, 10 minutes: sense magic within 30 ft." },
-    { g: "2nd level", n: "Shatter", lvl: 2, save: "CON", dmg: "3d8", type: "thunder", rng: "60 ft", cost: "A", text: "Every creature in a 10-ft radius. Half damage on a successful save." },
+    { g: "2nd level", n: "Shatter", lvl: 2, tg: { area: 10 }, save: "CON", dmg: "3d8", type: "thunder", rng: "60 ft", cost: "A", text: "Every creature in a 10-ft radius. Half damage on a successful save." },
     { g: "2nd level", n: "Chromatic Orb (2nd-level slot)", lvl: 2, hit: 5, dmg: "4d8", type: "acid, cold, fire, lightning, poison or thunder (pick one)", rng: "90 ft", cost: "A" },
     { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." }
   ] }

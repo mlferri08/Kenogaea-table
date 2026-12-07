@@ -399,3 +399,42 @@ body:not(.dm) .invwin{bottom:56px}
 .invto .dim{font-size:12px;margin-right:4px}
 .invempty{font-size:13px;margin:4px 0}
 .packlink{margin-top:6px;width:100%}
+/* aiming */
+#aimbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:40;display:flex;gap:10px;align-items:center;background:rgba(20,14,10,.95);border:1px solid var(--flame);border-radius:999px;padding:4px 6px 4px 14px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.6);max-width:90%}
+#aimbar .aimwarn{color:#ff8a7a;font-weight:700}
+#aimbar .aimwarn:empty{display:none}
+#aimbar button{min-height:26px;padding:0 10px}
+#stage.aiming,#stage.aiming .tok{cursor:crosshair}
+.tok.aimhov{outline:5px solid var(--flame);outline-offset:4px}
+.tok.stand.aimhov{outline:none}.tok.stand.aimhov .base{box-shadow:0 0 0 5px var(--flame)}
+.tok.stand.flat.aimhov img.body{filter:drop-shadow(0 0 6px var(--flame)) drop-shadow(0 0 6px var(--flame))}
+.etabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 2px}
+.etab{min-height:30px;padding:2px 12px;border-radius:999px;font-size:13px}
+.etab.on{background:#3a2c18;border-color:var(--brass);color:#f3e6c4;font-weight:700}
+.abtn.aimon{border-color:var(--flame);box-shadow:0 0 0 2px var(--flame)}
+.hint.aiming{color:var(--flame);font-weight:700}
+#rulerbtn.on{border-color:var(--flame);color:var(--flame)}
+#stage.ruling,#stage.ruling .tok{cursor:crosshair}
+/* fallen: enemies skull, characters a badge */
+.tok.down:not(.pcdown)::after{filter:drop-shadow(0 0 6px rgba(200,30,30,.95)) drop-shadow(0 2px 3px #000)}
+.tok.pcdown::after{content:none}
+.dmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--inv,1));z-index:3;pointer-events:none;white-space:nowrap;text-align:center;
+  background:rgba(22,48,92,.94);border:2px solid #9cc4ff;border-radius:10px;padding:2px 9px;color:#fff;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.7)}
+.dmark .dsp{display:block;font-size:12px;letter-spacing:1px;font-weight:700}
+.dmark.dead{background:rgba(25,22,22,.95);border-color:#bbb;color:#ddd}
+.tok.stand:not(.flat) .dmark{top:-15%}
+body.dm #invbox{order:-1}
+#invbox h2{margin-bottom:2px}
+#world{isolation:isolate}   /* token names stay under the floating windows */
+/* windows: shrink, hide, menu */
+.wmin{margin-left:auto;min-width:26px;font-size:14px;line-height:1}
+.floatbox .fhandle{gap:6px}
+.floatbox.min>*:not(.fhandle){display:none!important}
+.floatbox.min{width:auto!important;min-width:150px;max-height:none}
+.floatbox.userhid{display:none!important}
+.winwrap{position:relative;align-self:center}
+#winmenu{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:280px;background:#1a1410;border:1px solid var(--brass);border-radius:10px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.7);color:var(--ink);font-size:14px}
+#winmenu .wrow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+#winmenu .wrow button{min-height:26px;padding:0 10px;font-size:12px}
+#winmenu p{font-size:12px;margin:8px 0}
+#winmenu .main{width:100%}
