@@ -92,3 +92,11 @@ window.KT_SHOPS = [
           "Robbers in the Wickfield. Posted by the Watch. Fresh graves are being dug up for what's in them. Pay: 250 gp.",
           "Take a notice down and bring it back with proof."] }
 ];
+
+/* Portals: a two-way door between two maps. A player whose token is within 15 ft clicks it to step through;
+   the DM's click sends every character on that map through and follows them. */
+window.KT_PORTALS = [
+  { id: "cael-door", name: "Cael's door",
+    a: { map: "sw-zoffice", x: 5.5, y: 5.5, label: "To Cael's manor" },
+    b: { map: "ll-keep", x: 91.5, y: 60.5, label: "To Cael's workshop" } }
+];

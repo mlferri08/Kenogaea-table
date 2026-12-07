@@ -352,3 +352,6 @@ body.dm #selbox{order:-1}
 .tok.down::after{content:"💀";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--sz,80px) * .62);line-height:1;pointer-events:none;filter:drop-shadow(0 2px 3px #000);z-index:2}
 .tok.stand.down img.body{filter:grayscale(1) brightness(.5)}
 .tok.stand:not(.flat).down::after{top:-20%}
+.shopmark.portal .coin{border-color:#7d6bd6;color:#b9a8ff;background:radial-gradient(circle,#2a1f55 0,#120d22 70%);box-shadow:0 0 0 4px rgba(125,107,214,.25),0 0 14px rgba(125,107,214,.7)}
+.shopmark.portal.near .coin{border-color:#cdbfff;color:#fff}
+.shopmark.portal .lbl{border-color:#7d6bd6}

@@ -1235,6 +1235,22 @@ function renderMarks() {
     b.onclick = () => { if (!nearShop(d)) return; shopLocal = d.id; $("shop").hidden = false; renderShop(); if (!DM && meId && tokens[meId]) R.child("tokens/" + meId + "/seen/" + d.id).set(true); };
     marksEl.append(b);
   }
+  for (const p of window.KT_PORTALS || []) for (const [here, there] of [[p.a, p.b], [p.b, p.a]]) {
+    if (here.map !== active) continue;
+    const near = nearShop(here), b = el("button", "shopmark portal" + (near ? " near" : ""));
+    b.style.left = here.x * gp_ + "px"; b.style.top = here.y * gp_ + "px";
+    b.append(el("span", "coin", "◉")); if (near) b.append(el("span", "lbl", here.label || p.name));
+    b.title = DM ? "Send every character on this map through, and follow them" : near ? "Step through" : "Walk closer.";
+    b.addEventListener("pointerdown", e => e.stopPropagation());
+    b.onclick = () => {
+      if (!nearShop(here)) return;
+      const pcs = Object.keys(tokens).filter(id => tokens[id].kind === "pc").sort();
+      const spot = id => { const k = pcs.indexOf(id); return { map: there.map, x: Math.round(there.x) + 1 + (k % 3), y: Math.round(there.y) + Math.floor(k / 3) }; };
+      if (DM) { for (const id of pcs) if (tokens[id].map === here.map) upd("tokens/" + id, spot(id)); R.child("active").set(there.map); }
+      else if (tokens[meId]) upd("tokens/" + meId, spot(meId));
+    };
+    marksEl.append(b);
+  }
 }
 function renderShop() {
   const m = $("shop"), def = (window.KT_SHOPS || []).find(x => x.id === (shopLocal || shop.open));
