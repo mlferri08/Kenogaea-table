@@ -341,3 +341,7 @@ body:not(.dm) #turnbox{display:none}
 /* dead: a skull where the flame would be */
 .cdl.out .flame,.cdl.out.act .flame{opacity:1;width:auto;height:22px;margin:0 0 -2px;background:none;box-shadow:none;border-radius:0;animation:none;filter:none}
 .cdl.out .flame::before{content:"💀";font-size:17px;line-height:22px}
+/* merchants: visited ones dim for that player, new ones carry a question mark */
+.shopmark.seen .coin{opacity:.5}
+.shopmark.seen.near .coin{opacity:.8}
+.shopmark .newq{width:18px;height:18px;margin-left:-12px;margin-top:-18px;border-radius:50%;display:grid;place-items:center;background:var(--flame);color:#1a1410;font-weight:800;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.7)}

@@ -1225,12 +1225,14 @@ function renderMarks() {
   marksEl.textContent = ""; const gp_ = g();
   for (const d of window.KT_SHOPS || []) {
     if (d.map !== active) continue;
-    const near = nearShop(d), b = el("button", "shopmark" + (near ? " near" : ""));
+    const me = !DM && meId && tokens[meId], been = !!(me && me.seen && me.seen[d.id]);   // per player: have I looked in here before?
+    const near = nearShop(d), b = el("button", "shopmark" + (near ? " near" : "") + (been ? " seen" : ""));
     b.style.left = d.x * gp_ + "px"; b.style.top = d.y * gp_ + "px";
-    b.append(el("span", "coin", d.icon || "¤")); if (near) b.append(el("span", "lbl", d.name));
+    b.append(el("span", "coin", d.icon || "¤")); if (me && !been) { const q = el("span", "newq", "?"); q.title = "You haven't been here yet"; b.append(q); }
+    if (near) b.append(el("span", "lbl", d.name));
     b.title = near ? "Take a look" : "Walk closer to see what this is.";
     b.addEventListener("pointerdown", e => e.stopPropagation());
-    b.onclick = () => { if (!nearShop(d)) return; shopLocal = d.id; $("shop").hidden = false; renderShop(); };
+    b.onclick = () => { if (!nearShop(d)) return; shopLocal = d.id; $("shop").hidden = false; renderShop(); if (!DM && meId && tokens[meId]) R.child("tokens/" + meId + "/seen/" + d.id).set(true); };
     marksEl.append(b);
   }
 }
