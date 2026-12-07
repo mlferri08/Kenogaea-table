@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
    Only hashes of the keys are kept here. This keeps people in their own seat; it is not real security: the database is still open to anyone on the page. */
 const cyrb = (str, seed) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return 4294967296 * (2097151 & h2) + (h1 >>> 0); };
 const keyHash = k => cyrb(k, 7).toString(36) + "-" + cyrb(k, 911).toString(36);
-const ACCESS = {"1ctdxz151nd-13od615eeru":"dm","26o1mrd3tit-1ihpqdfdjq4":"pc-bahookie","24ovjafzejx-20zmw3nlu31":"pc-brandolf","1dvwoufhqem-254z68cd9c1":"pc-meep","mlfrw86k72-ul3i92n8z1":"pc-adam"};
+const ACCESS = {"1ctdxz151nd-13od615eeru":"dm","26o1mrd3tit-1ihpqdfdjq4":"pc-bahookie","24ovjafzejx-20zmw3nlu31":"pc-brandolf","1dvwoufhqem-254z68cd9c1":"pc-meep","1s3w40ej0wc-1cwgsc73uxl":"pc-meep","mlfrw86k72-ul3i92n8z1":"pc-adam"};
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);      // local test copies keep the old ?dm and character picker
 const QS = new URLSearchParams(location.search);
 let myKey = QS.get("k") || "";
