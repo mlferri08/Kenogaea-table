@@ -860,8 +860,8 @@ function actionsPanel(id, t) {
 const dmgWait = {};
 function floatWin(box, key, handle) {
   let pos = null, d = null; try { pos = JSON.parse(localStorage.getItem(key)); } catch (e) {}
-  const place = p => { if (!p) { box.style.left = box.style.top = box.style.right = ""; return; }
-    box.style.right = "auto"; box.style.left = Math.max(0, Math.min(stage.clientWidth - 80, p.x)) + "px"; box.style.top = Math.max(0, Math.min(stage.clientHeight - 40, p.y)) + "px"; };
+  const place = p => { if (!p) { box.style.left = box.style.top = box.style.right = box.style.bottom = ""; return; }
+    box.style.right = box.style.bottom = "auto"; box.style.left = Math.max(0, Math.min(stage.clientWidth - 80, p.x)) + "px"; box.style.top = Math.max(0, Math.min(stage.clientHeight - 40, p.y)) + "px"; };
   place(pos); window.addEventListener("resize", () => place(pos));
   handle.classList.add("fhandle"); handle.title = "Drag to move. Double-click to put it back.";
   const mv = e => { if (!d) return; pos = { x: e.clientX - d.s.left - d.dx, y: e.clientY - d.s.top - d.dy }; place(pos); };
@@ -1391,24 +1391,75 @@ function invWear(id, k, on) {
   if (on && t.buff && t.buff.ac && r.armor != null) R.child("rolls").push({ who: t.name, expr: t.buff.ac.n + " ends", detail: "Armor went on.", total: "Ended", nat: null, sec: false, t: NOW });
   upd("tokens/" + id, Object.assign(up, acPatch(id, items, t.buff && t.buff.ac)));
 }
-function invRow(o, k, it, can) {
-  const r = ruleOf(it), li = el("div", "pitem" + (it.eq ? " eq" : "")), tx = el("span");
-  tx.append(el("b", "r-" + (it.r || "common"), it.n + (qty(it) > 1 ? "  ×" + qty(it) : "")));
-  if (it.eq) tx.append(el("small", "eqtag", r.kind === "shield" ? "In hand" : "Worn"));
-  if (it.d) tx.append(el("small", null, it.d));
-  li.append(tx); if (!can) return li;
-  const bt = el("span", "pbtns");
-  if (o !== "stash" && (r.heal || r.use)) { const u = el("button", "mini", r.heal ? "Drink" : "Use"); u.title = r.heal ? `Heals ${r.heal} and uses one up` : "Uses one up"; u.onclick = () => invUse(o, k); bt.append(u); }
-  if (o !== "stash" && (r.armor != null || r.bonus)) { const w = el("button", "mini" + (it.eq ? " on" : ""), it.eq ? "Take off" : r.kind === "shield" ? "Hold" : "Wear"); w.onclick = () => invWear(o, k, !it.eq); bt.append(w); }
-  const gv = el("select", "mini givesel"); gv.setAttribute("aria-label", "Give " + it.n); gv.append(new Option("Give…", ""));
-  for (const [pid, pt] of Object.entries(tokens)) if (pt.kind === "pc" && pt.map !== "offstage" && pid !== o) gv.append(new Option(pt.name, pid));
-  if (o !== "stash") gv.append(new Option("Party stash", "stash"));
-  gv.onchange = () => { if (gv.value) invGive(o, k, gv.value); };
-  const x = el("button", "mini", "×"); x.title = qty(it) > 1 ? "Throw one away" : "Throw it away"; x.onclick = () => invTake(o, k, 1);
-  bt.append(gv, x); li.append(bt); return li;
+/* The Inventory window: one tab per character and one for the party stash.
+   It redraws only when inventory data changes, so a half-typed item or an open Give row survives token moves. */
+let invEl = null, invTab = null, invGiveKey = null, invSig = "", invShown = true, invPicked = false;
+try { invShown = localStorage.getItem("kt_inv") !== "0"; } catch (e) {}
+const canTouch = o => DM || o === "stash" || o === meId;
+function invToggle(v) { invShown = v; try { localStorage.setItem("kt_inv", v ? "1" : "0"); } catch (e) {} invSig = ""; renderInv(); }
+function renderInv() {
+  const btn = $("invbtn"); if (btn) btn.classList.toggle("on", invShown);
+  if (!invEl) {
+    invEl = el("section", "box floatbox invwin"); const head = el("div", "row between");
+    const x = el("button", "mini", "×"); x.title = "Close. The Inventory button at the top opens it again."; x.onclick = () => invToggle(false);
+    head.append(el("h2", null, "Inventory"), x);
+    const add = el("input", "goldin wide invadd"); add.placeholder = "Add an item: type its name, press Enter";
+    add.onkeydown = e => { if (e.key === "Enter" && add.value.trim() && invTab && canTouch(invTab)) { invAdd(invTab, { n: add.value.trim() }); add.value = ""; } };
+    invEl.append(head, el("div", "invtabs"), el("div", "invsum"), el("div", "invlist"), add);
+    stage.append(invEl); floatWin(invEl, "kt_invwin", head);
+  }
+  invEl.hidden = !invShown; if (!invShown) return;
+  const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
+  const owners = pcs.map(([id]) => id).concat("stash");
+  if (!invPicked && !DM && tokens[meId]) invTab = meId;            // a player starts on their own character until they pick a tab
+  if (!owners.includes(invTab)) invTab = !DM && tokens[meId] ? meId : owners[0];
+  const sig = JSON.stringify([invTab, invGiveKey, meId, stash, pcs.map(([id, t]) => [id, t.name, t.ac, t.items || null, !!(t.buff && t.buff.ac)])]);
+  if (sig === invSig) return; invSig = sig;
+  const tabs = invEl.querySelector(".invtabs"); tabs.textContent = "";
+  for (const o of owners) {
+    const n = Object.values(invOf(o)).reduce((a, x) => a + qty(x), 0);
+    const b = el("button", "invtab" + (o === invTab ? " on" : "") + (o === meId ? " me" : ""), (o === "stash" ? "Party stash" : tokens[o].name.split(" ")[0]) + (n ? ` (${n})` : ""));
+    b.onclick = () => { invTab = o; invPicked = true; invGiveKey = null; renderInv(); }; tabs.append(b);
+  }
+  const can = canTouch(invTab), sum = invEl.querySelector(".invsum");
+  if (invTab === "stash") sum.textContent = "Shared by the party. Anyone can hand something out.";
+  else {
+    const t = tokens[invTab], worn = Object.values(t.items || {}).filter(x => x.eq).map(x => x.n);
+    sum.textContent = `AC ${t.ac ?? "?"}` + (worn.length ? " · wearing " + worn.join(", ") : "") + (t.buff && t.buff.ac ? " · " + t.buff.ac.n : "") + (can ? "" : " · you can look, not touch");
+  }
+  invEl.querySelector(".invadd").hidden = !can;
+  const list = invEl.querySelector(".invlist"); list.textContent = "";
+  const items = Object.entries(invOf(invTab));
+  if (!items.length) list.append(el("p", "dim invempty", invTab === "stash" ? "Nothing in the stash. In a shop, set Buying for to Party stash, or give an item here." : "Nothing here yet. Items bought in shops land here."));
+  for (const [k, it] of items) list.append(invItem(invTab, k, it, can));
+}
+function invItem(o, k, it, can) {
+  const r = ruleOf(it), row = el("div", "invitem" + (it.eq ? " eq" : ""));
+  const nm = el("div", "invname"); nm.append(el("b", "r-" + (it.r || "common"), it.n));
+  if (qty(it) > 1) nm.append(el("span", "invq", "×" + qty(it)));
+  if (it.eq) nm.append(el("span", "eqtag", r.kind === "shield" ? "in hand" : "worn"));
+  row.append(nm); if (it.d) row.append(el("small", "invd", it.d));
+  if (!can) return row;
+  const bt = el("div", "invbtns");
+  if (o !== "stash" && (r.heal || r.use)) { const u = el("button", "main", r.heal ? `Drink (${r.heal} HP)` : "Use one"); u.onclick = () => invUse(o, k); bt.append(u); }
+  if (o !== "stash" && (r.armor != null || r.bonus)) {
+    const w = el("button", it.eq ? "on" : "", it.eq ? "Take off" : r.kind === "shield" ? "Hold" : "Wear");
+    w.title = r.armor != null ? `AC ${r.armor} + DEX${r.dex < 99 ? " (max " + r.dex + ")" : ""}` : `+${r.bonus} AC`;
+    w.onclick = () => invWear(o, k, !it.eq); bt.append(w);
+  }
+  const g = el("button", invGiveKey === k ? "on" : "", "Give"); g.onclick = () => { invGiveKey = invGiveKey === k ? null : k; renderInv(); };
+  const d = el("button", null, qty(it) > 1 ? "Drop one" : "Drop"); d.onclick = () => { if (d.dataset.arm) invTake(o, k, 1); else { d.dataset.arm = 1; d.textContent = "Sure? Click again"; } };
+  bt.append(g, d); row.append(bt);
+  if (invGiveKey === k) {
+    const to = el("div", "invto"); to.append(el("span", "dim", qty(it) > 1 ? "Give one to" : "Give to"));
+    for (const [pid, pt] of Object.entries(tokens)) if (pt.kind === "pc" && pt.map !== "offstage" && pid !== o) { const b = el("button", null, pt.name.split(" ")[0]); b.onclick = () => { invGiveKey = null; invGive(o, k, pid); }; to.append(b); }
+    if (o !== "stash") { const b = el("button", null, "Party stash"); b.onclick = () => { invGiveKey = null; invGive(o, k, "stash"); }; to.append(b); }
+    row.append(to);
+  }
+  return row;
 }
 /* ---------- the purse: a DM window with party gold, the ration pool and what was bought this session ---------- */
-let ledger = {}, rations = 0, sessStart = 0, purseEl = null, logOpen = false, partyGold = 0;   // partyGold: t/pool, the party's shared gold (they agreed to partyGold it, Dec 6)
+let ledger = {}, rations = 0, sessStart = 0, purseEl = null, logOpen = false, partyGold = 0, purseSig = "";   // partyGold: t/pool, the party's shared gold (they agreed to partyGold it, Dec 6)
 function logGold(id, d, why, extra) { if (!d) return; const t = tokens[id]; R.child("ledger").push(Object.assign({ id: id || "party", n: t ? t.name : "Party", d: Math.round(d * 100) / 100, why, t: NOW }, extra || {})); }
 const setPool = (v, why, id, extra) => {   // work out the change first: Firebase fires our own "value" listener inside set(), which updates partyGold at once
   const nv = Math.max(0, Math.round(v * 100) / 100), d = nv - partyGold; R.child("pool").set(nv); logGold(id || null, d, why, extra); };
@@ -1419,6 +1470,8 @@ function renderPurse() {      // everyone sees it; only the DM changes rations o
     purseEl = el("section", "box floatbox purse"); const head = el("div", "row between"); head.append(el("h2", null, "Purse"));
     purseEl.append(head, el("div", "pursebody")); stage.append(purseEl); floatWin(purseEl, "kt_purse", head);
   }
+  const psig = JSON.stringify([partyGold, rations, sessStart, ledger, DM]);
+  if (psig === purseSig) return; purseSig = psig;
   const body = purseEl.querySelector(".pursebody"), keepOpen = logOpen; body.textContent = "";
   const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
   const g = el("div", "pline"); g.append(el("span", "plab", "Party gold"), el("b", "pgold", gp(partyGold)));
@@ -1440,12 +1493,6 @@ function renderPurse() {      // everyone sees it; only the DM changes rations o
   for (const e of bought) { const li = el("li", "out"); li.append(el("span", "lgamt", gp(-e.d)), el("span", null, `${e.n}: ${e.item}` + (e.shop ? ` (${e.shop})` : ""))); ul.append(li); }
   if (!bought.length) ul.append(el("li", "dim", "Nothing yet."));
   body.append(ul);
-  body.append(el("h3", "psub", "Party stash"));
-  const sb = el("div", "pack stash"); const se = Object.entries(stash || {});
-  for (const [k, it] of se) sb.append(invRow("stash", k, it, true));
-  if (!se.length) sb.append(el("p", "dim", "Empty. Buy for the party stash in a shop, or give an item to it."));
-  if (DM) { const ai = el("input", "goldin wide"); ai.placeholder = "Add to the stash, then Enter"; ai.onkeydown = e => { if (e.key === "Enter" && ai.value.trim()) { invAdd("stash", { n: ai.value.trim() }); ai.value = ""; } }; sb.append(ai); }
-  body.append(sb);
   const det = el("details"); det.open = keepOpen; det.ontoggle = () => { logOpen = det.open; };
   const all = thisSession();
   det.append(el("summary", null, `Every gold change (${all.length})`));
@@ -1458,7 +1505,7 @@ function renderPurse() {      // everyone sees it; only the DM changes rations o
   if (DM) body.append(ns);
 }
 function renderParty() {
-  renderPurse();
+  renderPurse(); renderInv();
   const box = $("party"); box.textContent = "";
   const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
   for (const [id, t] of pcs) {
@@ -1501,11 +1548,9 @@ function renderParty() {
         el("small", "prest", f.reset === "short" ? "short rest" : "long rest"));
       row.append(fl);
     }
-    const items = Object.entries(t.items || {});
-    const pk = el("details", "pack"); pk.open = !!packOpen[id]; pk.ontoggle = () => { packOpen[id] = pk.open; };
-    pk.append(el("summary", null, `Pack (${items.reduce((n, [, x]) => n + qty(x), 0)})`));
-    for (const [k, it] of items) pk.append(invRow(id, k, it, edit));
-    if (edit) { const ai = el("input", "goldin wide"); ai.placeholder = "Add an item, then Enter"; ai.onkeydown = e => { if (e.key === "Enter" && ai.value.trim()) { invAdd(id, { n: ai.value.trim() }); ai.value = ""; } }; pk.append(ai); }
+    const nItems = Object.values(t.items || {}).reduce((n, x) => n + qty(x), 0);
+    const pk = el("button", "plink packlink", `Inventory (${nItems})`); pk.title = "Open " + t.name + "'s inventory";
+    pk.onclick = () => { invTab = id; invPicked = true; invGiveKey = null; invToggle(true); };
     row.append(pk);
     if (edit) {
       const eb = el("button", "plink", partyEdit === id ? "Done" : "Edit");
@@ -1696,12 +1741,13 @@ firebase.auth().signInAnonymously().then(async () => {
   });
   R.child("rations").on("value", s => { rations = +s.val() || 0; renderPurse(); });
   R.child("pool").on("value", s => { partyGold = +s.val() || 0; renderPurse(); renderShop(); });
-  R.child("stash").on("value", s => { stash = s.val() || {}; renderPurse(); });
+  R.child("stash").on("value", s => { stash = s.val() || {}; renderInv(); });
   R.child("ledger").on("value", s => { ledger = s.val() || {}; renderParty(); });
   R.child("sessstart").on("value", s => { sessStart = +s.val() || 0; renderParty(); });
   R.child("roam").on("value", s => { roam = !!s.val(); if (DM) $("roambtn").classList.toggle("on", roam); pickMap(); renderParty(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
   $("shopbtn").onclick = () => { $("shop").hidden = false; renderShop(); };
+  $("invbtn").onclick = () => { if (!invShown) invPicked = false; invToggle(!invShown); };
   R.child("shop").on("value", s => { shop = s.val() || {}; if (DM) $("shopsel").value = shop.open || ""; renderShop(); });
   R.child("tokens").on("value", s => {
     tokens = s.val() || {};

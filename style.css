@@ -377,3 +377,25 @@ body:not(.dm) .purse{top:10px}
 .eqtag{color:var(--brass);font-weight:700}
 .purse .stash .pitem:first-child{border-top:0}
 .purse .goldin.wide{width:100%;margin:6px 0 0}
+/* Inventory window */
+.barbtn{align-self:center;min-height:28px;padding:2px 12px;border-color:var(--brass);color:#f3e6c4;background:#1f1812}
+.barbtn.on{background:#3a2c18}
+.invwin{left:auto;right:10px;top:auto;bottom:56px;width:330px;max-height:62%}
+body:not(.dm) .invwin{bottom:56px}
+.invtabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.invtab{min-height:28px;padding:2px 10px;font-size:13px;border-radius:999px}
+.invtab.on{background:#3a2c18;border-color:var(--brass);color:#f3e6c4;font-weight:700}
+.invtab.me{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--brass)}
+.invsum{font-size:12px;color:var(--dim);margin-bottom:4px}
+.invlist{display:grid;gap:6px;margin-bottom:8px}
+.invitem{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(20,16,12,.6)}
+.invitem.eq{border-color:var(--brass);background:rgba(224,177,58,.08)}
+.invname{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.invq{font-weight:700;color:#f3e6c4}
+.invd{display:block;opacity:.75;font-size:12px;line-height:1.35;margin-top:2px}
+.invbtns,.invto{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.invbtns button,.invto button{min-height:28px;padding:2px 10px;font-size:13px}
+.invto{padding-top:6px;border-top:1px dashed var(--line);align-items:center}
+.invto .dim{font-size:12px;margin-right:4px}
+.invempty{font-size:13px;margin:4px 0}
+.packlink{margin-top:6px;width:100%}
