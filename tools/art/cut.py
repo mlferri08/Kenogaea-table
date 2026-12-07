@@ -23,12 +23,16 @@ isl=(cx[None,:]==cy[:,None]);
 if (isl[:30,:30]==(g[:30,:30]>120)).mean()<0.5: isl=~isl
 exp=np.where(isl,lt,dk); r=g/exp
 neutral=sat<=12
-bgL=isl&neutral&(r>0.5)&(r<1.08)                     # light square, maybe under a soft shadow
-ambD=(~isl)&(sat<=10)&(g>dk-32)&(g<dk+14)            # dark square: cannot tell from dark cloth
+m1=ndi.uniform_filter(g,7); m2=ndi.uniform_filter(g*g,7); sd=np.sqrt(np.maximum(m2-m1*m1,0))
+fx0=((np.arange(W)+ox)%px); fy0=((np.arange(H)+oy)%py)
+inner=(np.minimum(fx0,px-fx0)[None,:]>=4.5)&(np.minimum(fy0,py-fy0)[:,None]>=4.5)   # 7px window stays inside one cell
+flat=(sd<float(sys.argv[4]) if len(sys.argv)>4 else sd<5)|~inner                 # real checker is flat; drawn art is not
+bgL=isl&neutral&(r>0.66)&(r<1.08)&flat                     # light square, maybe under a soft shadow
+ambD=(~isl)&(sat<=10)&(g>dk-19)&(g<dk+14)&flat            # dark square: cannot tell from dark cloth
 # pixels near a cell edge are blends: treat as ambiguous too when neutral
 fx=((np.arange(W)+ox)%px); fy=((np.arange(H)+oy)%py)
 edge=(np.minimum(fx,px-fx)[None,:]<2.2)|(np.minimum(fy,py-fy)[:,None]<2.2)
-amb=(ambD|(edge&neutral&(g>dk-32)&(g<lt*1.08)))&~bgL
+amb=(ambD|(edge&neutral&(g>dk-19)&(g<lt*1.08)))&~bgL
 sure=~bgL&~amb
 sure=ndi.binary_opening(sure,iterations=1)
 lab,n=ndi.label(sure); sz=ndi.sum(sure,lab,range(1,n+1)); sure=np.isin(lab,1+np.where(sz>400)[0])
@@ -46,6 +50,13 @@ for k,sl in enumerate(ndi.find_objects(li),1):
     if n_>220 and n_/(h_*w_)>0.72 and 0.5<h_/w_<2: trapped[sl]|=m
 if trapped.any():
     fg&=~(trapped|(amb&ndi.binary_dilation(trapped,iterations=22)&~ndi.binary_dilation(sure,iterations=2)))
+# punch 3: dark squares left in gaps: a dark cell that is all "can't tell" with 3+ cleared light cells around it
+ci=np.floor((np.arange(W)+ox)/px).astype(int); cj=np.floor((np.arange(H)+oy)/py).astype(int)
+cid=cj[:,None]*(ci.max()+2)+ci[None,:]; ids=np.unique(cid); NC=ci.max()+2
+def frac(m): return dict(zip(ids,ndi.mean(m.astype(float),cid,ids)))
+fa=frac(amb|bgL); fb=frac(~fg); fd=frac(~isl)
+kill=[k for k in ids if fd[k]>0.5 and fa[k]>0.9 and sum(fb.get(k+d,1)>0.85 for d in (1,-1,NC,-NC))>=3]
+fg&=~np.isin(cid,kill)
 fg=ndi.binary_opening(fg,iterations=1)
 lab,n=ndi.label(fg); sz=ndi.sum(fg,lab,range(1,n+1)); fg=np.isin(lab,1+np.where(sz>sz.max()*0.02)[0])
 al=Image.fromarray((fg*255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.0))
