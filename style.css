@@ -328,3 +328,4 @@ button.pwhere{cursor:pointer}button.pwhere:hover{border-color:var(--brass)}.pwhe
 #toknames{position:absolute;left:0;top:0;z-index:100000;pointer-events:none}
 .tnm{position:absolute;transform:translate(-50%,2px);white-space:nowrap;background:rgba(0,0,0,.72);padding:0 .5em;border-radius:999px;font-weight:700;font-size:calc(13px * var(--inv,1));pointer-events:none}
 .tnm.hid{opacity:.5}
+#lockchip{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:30;background:rgba(20,16,14,.9);border:1px solid var(--flame);color:var(--flame);padding:.25em .9em;border-radius:999px;font-weight:700;pointer-events:none}

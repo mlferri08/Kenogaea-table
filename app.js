@@ -136,8 +136,9 @@ let fitted = null;
 /* ---------- helpers ---------- */
 const g = () => { const m = maps[active]; return m ? m.w / m.cols : 100; };
 const visible = t => t && (DM || !t.hidden);
-const canMove = (id, t) => DM || (t && t.kind === "pc" && id === meId);
-const canEdit = canMove;
+let moveLock = false;   // DM switch: players cannot move their tokens while it is on
+const canEdit = (id, t) => DM || (t && t.kind === "pc" && id === meId);
+const canMove = (id, t) => DM || (!moveLock && canEdit(id, t));
 const myColor = () => DM ? "#e5534b" : (tokens[meId] && tokens[meId].color) || "#e0b13a";
 const initials = n => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
 const dying = t => t.kind === "pc" && t.max > 0 && t.hp <= 0;
@@ -1418,6 +1419,7 @@ if (DM) {
   $("mapsel").onchange = e => R.child("active").set(e.target.value);
   for (const d of window.KT_SHOPS || []) { const o = el("option", null, d.name); o.value = d.id; $("shopsel").append(o); }
   $("roambtn").onclick = () => R.child("roam").set(!roam);
+  $("lockbtn").onclick = () => R.child("movelock").set(!moveLock);
   $("shopsel").onchange = e => { shopLocal = null; R.child("shop/open").set(e.target.value || null); };
   $("paybtn").onclick = () => {
     const n = parseFloat($("payamt").value); if (!(n > 0)) return; const up = {}, names = [];
@@ -1503,6 +1505,13 @@ firebase.auth().signInAnonymously().then(async () => {
   if (DM) { await seed(); await seedResources(); }
   R.child("maps").on("value", s => { maps = s.val() || {}; if (DM) renderMapSel(); applyMap(); pickMap(); });
   R.child("active").on("value", s => { gActive = s.val(); pickMap(true); });
+  R.child("movelock").on("value", s => {
+    moveLock = !!s.val();
+    if (DM) { $("lockbtn").classList.toggle("on", moveLock); $("lockbtn").textContent = moveLock ? "Movement locked" : "Lock movement"; }
+    let c = $("lockchip"); if (!c) { c = el("div", null, "Movement is locked"); c.id = "lockchip"; $("stage").append(c); }
+    c.hidden = !moveLock;
+    renderTokens();
+  });
   R.child("roam").on("value", s => { roam = !!s.val(); if (DM) $("roambtn").classList.toggle("on", roam); pickMap(); renderParty(); });
   R.child("curtain").on("value", s => { curtain = !!s.val(); applyCurtain(); });
   $("shopbtn").onclick = () => { $("shop").hidden = false; renderShop(); };
