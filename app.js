@@ -605,6 +605,11 @@ function renderSel() {
     rv.onclick = () => R.child("tokens/" + cur + "/hidden").set(!t.hidden);
     s.append(rv);
   }
+  if (t.buff && t.buff.ac) {
+    const bl = el("div", "initline"); bl.append(el("span", null, t.buff.ac.n + " is on"), el("b", null, "AC " + t.ac));
+    if (edit) { const off = el("button", null, "End it"); off.title = "Back to AC " + t.buff.ac.was; off.onclick = () => upd("tokens/" + id, { ac: t.buff.ac.was === "" ? null : t.buff.ac.was, buff: null }); bl.append(off); }
+    s.append(bl);
+  }
   if (edit) {   // initiative sits right under HP
     const il = el("div", "initline");
     il.append(el("span", null, "Initiative"), el("b", null, typeof t.init === "number" ? String(t.init) : "not rolled"));
@@ -716,6 +721,7 @@ function doAction(id, it, how) {
     if (featLeft(t, it.feat) < 1) { actNote(`${it.n} is used up until it recharges.`); return; }
     patch[`res/feats/${it.feat}/used`] = (t.res.feats[it.feat].used || 0) + 1;
   }
+  if (it.acset && !(t.buff && t.buff.ac)) { patch["buff/ac"] = { n: it.n, was: t.ac == null ? "" : t.ac }; patch.ac = it.acset; }   // Mage Armor: AC up until it ends
   const ek = { A: "a", BA: "b", R: "re" }[it.cost];
   if (turn.on && ek) { const eco = Object.assign({}, t.eco && t.eco.r === turn.round ? t.eco : { r: turn.round }); eco[ek] = true; patch.eco = eco; }
 
@@ -1403,6 +1409,7 @@ function rest(kind) {
     if (kind === "long") {
       for (const lv of Object.keys(res.slots || {})) patch[`res/slots/${lv}/used`] = 0;
       patch.hp = t.max; patch.temp = 0; patch.ds = null;
+      if (t.buff && t.buff.ac) { patch.ac = t.buff.ac.was === "" ? null : t.buff.ac.was; patch.buff = null; }   // an 8-hour spell does not outlast the night
       const ex = t.conds && t.conds.exhaustion; if (ex) patch["conds/exhaustion"] = ex > 1 ? ex - 1 : null;
     }
     upd("tokens/" + id, patch);

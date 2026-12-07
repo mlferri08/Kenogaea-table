@@ -8,6 +8,7 @@
      free  feature key that lets this spell be cast once without a slot
      ritual true: can be cast as a ritual (10 extra minutes, no slot)
      ts    weapon attack that True Strike can upgrade      graze  damage dealt on a miss (Graze mastery)
+     acset AC while the spell lasts (Mage Armor)
      auto  { n, dmg } automatic hits (Magic Missile darts)   text  what happens, for spells with no roll */
 window.KT_ACTIONS = {
   "pc-bahookie": { sa: 4, dc: 12, mod: 2, items: [
@@ -42,7 +43,7 @@ window.KT_ACTIONS = {
     { g: "1st level", n: "Witch Bolt", lvl: 1, hit: 5, dmg: "2d12", type: "lightning", rng: "60 ft", cost: "A", text: "Concentration. On later turns, the bonus action below deals 1d12 again." },
     { g: "1st level", n: "Witch Bolt, later turns", dmg: "1d12", type: "lightning", cost: "BA", sure: true, text: "Automatic while you keep concentration and the target stays in range." },
     { g: "1st level", n: "Silvery Barbs", lvl: 1, cost: "R", rng: "60 ft", text: "When a creature succeeds on an attack, check or save: it rerolls and uses the lower roll. Give another creature advantage on its next roll." },
-    { g: "1st level", n: "Mage Armor", lvl: 1, cost: "A", rng: "touch", text: "8 hours: base AC becomes 13 + DEX." },
+    { g: "1st level", n: "Mage Armor", lvl: 1, acset: 14, cost: "A", rng: "touch", text: "8 hours: your AC becomes 14 (13 + DEX). The table sets it, and puts it back when you end it or take a long rest." },
     { g: "1st level", n: "Detect Magic", lvl: 1, ritual: true, free: "el", cost: "A", rng: "self", text: "Concentration, 10 minutes: sense magic within 30 ft." },
     { g: "1st level", n: "Comprehend Languages", lvl: 1, ritual: true, free: "mi", cost: "A", rng: "self", text: "1 hour: understand any spoken or written language." },
     { g: "2nd level", n: "Misty Step", lvl: 2, cost: "BA", rng: "self", text: "Teleport up to 30 ft to a space you can see." },
