@@ -49,6 +49,7 @@ const PRESET_MAPS = {
   "sw-door":      { name: "Sewers: The door room",        src: "maps/sewer/sw-door.jpg?v=1",      cols: 26, w: 1040, h: 800, grid: false },
   "sw-reception": { name: "Sewers: Reception",            src: "maps/sewer/sw-reception.jpg?v=1", cols: 22, w: 880,  h: 680, grid: false },
   "sw-zoffice":   { name: "Sewers: The private office",   src: "maps/sewer/sw-office.jpg?v=1",    cols: 22, w: 880,  h: 680, grid: false },
+  "sw-zleft":     { name: "Sewers: The left-hand room",   src: "maps/sewer/sw-left.jpg?v=1",      cols: 28, w: 1624, h: 1152, grid: false },   // a picture, not a battle map: the room behind the left-hand door in reception
   "ar-pit":       { name: "Sewers: The Pit (arena)",      src: "maps/sewer/ar-pit.jpg?v=1",       cols: 26, w: 1040, h: 800, grid: false },
   "out-stones":   { name: "Outside: The standing stones", src: "maps/sewer/out-stones.jpg?v=1",   cols: 30, w: 1200, h: 880, grid: false },
   "out-hollow":   { name: "Outside: Toad hollow",         src: "maps/sewer/out-hollow.jpg?v=1",   cols: 30, w: 1200, h: 880, grid: false },
