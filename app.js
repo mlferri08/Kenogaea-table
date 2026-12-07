@@ -95,7 +95,7 @@ const PRESET_TOKENS = {
   "robber-4": { name: "Grave Robber 4", kind: "npc", full: "tokens/full/robber.webp", img: "tokens/robber-4.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 22, y: 7, size: 1, hidden: true },
   "robberchief": { name: "Robber Chief", kind: "npc", full: "tokens/full/robberchief.webp", img: "tokens/robberchief.png", hp: 32, max: 32, ac: 14, im: 2, map: "wickfield", x: 19, y: 9, size: 1, hidden: true }
 };
-const SEED_V = 6, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "scav-3", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"] };   // added once to a table seeded earlier
+const SEED_V = 6, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
