@@ -651,6 +651,11 @@ function renderSel() {
     rv.onclick = () => R.child("tokens/" + cur + "/hidden").set(!t.hidden);
     s.append(rv);
   }
+  if (DM && t.kind === "pc") {   // Dec 13: off every map until the DM brings them back in (button next to Bring party here)
+    const out = el("button", "revbtn", "Take out of play"); out.title = "Off every map until you bring them in";
+    out.onclick = () => { upd("tokens/" + cur, { map: "offstage" }); sel = null; renderSel(); };
+    s.append(out);
+  }
   if (t.buff && t.buff.ac) {
     const bl = el("div", "initline"); bl.append(el("span", null, t.buff.ac.n + " is on"), el("b", null, "AC " + t.ac));
     if (edit) { const off = el("button", null, "End it"); off.title = "Back to AC " + t.buff.ac.was; off.onclick = () => upd("tokens/" + id, acPatch(id, t.items, null)); bl.append(off); }
@@ -715,7 +720,6 @@ function renderSel() {
       const del = el("button", null, "Delete");
       del.onclick = () => { if (del.dataset.arm) { R.child("tokens/" + id).remove(); sel = null; renderSel(); } else { del.dataset.arm = 1; del.textContent = "Click again to delete"; } };
       r3.append(hid, del);
-      if (t.kind === "pc") { const out = el("button", null, "Take out of play"); out.title = "Off every map until you bring them in"; out.onclick = () => { upd("tokens/" + id, { map: "offstage" }); sel = null; renderSel(); }; r3.append(out); }
       const n = el("label", "namefield", "Name "); const ni = el("input"); ni.value = t.name; ni.onchange = () => R.child("tokens/" + id + "/name").set(ni.value || t.name); n.append(ni);
       s.append(r3, n);
     }
