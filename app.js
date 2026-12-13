@@ -1837,7 +1837,8 @@ if (DM) {
   };
   $("bringbtn").onclick = () => {
     const c = viewCenterCell(); let k = 0;
-    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
+    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc") {   // Dec 13: offstage PCs come too, so a PC who was out of play can be brought in
+      upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
   };
   $("clearlog").onclick = () => R.child("rolls").remove();
   $("shortrest").onclick = () => rest("short");
