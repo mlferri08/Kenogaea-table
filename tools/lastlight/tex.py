@@ -4,7 +4,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 N = 1024
-CACHE = "/home/claude/citymaps/cache"
+CACHE = os.environ.get("KT_CACHE", "/home/claude/citymaps/cache")
 os.makedirs(CACHE, exist_ok=True)
 
 

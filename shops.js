@@ -116,5 +116,26 @@ window.KT_PORTALS = [
     b: { map: "ll-manor", x: 20.5, y: 18.2, label: "To the workshop" } },
   { id: "manor-door", name: "The front door",
     a: { map: "ll-keep", x: 91.5, y: 60.5, label: "Into the manor" },
-    b: { map: "ll-manor", x: 18.5, y: 24.2, label: "Out to Old Keep" } }
+    b: { map: "ll-manor", x: 18.5, y: 24.2, label: "Out to Old Keep" } },
+  // Dec 13: the exploration maps, one portal pair per step
+  { id: "x-drains", name: "The way down", a: { map: "drains", x: 22.5, y: 6, label: "Down into the deeper drains" }, b: { map: "xs-01", x: 1.0, y: 13.4, label: "Back up to the drains" } },
+  { id: "x-s1", name: "The grate", a: { map: "xs-01", x: 25.8, y: 6.6, label: "Down to level 2" }, b: { map: "xs-02", x: 1.0, y: 11.2, label: "Back up to level 1" } },
+  { id: "x-s2", name: "The grate", a: { map: "xs-02", x: 25.8, y: 10.2, label: "Down to level 3" }, b: { map: "xs-03", x: 1.0, y: 11, label: "Back up to level 2" } },
+  { id: "x-s3", name: "The grate", a: { map: "xs-03", x: 25.8, y: 9.6, label: "Down to level 4" }, b: { map: "xs-04", x: 1.0, y: 10.4, label: "Back up to level 3" } },
+  { id: "x-s4", name: "The grate", a: { map: "xs-04", x: 25.8, y: 15.8, label: "Down to level 5" }, b: { map: "xs-05", x: 1.0, y: 10.9, label: "Back up to level 4" } },
+  { id: "x-s5", name: "The grate", a: { map: "xs-05", x: 25.8, y: 15, label: "Down to level 6" }, b: { map: "xs-06", x: 1.0, y: 9.8, label: "Back up to level 5" } },
+  { id: "x-s6", name: "The grate", a: { map: "xs-06", x: 25.8, y: 8.3, label: "Down to level 7" }, b: { map: "xs-07", x: 1.0, y: 13.8, label: "Back up to level 6" } },
+  { id: "x-s7", name: "The grate", a: { map: "xs-07", x: 25.8, y: 14, label: "Down to level 8" }, b: { map: "xs-08", x: 1.0, y: 11.2, label: "Back up to level 7" } },
+  { id: "x-s8", name: "The grate", a: { map: "xs-08", x: 25.8, y: 15.6, label: "Down to level 9" }, b: { map: "xs-09", x: 1.0, y: 8.4, label: "Back up to level 8" } },
+  { id: "x-s9", name: "The grate", a: { map: "xs-09", x: 25.8, y: 10.9, label: "Down to level 10" }, b: { map: "xs-10", x: 1.0, y: 12.4, label: "Back up to level 9" } },
+  { id: "x-gate", name: "The West Gate", a: { map: "ll-gatehold", x: 9.5, y: 39, label: "Out the West Gate" }, b: { map: "xo-01", x: 1.0, y: 11.5, label: "Back to the West Gate" } },
+  { id: "x-o1", name: "The road", a: { map: "xo-01", x: 29.0, y: 10.2, label: "On to The farmsteads" }, b: { map: "xo-02", x: 1.0, y: 12.4, label: "Back to The West Road" } },
+  { id: "x-o2", name: "The road", a: { map: "xo-02", x: 29.0, y: 11, label: "On to The river meadow" }, b: { map: "xo-03", x: 1.0, y: 8.7, label: "Back to The farmsteads" } },
+  { id: "x-o3", name: "The road", a: { map: "xo-03", x: 29.0, y: 13.8, label: "On to The forest edge" }, b: { map: "xo-04", x: 1.0, y: 11.1, label: "Back to The river meadow" } },
+  { id: "x-o4", name: "The road", a: { map: "xo-04", x: 29.0, y: 12.7, label: "On to The old watchtower" }, b: { map: "xo-05", x: 1.0, y: 10.7, label: "Back to The forest edge" } },
+  { id: "x-o5", name: "The road", a: { map: "xo-05", x: 29.0, y: 8.5, label: "On to The foothill pass" }, b: { map: "xo-06", x: 1.0, y: 11.3, label: "Back to The old watchtower" } },
+  { id: "x-o6", name: "The road", a: { map: "xo-06", x: 29.0, y: 8.4, label: "On to The abandoned camp" }, b: { map: "xo-07", x: 1.0, y: 9.2, label: "Back to The foothill pass" } },
+  { id: "x-o7", name: "The road", a: { map: "xo-07", x: 29.0, y: 12, label: "On to The bog" }, b: { map: "xo-08", x: 1.0, y: 13.3, label: "Back to The abandoned camp" } },
+  { id: "x-o8", name: "The road", a: { map: "xo-08", x: 29.0, y: 11.3, label: "On to The steppe border" }, b: { map: "xo-09", x: 1.0, y: 9.6, label: "Back to The bog" } },
+  { id: "x-o9", name: "The road", a: { map: "xo-09", x: 29.0, y: 13.4, label: "On to The far cairn" }, b: { map: "xo-10", x: 1.0, y: 8.8, label: "Back to The steppe border" } }
 ];

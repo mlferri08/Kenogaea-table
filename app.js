@@ -54,7 +54,28 @@ const PRESET_MAPS = {
   "ar-pit":       { name: "Sewers: The Pit (arena)",      src: "maps/sewer/ar-pit.jpg?v=1",       cols: 26, w: 1040, h: 800, grid: false },
   "out-stones":   { name: "Outside: The standing stones", src: "maps/sewer/out-stones.jpg?v=1",   cols: 30, w: 1200, h: 880, grid: false },
   "out-hollow":   { name: "Outside: Toad hollow",         src: "maps/sewer/out-hollow.jpg?v=1",   cols: 30, w: 1200, h: 880, grid: false },
-  "ho-note":      { name: "Handout: The scavenger's note", src: "maps/sewer/ho-note.jpg?v=1",     cols: 16, w: 1600, h: 1000, grid: false }
+  "ho-note":      { name: "Handout: The scavenger's note", src: "maps/sewer/ho-note.jpg?v=1",     cols: 16, w: 1600, h: 1000, grid: false },
+  // Dec 13: exploration maps, tools/lastlight/explore.py. Ten levels below the drains (xs-) and ten stops out of the West Gate (xo-), linked by portals in shops.js,
+  "xs-01": { name: "Sewers: Level 1, The overflow tunnels", src: "maps/explore/xs-01.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-02": { name: "Sewers: Level 2, The cistern gallery", src: "maps/explore/xs-02.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-03": { name: "Sewers: Level 3, The collapsed vaults", src: "maps/explore/xs-03.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-04": { name: "Sewers: Level 4, The rat runs", src: "maps/explore/xs-04.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-05": { name: "Sewers: Level 5, The old aqueduct", src: "maps/explore/xs-05.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-06": { name: "Sewers: Level 6, The drowned crossing", src: "maps/explore/xs-06.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-07": { name: "Sewers: Level 7, The bone drain", src: "maps/explore/xs-07.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-08": { name: "Sewers: Level 8, The wax-choked pipes", src: "maps/explore/xs-08.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-09": { name: "Sewers: Level 9, The cracked dark", src: "maps/explore/xs-09.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xs-10": { name: "Sewers: Level 10, The bottom of the drains", src: "maps/explore/xs-10.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-01": { name: "Outside: West 1, The West Road", src: "maps/explore/xo-01.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-02": { name: "Outside: West 2, The farmsteads", src: "maps/explore/xo-02.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-03": { name: "Outside: West 3, The river meadow", src: "maps/explore/xo-03.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-04": { name: "Outside: West 4, The forest edge", src: "maps/explore/xo-04.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-05": { name: "Outside: West 5, The old watchtower", src: "maps/explore/xo-05.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-06": { name: "Outside: West 6, The foothill pass", src: "maps/explore/xo-06.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-07": { name: "Outside: West 7, The abandoned camp", src: "maps/explore/xo-07.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-08": { name: "Outside: West 8, The bog", src: "maps/explore/xo-08.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-09": { name: "Outside: West 9, The steppe border", src: "maps/explore/xo-09.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false },
+  "xo-10": { name: "Outside: West 10, The far cairn", src: "maps/explore/xo-10.jpg?v=1", cols: 30, w: 1200, h: 880, grid: false }
 };
 const PRESET_TOKENS = {
   "pc-bahookie": { name: "Bahookie McGee",   kind: "pc", full: "tokens/full/pc-bahookie.webp", img: "tokens/pc-bahookie.webp", color: "#d9792e", hp: 12, max: 12, ac: 15, im: 2,  map: "drains", x: 2, y: 4, size: 1 },
@@ -1837,7 +1858,7 @@ function openPick() {
 /* ---------- DM tools ---------- */
 function renderMapSel() {
   const s = $("mapsel"); s.textContent = "";
-  const groups = [["Sewers", id => id === "drains" || id.startsWith("sw-") || id.startsWith("ar-"), /^Sewers: /], ["Outside the walls", id => id === "wickfield" || id === "oreroad" || id.startsWith("out-"), /^Outside: /], ["Handouts", id => id.startsWith("ho-"), /^Handout: /],
+  const groups = [["Sewers", id => id === "drains" || id.startsWith("sw-") || id.startsWith("ar-") || id.startsWith("xs-"), /^Sewers: /], ["Outside the walls", id => id === "wickfield" || id === "oreroad" || id.startsWith("out-") || id.startsWith("xo-"), /^Outside: /], ["Handouts", id => id.startsWith("ho-"), /^Handout: /],
                   ["Lastlight", id => id.startsWith("ll-"), /^Lastlight: /]].map(([label, test, strip]) => { const g = el("optgroup"); g.label = label; return { g, test, strip }; });
   const rank = id => { const i = Object.keys(PRESET_MAPS).indexOf(id); return i < 0 ? 999 : i; };      // route order, not alphabetical
   for (const [id, m] of Object.entries(maps).sort((a, b) => rank(a[0]) - rank(b[0]))) {
