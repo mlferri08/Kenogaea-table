@@ -91,6 +91,11 @@ window.KT_MONSTERS = [
   { match: /^Giant Toad/i, items: [
     { g: "Attacks", n: "Bite", hit: 4, dmg: "1d10+2", type: "piercing", rng: "5 ft", cost: "A", note: "Target is Grappled (escape DC 13)." },
     { g: "Features", n: "Tongue", cost: "BA", rng: "15 ft", text: "STR save DC 13 or pulled next to the toad." } ] },
+  { match: /^Boar/i, items: [
+    { g: "Attacks", n: "Tusk", hit: 3, dmg: "1d6+1", type: "slashing", rng: "5 ft", cost: "A", note: "Charge: after moving 20 ft straight at the target, +1d6 and STR save DC 11 or Prone." },
+    { g: "Features", n: "Relentless (once)", text: "The first time it takes 7 damage or less that would drop it to 0 HP, it drops to 1 HP instead." } ] },
+  { match: /^Giant Wasp/i, items: [
+    { g: "Attacks", n: "Sting", hit: 4, dmg: "1d6+2", type: "piercing", rng: "5 ft", cost: "A", note: "Flies 50 ft. Then CON save DC 11: 3d6 poison, half on a success." } ] },
   { match: /^Robber Chief/i, items: [
     { g: "Attacks", n: "Mace", hit: 5, dmg: "1d8+3", type: "bludgeoning", rng: "5 ft", cost: "A", note: "Two mace attacks each turn." } ] },
   { match: /^(Scavenger|Grave Robber)/i, items: [   // 2024 Bandit

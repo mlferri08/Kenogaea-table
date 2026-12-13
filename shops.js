@@ -88,7 +88,7 @@ window.KT_SHOPS = [
  { id: "jobboard", map: "ll-gatehold", x: 39, y: 36.4, icon: "☰", name: "The Contract Wall", where: "The Warden's Post, Gatehold", blurb: "Notices nailed three deep. Each one is half a day outside the walls.",
    info: ["Wolves on the Ore Road. Posted by the Mining Guild. A pack is taking ore carts' mules. Pay: 150 gp and three loads of common ore.",
           "Lights at the Standing Stones. Posted by the Enchanter's Door. Something is dancing in the old stone ring at night. Pay: 200 gp and two measures of uncommon essence.",
-          "Something in Toad Hollow. Posted by Greenreach Apothecary. Their herb pickers won't go back. Pay: 150 gp and a Potion of Greater Healing.",
+          "Escort wanted. Posted by Greenreach Apothecary. Our oldest herb-picker is going out to her three patches and insists on going alone. Please go with her. She is very slow. Pay: 150 gp and a Potion of Greater Healing.",
           "Robbers in the Wickfield. Posted by the Watch. Fresh graves are being dug up for what's in them. Pay: 250 gp.",
           "Take a notice down and bring it back with proof."] }
 ];

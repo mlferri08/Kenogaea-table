@@ -95,9 +95,19 @@ const PRESET_TOKENS = {
   "robber-2": { name: "Grave Robber 2", kind: "npc", full: "tokens/full/robber.webp", img: "tokens/robber-2.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 18, y: 7, size: 1, hidden: true },
   "robber-3": { name: "Grave Robber 3", kind: "npc", full: "tokens/full/robber.webp", img: "tokens/robber-3.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 20, y: 10, size: 1, hidden: true },
   "robber-4": { name: "Grave Robber 4", kind: "npc", full: "tokens/full/robber.webp", img: "tokens/robber-4.png", hp: 11, max: 11, ac: 12, im: 1, map: "wickfield", x: 22, y: 7, size: 1, hidden: true },
-  "robberchief": { name: "Robber Chief", kind: "npc", full: "tokens/full/robberchief.webp", img: "tokens/robberchief.png", hp: 32, max: 32, ac: 14, im: 2, map: "wickfield", x: 19, y: 9, size: 1, hidden: true }
+  "robberchief": { name: "Robber Chief", kind: "npc", full: "tokens/full/robberchief.webp", img: "tokens/robberchief.png", hp: 32, max: 32, ac: 14, im: 2, map: "wickfield", x: 19, y: 9, size: 1, hidden: true },
+  // Dec 13: the Greenreach herb escort, drafted by Claude for Fleezy: one old herb-picker at each of three stops (ore road, standing stones, the toads' map), boars and giant wasps at the first two; the giant toads are the third. Hidden until revealed.
+  "herbwife-1": {name: "The old herb-picker",kind: "npc",hp: 0,max: 0,ac: "",im: 0,map: "oreroad",x: 7,y: 8,size: 1,hidden: true,color: "#7d8f5a"},
+  "herbwife-2": {name: "The old herb-picker",kind: "npc",hp: 0,max: 0,ac: "",im: 0,map: "out-stones",x: 6,y: 14,size: 1,hidden: true,color: "#7d8f5a"},
+  "herbwife-3": {name: "The old herb-picker",kind: "npc",hp: 0,max: 0,ac: "",im: 0,map: "out-hollow",x: 8,y: 15,size: 1,hidden: true,color: "#7d8f5a"},
+  "boar-1": {name: "Boar 1",kind: "npc",hp: 11,max: 11,ac: 11,im: 0,map: "oreroad",x: 14,y: 3,size: 1,hidden: true,color: "#7a5230"},
+  "boar-2": {name: "Boar 2",kind: "npc",hp: 11,max: 11,ac: 11,im: 0,map: "oreroad",x: 15,y: 12,size: 1,hidden: true,color: "#7a5230"},
+  "boar-3": {name: "Boar 3",kind: "npc",hp: 11,max: 11,ac: 11,im: 0,map: "oreroad",x: 3,y: 13,size: 1,hidden: true,color: "#7a5230"},
+  "wasp-1": {name: "Giant Wasp 1",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 20,y: 4,size: 1,hidden: true,color: "#c9a227"},
+  "wasp-2": {name: "Giant Wasp 2",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 22,y: 6,size: 1,hidden: true,color: "#c9a227"},
+  "wasp-3": {name: "Giant Wasp 3",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 21,y: 15,size: 1,hidden: true,color: "#c9a227"}
 };
-const SEED_V = 6, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"] };   // added once to a table seeded earlier
+const SEED_V = 7, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
