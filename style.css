@@ -438,3 +438,31 @@ body.dm #invbox{order:-1}
 #winmenu .wrow button{min-height:26px;padding:0 10px;font-size:12px}
 #winmenu p{font-size:12px;margin:8px 0}
 #winmenu .main{width:100%}
+
+/* ---------- player view polish (Dec 13): bigger text, a wider party window, the "Your turn" banner. The DM view is unchanged. ---------- */
+body:not(.dm){font-size:16px}
+body:not(.dm) .layout{grid-template-columns:minmax(0,1fr) 360px}
+body:not(.dm) button{min-height:36px}
+body:not(.dm) h2{font-size:22px}
+body:not(.dm) :is(#log li .d,.hint,.pline,.invtab,.invempty,.invbtns button,.invto button,.purse summary,.purse .psub,.pack,#order .st,.form label,.chk,.tgtsel,.tgtline,.mvline,.actnote,.dice button,.etab,.namefield,.dsrow .dim){font-size:14.5px}
+body:not(.dm) :is(.invd,.invsum,.invto .dim,.pitem small,.sitem small,.lglist,.lspent,.plink,.ameta,.agroup,.goldin,.quick,.quick input,#sel .stats label,.chip,#winmenu p,#winmenu .wrow button){font-size:14px}
+body:not(.dm) :is(.pwhere,.pcaret,.prest,.mini,.givesel){font-size:13px}
+body:not(.dm) .invd,body:not(.dm) .pitem small{line-height:1.45;opacity:.85}
+body:not(.dm) #log li b{font-size:20px}
+/* the party window: wide enough for full names, with HP you can read at a glance */
+body:not(.dm) #partybox.floatbox{width:310px}
+body:not(.dm) .purse{width:300px}
+body:not(.dm) .invwin{width:360px}
+body:not(.dm) .ptop b{white-space:normal;overflow:visible;text-overflow:clip;font-size:19px;line-height:1.15}
+body:not(.dm) .php{font-size:17px}
+body:not(.dm) .pbar{height:9px;border-radius:5px;margin:7px 0 5px}
+body:not(.dm) .prow{padding:9px 12px}
+body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--brass)}
+/* your turn: a banner at the bottom of the map */
+.myturn{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 22px;border-radius:999px;
+  background:rgba(20,14,10,.95);border:2px solid var(--flame);box-shadow:0 0 0 4px rgba(255,154,61,.18),0 0 36px rgba(255,140,40,.45);animation:mtglow 2.4s ease-in-out infinite;white-space:nowrap}
+.myturn .mtl{font:28px/1 var(--fd);color:var(--flame)}
+.myturn .mtn{font-weight:700;color:var(--ink)}
+.myturn button{min-height:42px;padding:0 20px;font:18px var(--fd);border-radius:999px}
+@keyframes mtglow{50%{box-shadow:0 0 0 7px rgba(255,154,61,.28),0 0 56px rgba(255,140,40,.6)}}
+@media (prefers-reduced-motion:reduce){.myturn{animation:none}}

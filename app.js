@@ -1249,6 +1249,20 @@ function renderTurn() {
   } else if (turn.on && turn.active === meId) {
     const done = el("button", "main", "End my turn"); done.onclick = () => step(1); c.append(done);
   }
+  renderMyTurn();
+}
+/* Players: a "Your turn" banner at the bottom of the map, and the tab title says so too (Dec 13). */
+const BASE_TITLE = document.title;
+function renderMyTurn() {
+  const mine = !DM && !!meId && !!turn.on && turn.active === meId;
+  let b = $("myturn");
+  if (!b) { b = el("div", "myturn"); b.id = "myturn"; b.setAttribute("role", "status"); b.hidden = true; stage.append(b); }
+  b.hidden = !mine; b.textContent = "";
+  if (mine) {
+    const t = tokens[meId], end = el("button", "main", "End my turn"); end.onclick = () => step(1);
+    b.append(el("span", "mtl", "Your turn"), el("span", "mtn", t ? t.name : ""), end);
+  }
+  document.title = mine ? "Your turn · " + BASE_TITLE : BASE_TITLE;
 }
 
 
