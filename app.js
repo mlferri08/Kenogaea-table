@@ -1441,10 +1441,43 @@ function poly(cx, n, s, sides) {
   for (let i = 0; i < n; i++) { const q = rot + i * 2 * Math.PI / n, rr = sides === 10 || sides === 100 ? s * (i % 2 ? 0.8 : 1) : s; cx.lineTo(Math.cos(q) * rr, Math.sin(q) * rr); }
   cx.closePath();
 }
+/* Dec 13: real 3D dice (three.js + cannon-es physics, @3d-dice/dice-box-threejs, MIT), told the rolled faces in advance
+   so they land on the true result. Loaded on the first roll; if it can't load, the flat dice above stand in. */
+let box3d = null, box3dFail = false, box3dEl = null, box3dClear = null;
+function load3d() {
+  if (box3d || box3dFail) return box3d;
+  box3d = import("https://esm.sh/@3d-dice/dice-box-threejs@0.0.12").then(async ({ default: DiceBox }) => {
+    box3dEl = el("div", "dice3d"); box3dEl.id = "dice3d"; stage.append(box3dEl);
+    const b = new DiceBox("#dice3d", { theme_colorset: "bloodmoon", theme_material: "plastic", shadows: true, strength: 1.3, gravity_multiplier: 400, baseScale: 90, sounds: false });
+    await b.initialize(); window.addEventListener("resize", () => { try { b.resizeWorld(); } catch (e) {} }); return b;
+  }).catch(e => { console.warn("3D dice unavailable, using flat dice", e); box3dFail = true; return null; });
+  return box3d;
+}
+if (!reduceMotion) setTimeout(load3d, 1500);          // warm up after the page has settled
+function dice3d(r, done) {
+  if (reduceMotion || box3dFail || !r || !r.detail) return false;
+  const groups = []; const re = /(\d*)d(\d+)\(([^)]*)\)/g; let m, n = 0;
+  while ((m = re.exec(r.detail))) {
+    const sides = +m[2]; if (![4, 6, 8, 10, 12, 20].includes(sides)) return false;
+    const vs = m[3].split("→")[0].split(/,\s*/).map(x => x.trim()).filter(x => /^\d+$/.test(x)).map(Number);
+    if (vs.length) { groups.push({ sides, vs }); n += vs.length; }
+  }
+  if (!groups.length || n > 12) return false;
+  const notation = groups.map(g => g.vs.length + "d" + g.sides).join("+") + "@" + groups.flatMap(g => g.vs).join(",");
+  let fired = false; const fire = () => { if (!fired) { fired = true; done(); } };
+  const safety = setTimeout(fire, 6000);
+  load3d().then(b => {
+    if (!b) { clearTimeout(safety); if (!diceAnim(r, fire)) fire(); return; }
+    clearTimeout(box3dClear); box3dEl.classList.remove("fade");
+    b.roll(notation).then(() => { clearTimeout(safety); fire(); box3dClear = setTimeout(() => { box3dEl.classList.add("fade"); box3dClear = setTimeout(() => { b.clearDice(); }, 500); }, 2200); })
+      .catch(() => { clearTimeout(safety); fire(); });
+  });
+  return true;
+}
 function showSeal(r) {
   if (!logReady || (r.sec && !DM)) return;
   if (typeof r.t === "number" && Date.now() + clockOffset - r.t > 15000) return;
-  if (!r._anim && diceAnim(r, () => showSeal(Object.assign({}, r, { _anim: true })))) return;
+  if (!r._anim && (dice3d(r, () => showSeal(Object.assign({}, r, { _anim: true }))) || diceAnim(r, () => showSeal(Object.assign({}, r, { _anim: true }))))) return;
   showSeal0(r);
 }
 function showSeal0(r) {

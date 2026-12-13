@@ -486,3 +486,7 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 .ddwin .ddq button{min-width:44px}
 .dicecv{position:absolute;inset:0;pointer-events:none;z-index:40;transition:opacity .3s}
 .dicecv[hidden]{display:none}
+.dice3d{position:absolute;inset:0;pointer-events:none;z-index:40;transition:opacity .5s}
+.dice3d canvas{pointer-events:none}
+.dice3d.fade{opacity:0}
+.dice3d[hidden]{display:none}
