@@ -68,7 +68,8 @@ window.KT_ACTIONS = {
     { g: "1st level", n: "Detect Magic", lvl: 1, ritual: true, free: "el", cost: "A", rng: "self", text: "Concentration, 10 minutes: sense magic within 30 ft." },
     { g: "2nd level", n: "Shatter", lvl: 2, tg: { area: 10 }, save: "CON", dmg: "3d8", type: "thunder", rng: "60 ft", cost: "A", text: "Every creature in a 10-ft radius. Half damage on a successful save." },
     { g: "2nd level", n: "Chromatic Orb (2nd-level slot)", lvl: 2, hit: 5, dmg: "4d8", type: "acid, cold, fire, lightning, poison or thunder (pick one)", rng: "90 ft", cost: "A" },
-    { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." }
+    { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." },
+    { g: "Features", n: "Augment: against the greedy", text: "Against a target driven by greed (most humanoids; the DM says when): advantage on your attack rolls, and +2 damage on a hit. Use the Advantage button, and add the 2 by hand." }
   ] }
 };
 
