@@ -715,6 +715,7 @@ function renderSel() {
       const del = el("button", null, "Delete");
       del.onclick = () => { if (del.dataset.arm) { R.child("tokens/" + id).remove(); sel = null; renderSel(); } else { del.dataset.arm = 1; del.textContent = "Click again to delete"; } };
       r3.append(hid, del);
+      if (t.kind === "pc") { const out = el("button", null, "Take out of play"); out.title = "Off every map until you bring them in"; out.onclick = () => { upd("tokens/" + id, { map: "offstage" }); sel = null; renderSel(); }; r3.append(out); }
       const n = el("label", "namefield", "Name "); const ni = el("input"); ni.value = t.name; ni.onchange = () => R.child("tokens/" + id + "/name").set(ni.value || t.name); n.append(ni);
       s.append(r3, n);
     }
@@ -1675,7 +1676,19 @@ function renderPurse() {      // everyone sees it; only the DM changes rations o
   ns.onclick = () => { if (ns.dataset.arm) R.child("sessstart").set(NOW); else { ns.dataset.arm = 1; ns.textContent = "Click again: new session"; } };
   if (DM) body.append(ns);
 }
+/* Dec 13: DM buttons next to "Bring party here" for PCs who are out of play (offstage). */
+function renderOff() {
+  if (!DM || !$("bringbtn")) return;
+  let box = $("offbox"); if (!box) { box = el("span", "offbox"); box.id = "offbox"; $("bringbtn").after(box); }
+  box.textContent = "";
+  for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map === "offstage") {
+    const b = el("button", null, "Bring " + (t.name || id).split(" ")[0] + " in"); b.title = "Out of play. Put them on this map";
+    b.onclick = () => { if (!active) return; const c = viewCenterCell(); upd("tokens/" + id, { map: active, x: c.x, y: c.y }); };
+    box.append(b);
+  }
+}
 function renderParty() {
+  renderOff();
   renderPurse(); renderInv();
   const box = $("party"); box.textContent = "";
   const pcs = Object.entries(tokens).filter(([, t]) => t.kind === "pc" && t.map !== "offstage");
@@ -1837,8 +1850,7 @@ if (DM) {
   };
   $("bringbtn").onclick = () => {
     const c = viewCenterCell(); let k = 0;
-    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc") {   // Dec 13: offstage PCs come too, so a PC who was out of play can be brought in
-      upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
+    for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
   };
   $("clearlog").onclick = () => R.child("rolls").remove();
   $("shortrest").onclick = () => rest("short");
