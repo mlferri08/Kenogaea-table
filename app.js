@@ -174,6 +174,7 @@ const CONDS = [
 const CI = Object.fromEntries(CONDS.map(c => [c[0], c]));
 
 /* ---------- state ---------- */
+let nodes = {};             // Dec 13: gathering nodes the DM places, /t/nodes
 let maps = {}, active = null, tokens = {}, turn = {}, curtain = false, mapImgs = {}, fog = {}, shapes = {}, measures = {};
 let meId = ROLE && ROLE !== "dm" ? ROLE : (LOCAL ? localStorage.getItem("kt_me") || null : null);
 let sel = null, selShape = null, dragging = null;
@@ -335,6 +336,10 @@ stage.addEventListener("pointerdown", e => {
   const p = toWorld(e), gp = g();
   if (aim) { aimAt(p, null); return; }
   stage.setPointerCapture(e.pointerId);
+  if (DM && mode && mode.node) {
+    R.child("nodes").push({ map: active, kind: mode.node.kind, tier: mode.node.tier, x: +(p.x / gp).toFixed(2), y: +(p.y / gp).toFixed(2) });
+    if (!e.shiftKey) setMode(null); return;     // Shift-click keeps placing
+  }
   if (mode && mode.place) {
     const id = R.child("shapes").push().key;
     R.child("shapes/" + id).set({ map: active, kind: mode.place, ft: mode.ft, x: Math.round(p.x / gp), y: Math.round(p.y / gp), ang: 0, color: myColor(), by: DM ? "dm" : (meId || "anon") });
@@ -1240,7 +1245,7 @@ function setMode(m) {
   stage.classList.toggle("placing", !!mode);
   if (DM) { $("revealbtn").classList.toggle("on", mode === "reveal"); $("coverbtn").classList.toggle("on", mode === "cover"); }
   $("modehint").hidden = !mode;
-  $("modehint").textContent = !mode ? "" : mode.place ? `Click the map to place the ${mode.place}. Esc cancels.` :
+  $("modehint").textContent = !mode ? "" : mode.node ? "Click the map to place the node (Shift-click to place several). Esc cancels." : mode.place ? `Click the map to place the ${mode.place}. Esc cancels.` :
     mode === "reveal" ? "Drag a box over the map to reveal it. Esc when done." : "Drag a box to cover it with fog again. Esc when done.";
 }
 
@@ -1459,6 +1464,17 @@ function renderMarks() {
     b.title = near ? "Take a look" : "Walk closer to see what this is.";
     b.addEventListener("pointerdown", e => e.stopPropagation());
     b.onclick = () => { if (!nearShop(d)) return; shopLocal = d.id; $("shop").hidden = false; renderShop(); if (!DM && meId && tokens[meId]) R.child("tokens/" + meId + "/seen/" + d.id).set(true); };
+    marksEl.append(b);
+  }
+  for (const [nid, nd] of Object.entries(nodes)) {          // gathering nodes
+    if (nd.map !== active) continue;
+    const K = NODE_KINDS[nd.kind] || NODE_KINDS.herb, near = nearShop(nd);
+    const b = el("button", "shopmark node t-" + nd.tier + (near ? " near" : "") + (nd.picked ? " seen" : ""));
+    b.style.left = nd.x * gp_ + "px"; b.style.top = nd.y * gp_ + "px";
+    b.append(el("span", "coin", K.icon)); if (near) b.append(el("span", "lbl", K.name + ", " + nd.tier + (nd.picked ? " (picked)" : "")));
+    b.title = near ? "Gather" : "Walk closer.";
+    b.addEventListener("pointerdown", e => e.stopPropagation());
+    b.onclick = () => { if (nearShop(nd)) nodeCard(nid); };
     marksEl.append(b);
   }
   for (const p of window.KT_PORTALS || []) for (const [here, there] of [[p.a, p.b], [p.b, p.a]]) {
@@ -1891,6 +1907,10 @@ if (DM) {
     const W = stage.clientWidth, H = stage.clientHeight;
     R.child("view").set({ map: active, cx: (W / 2 - view.tx) / view.s, cy: (H / 2 - view.ty) / view.s, s: view.s, t: NOW });
   };
+  if ($("nodebtn")) {
+    $("nodebtn").onclick = () => setMode(mode && mode.node ? null : { node: { kind: $("nodekind").value, tier: $("nodetier").value } });
+    $("noderegrow").onclick = () => { const up = {}; for (const [k, n] of Object.entries(nodes)) if (n.map === active && n.picked) up["nodes/" + k + "/picked"] = null; if (Object.keys(up).length) R.update(up); };
+  }
   $("bringbtn").onclick = () => {
     const c = viewCenterCell(); let k = 0;
     for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
@@ -1937,6 +1957,71 @@ async function shrink(file, max, type) {
   URL.revokeObjectURL(url); return c.toDataURL(type, 0.82);
 }
 
+/* ---------- gathering nodes (Dec 13) ----------
+   The Bible's gathering rules: d20 + ability mod + tier bonus against the node's DC. Fail by 5+ (Novice and Apprentice): mishap, 1d6.
+   Success 1 unit, beat by 5: 2, beat by 10: 3; Journeyman and up +1 unit; a natural 20 (Expert 18+, Master 17+) adds a special unit. */
+const NODE_KINDS = { herb: { name: "Herbs", prof: "Herbalism", ab: "WIS", icon: "❦", unit: "herb" }, ore: { name: "Ore", prof: "Mining", ab: "STR", icon: "⛏", unit: "ore" },
+  hide: { name: "Hides", prof: "Skinning", ab: "DEX", icon: "✂", unit: "hide" }, essence: { name: "Essence", prof: "Essence Siphoning", ab: "INT", icon: "✧", unit: "essence" } };
+const NODE_DC = { Common: 10, Uncommon: 13, Rare: 16, Legendary: 20 };
+// Fleezy, Dec 13: a character without the profession takes −20 on the roll.
+const GTIERS = [["No profession", -20, "Legendary", 20], ["Novice", 0, "Common", 20], ["Apprentice", 2, "Uncommon", 20], ["Journeyman", 4, "Rare", 20], ["Expert", 6, "Rare", 18], ["Master", 8, "Legendary", 17]];
+const NODE_ORDER = ["Common", "Uncommon", "Rare", "Legendary"];
+let nodeOpen = null, nodeEl = null;
+function nodeCard(id) {
+  const nd = nodes[id];
+  if (!nodeEl) { nodeEl = el("section", "box nodewin"); document.body.append(nodeEl); }
+  if (!nd || !id) { nodeEl.hidden = true; nodeOpen = null; return; }
+  nodeOpen = id; nodeEl.hidden = false; nodeEl.textContent = "";
+  const K = NODE_KINDS[nd.kind] || NODE_KINDS.herb, dc = NODE_DC[nd.tier] || 10;
+  const head = el("div", "row between"); head.append(el("h2", null, K.name + ", " + nd.tier));
+  const x = el("button", null, "Close"); x.onclick = () => nodeCard(null); head.append(x); nodeEl.append(head);
+  nodeEl.append(el("p", "dim", K.prof + " (" + K.ab + ") · DC " + dc + " · 10 minutes, or 1 hour while traveling"));
+  if (nd.picked) nodeEl.append(el("p", "sinfo", "Already picked by " + nd.picked + "."));
+  const who = DM ? (tokens[sel] && tokens[sel].kind === "pc" ? sel : null) : meId;
+  if (!nd.picked) {
+    if (!who || !tokens[who]) nodeEl.append(el("p", "dim", DM ? "Select a character on the map to gather for them." : "Pick your character first."));
+    else {
+      const f = el("div", "row wrap");
+      const ts = el("select"); ts.setAttribute("aria-label", "Your " + K.prof + " tier");
+      for (const [n] of GTIERS) ts.append(new Option(n, n));
+      let saved = {}; try { saved = JSON.parse(localStorage.getItem("kt_gather_" + who + "_" + nd.kind) || "{}"); } catch (e) {}
+      ts.value = saved.tier || "No profession";
+      const mi = el("input"); mi.type = "number"; mi.value = saved.mod != null ? saved.mod : 0; mi.style.width = "4.5em"; mi.setAttribute("aria-label", K.ab + " modifier");
+      const ml = el("label", null, K.ab + " mod "); ml.append(mi);
+      const go = el("button", "main", "Gather");
+      const warn = el("p", "dim");
+      const check = () => { const T = GTIERS.find(t => t[0] === ts.value); const ok = NODE_ORDER.indexOf(nd.tier) <= NODE_ORDER.indexOf(T[2]);
+        go.disabled = !ok; warn.textContent = ok ? "Rolls d20 " + (+mi.value >= 0 ? "+ " : "− ") + Math.abs(+mi.value) + (T[1] < 0 ? " − " + -T[1] : " + " + T[1]) + " (" + T[0] + ") against DC " + dc + "." : "A " + T[0] + " can only gather up to " + T[2] + " nodes."; };
+      ts.onchange = mi.oninput = check; check();
+      go.onclick = () => {
+        const T = GTIERS.find(t => t[0] === ts.value), mod = Math.trunc(+mi.value || 0);
+        try { localStorage.setItem("kt_gather_" + who + "_" + nd.kind, JSON.stringify({ tier: T[0], mod })); } catch (e) {}
+        const r = roll("1d20" + (mod + T[1] >= 0 ? "+" : "") + (mod + T[1])), d20 = r.total - mod - T[1], m = r.total - dc, name = tokens[who].name;
+        let out, units = 0, special = 0;
+        if (m < 0) {
+          if (m <= -5 && T[1] >= 0 && T[1] <= 2) {   /* the Bible names Novice and Apprentice only, so no mishap without the profession */ const h = roll("1d6"); out = "Mishap: " + h.total + " damage (spores, a cave-in or a cut)"; }
+          else out = "Nothing";
+        } else {
+          units = 1 + (m >= 5 ? 1 : 0) + (m >= 10 ? 1 : 0) + (T[1] >= 4 ? 1 : 0);
+          if (d20 >= T[3]) special = 1;
+          out = units + " " + nd.tier.toLowerCase() + " " + K.unit + (units > 1 && K.unit !== "ore" && K.unit !== "essence" ? "s" : "") + (special ? " + 1 special unit" : "") + " · 1 Mark (at most 3 a session)";
+          invAdd(who, { n: nd.tier + " " + K.unit, r: "common", d: K.prof + " material, from a " + nd.tier.toLowerCase() + " node." }, units);
+          if (special) invAdd(who, { n: "Special " + K.unit + " (rare reagent)", r: "green", d: "A rare reagent from a natural " + d20 + " while gathering." }, 1);
+          R.child("nodes/" + id + "/picked").set(name);
+        }
+        R.child("rolls").push({ who: name, expr: "Gathers " + K.name.toLowerCase() + " (" + nd.tier + ", DC " + dc + ")", detail: r.detail, total: r.total + " · " + out, nat: r.nat, sec: false, t: NOW });
+      };
+      f.append(ts, ml, go); nodeEl.append(f, warn);
+    }
+  }
+  if (DM) {
+    const r3 = el("div", "row wrap");
+    if (nd.picked) { const rg = el("button", null, "Regrow"); rg.onclick = () => R.child("nodes/" + id + "/picked").remove(); r3.append(rg); }
+    const del = el("button", null, "Remove node"); del.onclick = () => { R.child("nodes/" + id).remove(); nodeCard(null); }; r3.append(del);
+    nodeEl.append(r3);
+  }
+}
+
 /* ---------- wiring ---------- */
 function renderAll() { renderTokens(); renderSel(); renderTurn(); renderMe(); renderShapes(); renderParty(); renderShop(); renderMarks(); renderAim(); }
 async function seed() {
@@ -1976,6 +2061,7 @@ firebase.auth().signInAnonymously().then(async () => {
   $("shopbtn").onclick = () => { $("shop").hidden = false; renderShop(); };
   $("winbtn").onclick = e => { e.stopPropagation(); const m = $("winmenu"); m.hidden = !m.hidden; $("winbtn").classList.toggle("on", !m.hidden); renderWinMenu(); };
   document.addEventListener("pointerdown", e => { const m = $("winmenu"); if (m && !m.hidden && !e.target.closest("#winmenu,#winbtn")) { m.hidden = true; $("winbtn").classList.remove("on"); } });
+  R.child("nodes").on("value", s => { nodes = s.val() || {}; renderMarks(); if (nodeOpen) nodeCard(nodeOpen); });
   R.child("shop").on("value", s => { shop = s.val() || {}; if (DM) $("shopsel").value = shop.open || ""; renderShop(); });
   R.child("tokens").on("value", s => {
     tokens = s.val() || {};

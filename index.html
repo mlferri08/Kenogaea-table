@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797205774">
+<link rel="stylesheet" href="style.css?v=1797206015">
 </head>
 <body>
 <header class="bar">
@@ -115,6 +115,12 @@
         <button id="coverbtn">Cover</button>
         <button id="fogreset">Cover all</button>
       </div>
+      <div class="row wrap">
+        <select id="nodekind" aria-label="Node type"><option value="herb">Herbs</option><option value="ore">Ore</option><option value="hide">Hides</option><option value="essence">Essence</option></select>
+        <select id="nodetier" aria-label="Node tier"><option>Common</option><option>Uncommon</option><option>Rare</option><option>Legendary</option></select>
+        <button id="nodebtn" title="Then click the map. Shift-click to place several">Place node</button>
+        <button id="noderegrow" title="Every picked node on this map can be gathered again">Regrow all</button>
+      </div>
       <details>
         <summary>Add a token</summary>
         <form id="addtok" class="form">
@@ -164,9 +170,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=1797205774"></script>
-<script src="shops.js?v=1797205774"></script>
-<script src="actions.js?v=1797205774"></script>
-<script src="app.js?v=1797205774"></script>
+<script src="config.js?v=1797206015"></script>
+<script src="shops.js?v=1797206015"></script>
+<script src="actions.js?v=1797206015"></script>
+<script src="app.js?v=1797206015"></script>
 </body>
 </html>

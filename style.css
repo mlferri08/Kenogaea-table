@@ -466,3 +466,13 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 .myturn button{min-height:42px;padding:0 20px;font:18px var(--fd);border-radius:999px}
 @keyframes mtglow{50%{box-shadow:0 0 0 7px rgba(255,154,61,.28),0 0 56px rgba(255,140,40,.6)}}
 @media (prefers-reduced-motion:reduce){.myturn{animation:none}}
+
+/* Dec 13: gathering nodes */
+.shopmark.node .coin{border-radius:6px}
+.shopmark.node .coin{font-size:15px}
+.shopmark.node.t-Common .coin{border-color:#9aa58a;color:#c9d4b6}
+.shopmark.node.t-Uncommon .coin{border-color:#4fae5a;color:#8fe08f}
+.shopmark.node.t-Rare .coin{border-color:#4f86d6;color:#9cc4ff}
+.shopmark.node.t-Legendary .coin{border-color:#c07be0;color:#e8b8ff}
+.nodewin{position:fixed;left:16px;top:80px;width:340px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.nodewin[hidden]{display:none}
