@@ -100,7 +100,12 @@ window.KT_SHOPS = [
           "Lights at the Standing Stones. Posted by the Enchanter's Door. Something is dancing in the old stone ring at night. Pay: 200 gp and two measures of uncommon essence.",
           "Escort wanted. Posted by Greenreach Apothecary. Our oldest herb-picker is going out to her three patches and insists on going alone. Please go with her. She is very slow. Pay: 150 gp and a Potion of Greater Healing.",
           "Robbers in the Wickfield. Posted by the Watch. Fresh graves are being dug up for what's in them. Pay: 250 gp.",
-          "Take a notice down and bring it back with proof."] }
+          "Take a notice down and bring it back with proof."],
+   info3: ["Something in the drains. Posted by the Watch. A lamplighter swears something waxy walks the drains under the Low Warrens at night, and it was dead last week. Clear it. Pay: 200 gp.",
+          "Toll-dodgers at the ford. Posted by the Ford Gate toll-keeper. Boats are crossing after dark without paying. Catch them at the Riverdocks. Pay: 150 gp and a share of whatever they carry.",
+          "The cold body. Posted by the gaoler of the Snuffhouse. A body went missing from our cells overnight. It was cold as candle wax. Find where it went. Pay: 100 gp.",
+          "The well breathes. Posted by the Merchant Council. The Market Ring well gives off smoke at night. Someone go down and look. Pay: 120 gp.",
+          "Escort, discretion required. Posted on behalf of the Aldmere envoy. A short walk through the Low Warrens after dark. Ask no questions. Pay: 250 gp."] }
 ];
 
 /* Portals: a two-way door between two maps. A player whose token is within 15 ft clicks it to step through;

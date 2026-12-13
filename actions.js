@@ -103,7 +103,11 @@ window.KT_MONSTERS = [
     { g: "Attacks", n: "Sting", hit: 4, dmg: "1d6+2", type: "piercing", rng: "5 ft", cost: "A", note: "Flies 50 ft. Then CON save DC 11: 3d6 poison, half on a success." } ] },
   { match: /^Robber Chief/i, items: [
     { g: "Attacks", n: "Mace", hit: 5, dmg: "1d8+3", type: "bludgeoning", rng: "5 ft", cost: "A", note: "Two mace attacks each turn." } ] },
-  { match: /^(Scavenger|Grave Robber)/i, items: [   // 2024 Bandit
+  { match: /^Warrens Thug/i, items: [
+    { g: "Attacks", n: "Mace", hit: 4, dmg: "1d6+2", type: "bludgeoning", rng: "5 ft", cost: "A", note: "Two mace attacks each turn." } ] },
+  { match: /^Smuggler Captain/i, items: [
+    { g: "Attacks", n: "Cutlass", hit: 5, dmg: "1d8+3", type: "slashing", rng: "5 ft", cost: "A", note: "Two cutlass attacks each turn." } ] },
+  { match: /^(Scavenger|Grave Robber|Smuggler)/i, items: [   // 2024 Bandit
     { g: "Attacks", n: "Scimitar", hit: 3, dmg: "1d6+1", type: "slashing", rng: "5 ft", cost: "A" },
     { g: "Attacks", n: "Light Crossbow", hit: 3, dmg: "1d8+1", type: "piercing", rng: "80/320 ft", cost: "A" } ] },
   { match: /^Swarm of Rats/i, items: [

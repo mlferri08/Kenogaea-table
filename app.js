@@ -84,6 +84,17 @@ const PRESET_TOKENS = {
   "hexer":     { name: "Pit Hexer",     kind: "npc", full: "tokens/full/hexer.webp", img: "tokens/hexer.png",     hp: 27, max: 27, ac: 12, im: 2, map: "ar-pit", x: 20, y: 11, size: 1, hidden: true },
   // Dec 13: tier 3 of the Pit, drafted by Claude (5e SRD Gladiator). Meant to be unbeatable at level 3.
   "champion":  { name: "The Pit Champion", kind: "npc", color: "#8c1c1c", hp: 112, max: 112, ac: 16, im: 2, map: "ar-pit", x: 21, y: 10, size: 1, hidden: true },
+  // Dec 13: the day 3 Contract Wall jobs, drafted by Claude. Risen use the session 0 stats (AC 11, HP 15). Hidden until revealed.
+  "d3-risen-1": {name: "Risen 1", kind: "npc", map: "drains", x: 14, y: 4, size: 1, hidden: true, full: "tokens/full/risen.webp", img: "tokens/risen-1.png", hp: 15, max: 15, ac: 11, im: -1},
+  "d3-risen-2": {name: "Risen 2", kind: "npc", map: "drains", x: 16, y: 6, size: 1, hidden: true, full: "tokens/full/risen.webp", img: "tokens/risen-2.png", hp: 15, max: 15, ac: 11, im: -1},
+  "d3-risen-3": {name: "Risen 3", kind: "npc", map: "drains", x: 18, y: 3, size: 1, hidden: true, full: "tokens/full/risen.webp", img: "tokens/risen-3.png", hp: 15, max: 15, ac: 11, im: -1},
+  "d3-risen-4": {name: "Risen 4", kind: "npc", map: "drains", x: 20, y: 7, size: 1, hidden: true, full: "tokens/full/risen.webp", img: "tokens/risen-4.png", hp: 15, max: 15, ac: 11, im: -1},
+  "d3-smug-1": {name: "Smuggler 1", kind: "npc", map: "riverdocks", x: 12, y: 6, size: 1, hidden: true, full: "tokens/full/smuggler.webp", img: "tokens/smuggler-1.png", hp: 11, max: 11, ac: 12, im: 1},
+  "d3-smug-2": {name: "Smuggler 2", kind: "npc", map: "riverdocks", x: 14, y: 8, size: 1, hidden: true, full: "tokens/full/smuggler.webp", img: "tokens/smuggler-2.png", hp: 11, max: 11, ac: 12, im: 1},
+  "d3-smug-3": {name: "Smuggler 3", kind: "npc", map: "riverdocks", x: 16, y: 6, size: 1, hidden: true, full: "tokens/full/smuggler.webp", img: "tokens/smuggler-3.png", hp: 11, max: 11, ac: 12, im: 1},
+  "d3-smugcap": {name: "Smuggler Captain", kind: "npc", map: "riverdocks", x: 14, y: 4, size: 1, hidden: true, color: "#3b5d7a", hp: 32, max: 32, ac: 14, im: 2},
+  "d3-thug-1": {name: "Warrens Thug 1", kind: "npc", map: "ll-warrens", x: 74, y: 50, size: 1, hidden: true, full: "tokens/full/dockhand.webp", img: "tokens/dockhand-1.png", hp: 32, max: 32, ac: 11, im: 0},
+  "d3-thug-2": {name: "Warrens Thug 2", kind: "npc", map: "ll-warrens", x: 78, y: 50, size: 1, hidden: true, full: "tokens/full/dockhand.webp", img: "tokens/dockhand-2.png", hp: 32, max: 32, ac: 11, im: 0},
   "butler":    { name: "The butler",    kind: "npc", full: "tokens/full/butler.webp", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-manor", x: 20, y: 20, size: 1, hidden: true },
   // Dec 6: contract encounters outside the walls, drafted by Claude for level 3. Hidden until revealed.
   "wolf-1": { name: "Wolf 1", kind: "npc", full: "tokens/full/wolf.webp", img: "tokens/wolf-1.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 18, y: 7, size: 1, hidden: true },
@@ -111,7 +122,7 @@ const PRESET_TOKENS = {
   "wasp-2": {name: "Giant Wasp 2",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 22,y: 6,size: 1,hidden: true,color: "#c9a227"},
   "wasp-3": {name: "Giant Wasp 3",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 21,y: 15,size: 1,hidden: true,color: "#c9a227"}
 };
-const SEED_V = 9, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"] };   // added once to a table seeded earlier
+const SEED_V = 10, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -1460,6 +1471,11 @@ function renderShop() {
   const head = el("div", "row between"); const ttl = el("div"); ttl.append(el("h2", null, def.name), el("p", "dim", def.where + ". " + def.blurb));
   const x = el("button", null, "Close"); x.onclick = () => { m.hidden = true; shopLocal = null; renderShop(); }; head.append(ttl, x); c.append(head);
   for (const line of def.info || []) c.append(el("p", "sinfo", line));
+  if (def.info3 && (shop.day3 || DM)) {   // Dec 13: later postings, hidden from players until the DM posts them
+    c.append(el("h3", "sinfo", shop.day3 ? "New postings" : "New postings (players can't see these yet)"));
+    for (const line of def.info3) c.append(el("p", "sinfo", line));
+  }
+  if (def.info3 && DM) { const pb = el("button", shop.day3 ? "" : "main", shop.day3 ? "Take the new postings down" : "Post the new jobs"); pb.onclick = () => R.child("shop/day3").set(shop.day3 ? null : true); c.append(pb); }
   if (!def.items) return;
   const who = el("div", "row shopwho");
   if (DM) {
