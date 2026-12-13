@@ -1381,7 +1381,73 @@ if (!DM) (() => {
   rail.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);      // a drag isn't a click on a candle
   rail.addEventListener("dblclick", e => { if (e.target.closest(".grip")) { pos = null; try { localStorage.removeItem("kt_rail"); } catch (x) {} place(null); } });
 })();
+/* Dec 13: dice that bounce across the map before the result shows. Faces come from the roll's detail, e.g. "2d6(3, 5) +2". */
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+let diceCv = null, diceRun = 0;
+function diceAnim(r, done) {
+  if (reduceMotion || !r || !r.detail) return false;
+  const faces = []; const re = /(\d*)d(\d+)\(([^)]*)\)/g; let m;
+  while ((m = re.exec(r.detail)) && faces.length < 10) for (const v of m[3].split("→")[0].split(/,\s*/).map(x => x.trim())) if (faces.length < 10 && /^\d+$/.test(v)) faces.push({ sides: +m[2], v: +v });
+  if (!faces.length) return false;
+  if (!diceCv) { diceCv = el("canvas", "dicecv"); stage.append(diceCv); }
+  const W = stage.clientWidth, H = stage.clientHeight, dpr = window.devicePixelRatio || 1;
+  diceCv.width = W * dpr; diceCv.height = H * dpr; diceCv.style.width = W + "px"; diceCv.style.height = H + "px"; diceCv.hidden = false; diceCv.style.opacity = 1;
+  const cx = diceCv.getContext("2d"); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const S = Math.max(46, Math.min(70, W / 14)), run = ++diceRun, secret = !!r.sec;
+  const fromRight = Math.random() < 0.5;
+  const ds = faces.map((f, i) => ({ ...f, x: fromRight ? W + S : -S, y: H * (0.3 + 0.4 * Math.random()), vx: (fromRight ? -1 : 1) * (W * (0.9 + 0.5 * Math.random())), vy: (Math.random() - 0.5) * H * 0.9,
+    z: 0, vz: 260 + 140 * Math.random(), a: Math.random() * 6.28, va: (Math.random() < 0.5 ? -1 : 1) * (9 + 8 * Math.random()), shown: 1 + Math.floor(Math.random() * f.sides), delay: i * 0.06 }));
+  const shape = n => n === 4 ? 3 : n === 6 ? 4 : n === 8 ? 4 : n === 10 || n === 100 ? 5 : n === 12 ? 5 : 6;
+  const body = secret ? ["#4a3a6e", "#2a2040"] : ["#8c1c1c", "#4a0e0e"];
+  let t0 = null, settledAt = null;
+  const step = ts => {
+    if (run !== diceRun) return;
+    if (t0 === null) t0 = ts; const dt = Math.min(0.033, (ts - (step.last || ts)) / 1000); step.last = ts; const T = (ts - t0) / 1000;
+    cx.clearRect(0, 0, W, H);
+    let moving = false;
+    for (const d of ds) {
+      if (T < d.delay) continue;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.a += d.va * dt;
+      d.vz -= 1500 * dt; d.z += d.vz * dt; if (d.z < 0) { d.z = 0; d.vz = -d.vz * 0.45; if (d.vz < 40) d.vz = 0; d.vx *= 0.78; d.vy *= 0.78; d.va *= 0.7; }
+      const k = Math.pow(0.6, dt); d.vx *= k; d.vy *= k; d.va *= Math.pow(0.45, dt);
+      if (d.x < S && d.vx < 0 && T > 0.25) { d.x = S; d.vx = -d.vx * 0.6; } if (d.x > W - S && d.vx > 0 && T > 0.25) { d.x = W - S; d.vx = -d.vx * 0.6; }
+      if (d.y < S) { d.y = S; d.vy = -d.vy * 0.6; } if (d.y > H - S) { d.y = H - S; d.vy = -d.vy * 0.6; }
+      const sp = Math.hypot(d.vx, d.vy) + Math.abs(d.va) * 10 + d.z;
+      if (sp > 30) { moving = true; if (Math.random() < 0.35) d.shown = 1 + Math.floor(Math.random() * d.sides); } else { d.shown = d.v; d.va = 0; }
+      const n = shape(d.sides), s = S / 2 * (1 + d.z / 900), lift = d.z / 6;
+      cx.save(); cx.translate(d.x + lift * 0.6, d.y + lift); cx.rotate(d.a);            // shadow
+      cx.fillStyle = "rgba(0,0,0," + (0.45 - Math.min(0.3, d.z / 800)) + ")"; poly(cx, n, s * 1.02, d.sides); cx.fill(); cx.restore();
+      cx.save(); cx.translate(d.x, d.y - d.z / 3); cx.rotate(d.a);
+      const gr = cx.createLinearGradient(-s, -s, s, s); gr.addColorStop(0, body[0]); gr.addColorStop(1, body[1]);
+      cx.fillStyle = gr; poly(cx, n, s, d.sides); cx.fill();
+      cx.lineWidth = 2.5; cx.strokeStyle = "#e0b13a"; cx.stroke();
+      if (d.sides === 20) { cx.beginPath(); for (let i = 0; i < 3; i++) { const q = -Math.PI / 2 + i * 2.094; cx.lineTo(Math.cos(q) * s * 0.55, Math.sin(q) * s * 0.55); } cx.closePath(); cx.lineWidth = 1.2; cx.stroke(); }
+      cx.rotate(-d.a * (sp > 30 ? 0 : 1));
+      const crit = sp <= 30 && d.sides === 20 && (d.v === 20 || d.v === 1);
+      cx.fillStyle = crit ? (d.v === 20 ? "#ffe27a" : "#ff8a7a") : "#f3e6c4"; cx.font = "700 " + Math.round(s * (d.shown >= 10 ? 0.72 : 0.85)) + "px Georgia, serif"; cx.textAlign = "center"; cx.textBaseline = "middle";
+      cx.fillText(String(d.shown), 0, s * 0.06); cx.restore();
+    }
+    if (!moving && T > 0.6) { if (settledAt === null) { settledAt = T; done && done(); } }
+    if (settledAt !== null && T - settledAt > 1.6) { diceCv.style.opacity = Math.max(0, 1 - (T - settledAt - 1.6) / 0.5); if (T - settledAt > 2.1) { diceCv.hidden = true; return; } }
+    if (T > 6) { if (settledAt === null) done && done(); diceCv.hidden = true; return; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  return true;
+}
+function poly(cx, n, s, sides) {
+  cx.beginPath();
+  const rot = sides === 8 ? 0 : sides === 6 ? Math.PI / 4 : -Math.PI / 2;
+  for (let i = 0; i < n; i++) { const q = rot + i * 2 * Math.PI / n, rr = sides === 10 || sides === 100 ? s * (i % 2 ? 0.8 : 1) : s; cx.lineTo(Math.cos(q) * rr, Math.sin(q) * rr); }
+  cx.closePath();
+}
 function showSeal(r) {
+  if (!logReady || (r.sec && !DM)) return;
+  if (typeof r.t === "number" && Date.now() + clockOffset - r.t > 15000) return;
+  if (!r._anim && diceAnim(r, () => showSeal(Object.assign({}, r, { _anim: true })))) return;
+  showSeal0(r);
+}
+function showSeal0(r) {
   if (!logReady || (r.sec && !DM)) return;
   if (typeof r.t === "number" && Date.now() + clockOffset - r.t > 15000) return;   // old news, not a fresh roll
   const s = $("seal"); s.textContent = "";
@@ -1911,6 +1977,7 @@ if (DM) {
     $("nodebtn").onclick = () => setMode(mode && mode.node ? null : { node: { kind: $("nodekind").value, tier: $("nodetier").value } });
     $("noderegrow").onclick = () => { const up = {}; for (const [k, n] of Object.entries(nodes)) if (n.map === active && n.picked) up["nodes/" + k + "/picked"] = null; if (Object.keys(up).length) R.update(up); };
   }
+  if (DM) dmDice();
   $("bringbtn").onclick = () => {
     const c = viewCenterCell(); let k = 0;
     for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
@@ -1955,6 +2022,24 @@ async function shrink(file, max, type) {
   c.width = Math.round(dim.w * k); c.height = Math.round(dim.h * k);
   const i = new Image(); i.src = url; await i.decode(); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
   URL.revokeObjectURL(url); return c.toDataURL(type, 0.82);
+}
+
+/* ---------- the DM's dice window (Dec 13): quick rolls, shown or hidden from the players ---------- */
+function dmDice() {
+  const w = el("section", "box floatbox ddwin"), head = el("div", "row between");
+  let hid = false; try { hid = localStorage.getItem("kt_ddhid") === "1"; } catch (e) {}
+  const tg = el("button", null); const setHid = v => { hid = v; tg.textContent = v ? "Hidden from players" : "Players see it"; tg.className = v ? "ddhid on" : "ddhid"; try { localStorage.setItem("kt_ddhid", v ? "1" : "0"); } catch (e) {} };
+  tg.onclick = () => setHid(!hid); setHid(hid);
+  head.append(el("h2", null, "DM dice")); w.append(head, tg);
+  const lab = el("input"); lab.placeholder = "What for? (optional)"; lab.setAttribute("aria-label", "What the roll is for");
+  const go = (expr) => { let r; try { r = roll(expr); } catch (e) { flashExpr(e.message); return; }
+    R.child("rolls").push({ who: "DM", expr: (lab.value.trim() ? lab.value.trim() + ": " : "") + expr, detail: r.detail, total: r.total, nat: r.nat, sec: hid, t: NOW }); };
+  const quick = el("div", "row wrap ddq");
+  for (const n of [4, 6, 8, 10, 12, 20, 100]) { const b = el("button", null, "d" + n); b.onclick = () => go("1d" + n); quick.append(b); }
+  const f = el("form", "row"); const ex = el("input"); ex.placeholder = "2d6+3, 1d20+5 adv"; ex.setAttribute("aria-label", "Dice to roll");
+  const rb = el("button", "main", "Roll"); rb.type = "submit"; f.append(ex, rb);
+  f.onsubmit = e => { e.preventDefault(); if (ex.value.trim()) { go(ex.value.trim()); ex.value = ""; } };
+  w.append(lab, quick, f); stage.append(w); floatWin(w, "kt_ddwin", head, "DM dice");
 }
 
 /* ---------- gathering nodes (Dec 13) ----------
