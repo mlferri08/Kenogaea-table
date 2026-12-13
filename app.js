@@ -82,6 +82,8 @@ const PRESET_TOKENS = {
   "eel":       { name: "The Eel",       kind: "npc", full: "tokens/full/eel.webp", img: "tokens/eel.png",       hp: 33, max: 33, ac: 14, im: 3, map: "ar-pit", x: 20, y: 9,  size: 1, hidden: true },
   "tusk":      { name: "Old Tusk",      kind: "npc", full: "tokens/full/tusk.webp", img: "tokens/tusk.png",      hp: 52, max: 52, ac: 15, im: 1, map: "ar-pit", x: 20, y: 10, size: 1, hidden: true },
   "hexer":     { name: "Pit Hexer",     kind: "npc", full: "tokens/full/hexer.webp", img: "tokens/hexer.png",     hp: 27, max: 27, ac: 12, im: 2, map: "ar-pit", x: 20, y: 11, size: 1, hidden: true },
+  // Dec 13: tier 3 of the Pit, drafted by Claude (5e SRD Gladiator). Meant to be unbeatable at level 3.
+  "champion":  { name: "The Pit Champion", kind: "npc", color: "#8c1c1c", hp: 112, max: 112, ac: 16, im: 2, map: "ar-pit", x: 21, y: 10, size: 1, hidden: true },
   "butler":    { name: "The butler",    kind: "npc", full: "tokens/full/butler.webp", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-manor", x: 20, y: 20, size: 1, hidden: true },
   // Dec 6: contract encounters outside the walls, drafted by Claude for level 3. Hidden until revealed.
   "wolf-1": { name: "Wolf 1", kind: "npc", full: "tokens/full/wolf.webp", img: "tokens/wolf-1.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 18, y: 7, size: 1, hidden: true },
@@ -109,7 +111,7 @@ const PRESET_TOKENS = {
   "wasp-2": {name: "Giant Wasp 2",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 22,y: 6,size: 1,hidden: true,color: "#c9a227"},
   "wasp-3": {name: "Giant Wasp 3",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 21,y: 15,size: 1,hidden: true,color: "#c9a227"}
 };
-const SEED_V = 8, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"] };   // added once to a table seeded earlier
+const SEED_V = 9, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {

@@ -3,13 +3,16 @@
    Price scale (Fleezy, Dec 6): green items 300-400 gp, blue 900-1,000 gp. */
 window.KT_SHOPS = [
  { id: "provisioner", map: "ll-market", x: 28.4, y: 36.5, name: "The Provisioner", where: "Market Ring", blurb: "General goods, rations and travel gear.", items: [
-   { id: "ration", n: "Ration", r: "common", p: 1, d: "One day's food for one person." },
+   { id: "ration", n: "Ration", r: "common", p: 5, d: "One day's food for one person." },
    { id: "pack", n: "Explorer's Pack", r: "common", p: 10, d: "Backpack, bedroll, rope, torches, tinderbox, waterskin." },
    { id: "healkit", n: "Healer's Kit", r: "common", p: 5, d: "Ten uses. Stabilise a dying creature without a check." },
    { id: "poth", n: "Potion of Healing", r: "common", p: 50, d: "Bonus action. Regain 2d4+2 HP." },
    { id: "lantern", n: "Everbright Lantern", r: "common", p: 75, d: "A hooded lantern that never needs oil." },
    { id: "satchel", n: "Rationkeeper Satchel", r: "common", p: 90, one: true, d: "Once per long rest out of town, the party's rest costs 1 ration fewer." },
-   { id: "driftglobe", n: "Driftglobe", r: "green", p: 300, one: true, d: "A glass ball that floats beside you and sheds light on command. Once a day it can shine as daylight." } ] },
+   { id: "driftglobe", n: "Driftglobe", r: "green", p: 300, one: true, d: "A glass ball that floats beside you and sheds light on command. Once a day it can shine as daylight." },
+   { id: "cookkit", n: "Long-Road Cook's Kit", r: "common", p: 40, one: true, d: "A Hearty Meal cooked with this costs 1 extra ration instead of 2.", for: "the party (rations)" },
+   { id: "stylus", n: "Runewright's Stylus", r: "green", p: 300, one: true, d: "+2 to Enchanting checks. Once per long rest, a rune charm you craft comes out Potent.", for: "Adam (Enchanting)" },
+   { id: "wishes", n: "Tome of Bound Wishes", r: "green", p: 400, one: true, d: "Once per long rest, when a creature you can see makes an attack roll, check or save, use your reaction to give it advantage or disadvantage. A faint voice says \"as you wish.\" Attunement (spellcaster).", for: "Meep (former genie)" } ] },
  { id: "greenreach", map: "ll-guildworks", x: 110.7, y: 29.4, name: "Greenreach Apothecary", where: "The Guildworks", blurb: "Potions sold, herbs bought.", items: [
    { id: "poth", n: "Potion of Healing", r: "common", p: 50, d: "Bonus action. Regain 2d4+2 HP." },
    { id: "potg", n: "Potion of Greater Healing", r: "green", p: 150, d: "Bonus action. Regain 4d4+4 HP." },
@@ -18,7 +21,8 @@ window.KT_SHOPS = [
    { id: "wickbalm", n: "Wickbalm", r: "green", p: 120, d: "Rub it on (an action). For 1 hour, the first time you would drop to 0 HP, you drop to 1 instead." },
    { id: "philter", n: "Philter of the Steady Hand", r: "common", p: 100, d: "Drink before working. Advantage on your next profession check." },
    { id: "bandolier", n: "Brewer's Bandolier", r: "green", p: 350, one: true, d: "Six loops. A healing potion drawn from it heals the maximum instead of rolling.", for: "Meep (Alchemy)" },
-   { id: "alembic", n: "Alembic of the Patient Flame", r: "blue", p: 900, one: true, d: "Each long rest it distils one free Potion of Healing, which keeps until your next long rest. Once per long rest, as a bonus action, hurl a flask 30 ft: everything within 5 ft makes a DEX save DC 13 or takes 3d6 acid or fire (your choice), half on a success. Attunement.", for: "Meep (Alchemy)" } ] },
+   { id: "alembic", n: "Alembic of the Patient Flame", r: "blue", p: 900, one: true, d: "Each long rest it distils one free Potion of Healing, which keeps until your next long rest. Once per long rest, as a bonus action, hurl a flask 30 ft: everything within 5 ft makes a DEX save DC 13 or takes 3d6 acid or fire (your choice), half on a success. Attunement.", for: "Meep (Alchemy)" },
+   { id: "gilded", n: "Gilded Tincture", r: "green", p: 150, d: "Drink it (bonus action). For 1 minute, your hits against a creature driven by greed deal an extra 1d6 psychic damage.", for: "Meep (greed augment); the DM rules who is driven by greed" } ] },
  { id: "ironside", map: "ll-guildworks", x: 54.8, y: 25.7, name: "Ironside Smithy", where: "The Guildworks", blurb: "Dwarf-forged arms and armor.", items: [
    { id: "shield", n: "Shield", r: "common", p: 10, d: "+2 AC." },
    { id: "chainshirt", n: "Chain Shirt", r: "common", p: 50, d: "AC 13 + DEX (max 2)." },
@@ -26,7 +30,9 @@ window.KT_SHOPS = [
    { id: "forged", n: "Forge-Tempered Weapon", r: "green", p: 350, d: "Any simple or martial weapon, made to order in a day. +1 to attack and damage." },
    { id: "embershield", n: "Ember-Rivet Shield", r: "green", p: 300, one: true, d: "A shield, +1: +3 AC in all." },
    { id: "linkchain", n: "Linkwright's Chain", r: "green", p: 350, one: true, d: "A weighted chain, reach 10 ft. +1 to attack and damage. On a hit you can drag a Large or smaller target 5 ft toward you.", for: "Bahookie" },
-   { id: "anvilheart", n: "Anvilheart Plating", r: "blue", p: 950, one: true, d: "Bolts onto a warforged, or over armor. +1 AC. Once per long rest, when a hit would drop you to 0 HP, you drop to 1 instead. Attunement.", for: "Bahookie" } ] },
+   { id: "anvilheart", n: "Anvilheart Plating", r: "blue", p: 950, one: true, d: "Bolts onto a warforged, or over armor. +1 AC. Once per long rest, when a hit would drop you to 0 HP, you drop to 1 instead. Attunement.", for: "Bahookie" },
+   { id: "pauldron", n: "Ebon Pauldron", r: "green", p: 350, one: true, d: "When an ally within 5 ft of you is hit, use your reaction to take half the damage instead of them.", for: "Adam (front line)" },
+   { id: "siegecore", n: "Siege-Core Housing", r: "blue", p: 950, one: true, d: "A brass-and-iron housing for a warforged chest. Once per long rest, as an action: a 30-ft line, 5 ft wide. DEX save DC 14, 4d10 force, half on a success. +1 to Smithing checks. Attunement.", for: "Bahookie (the siege weapon core)" } ] },
  { id: "tannery", map: "ll-guildworks", x: 99.2, y: 76.2, name: "Tannery Row", where: "The Guildworks", blurb: "Leatherwork, bags, and pack animals from the stable.", items: [
    { id: "leather", n: "Leather Armor", r: "common", p: 10, d: "AC 11 + DEX." },
    { id: "studded", n: "Studded Leather", r: "common", p: 45, d: "AC 12 + DEX." },
@@ -35,7 +41,8 @@ window.KT_SHOPS = [
    { id: "quickboots", n: "Quickstep Boots", r: "green", p: 300, one: true, d: "Your speed is 10 ft faster." },
    { id: "wardcoat", n: "Stitched Wardcoat", r: "green", p: 350, one: true, d: "Wards sewn into the lining. While you wear no armor, your AC is 13 + DEX. Attunement.", for: "Meep (AC 9) or Brandolf" },
    { id: "bagholding", n: "Bag of Holding", r: "green", p: 400, one: true, d: "Bigger inside: holds 500 lb and always weighs 5." },
-   { id: "satchel2", n: "Siphoner's Satchel", r: "blue", p: 950, one: true, d: "A satchel of sealed phials. When a creature within 30 ft of you dies, use your reaction to catch its essence and regain a 1st-level spell slot, twice per long rest. +2 to Essence Siphoning checks. Attunement.", for: "Brandolf (Essence Siphoning)" } ] },
+   { id: "satchel2", n: "Siphoner's Satchel", r: "blue", p: 950, one: true, d: "A satchel of sealed phials. When a creature within 30 ft of you dies, use your reaction to catch its essence and regain a 1st-level spell slot, twice per long rest. +2 to Essence Siphoning checks. Attunement.", for: "Brandolf (Essence Siphoning)" },
+   { id: "elfstep", n: "Elfstep Wraps", r: "green", p: 300, one: true, d: "Soft leather foot-wraps. Advantage on Stealth checks to move silently, and you leave no tracks that can be followed without magic.", for: "Trent's rogue" } ] },
  { id: "lantern", map: "ll-lantern", x: 23.0, y: 52.6, name: "The Enchanter's Door", where: "The Lantern Close", blurb: "The enchanting trainer. Half-mad. Sells what he remembers making.", items: [
    { id: "scroll1", n: "Spell Scroll, 1st level", r: "common", p: 100, d: "One 1st-level spell of your choice, cast once." },
    { id: "warmage", n: "Wand of the War Mage", r: "green", p: 400, one: true, d: "+1 to spell attack rolls, and they ignore half cover. Attunement (spellcaster)." },
@@ -54,19 +61,22 @@ window.KT_SHOPS = [
    { id: "javelin", n: "Javelin of the Khan", r: "green", p: 350, one: true, d: "+1 to attack and damage. Flies back to your hand after you throw it." },
    { id: "windhide", n: "Windhide Cloak", r: "green", p: 350, one: true, d: "Opportunity attacks against you have disadvantage. Once per short rest, Disengage as a bonus action." },
    { id: "oathbinder", n: "Oathbinder", r: "blue", p: 950, one: true, d: "A steppe-forged longsword or greatsword. +1 to attack and damage. When you drop a creature to 0 HP with it, gain 1d8 temporary HP. Attunement.", for: "Adam" },
-   { id: "ghostleathers", n: "Steppe-Ghost Leathers", r: "blue", p: 950, one: true, d: "Studded leather, +1 (AC 13 + DEX). Once per long rest, when an attack hits you, use your reaction: it misses instead, and you are Invisible until the end of your next turn. Attunement.", for: "Trent's rogue" } ] },
+   { id: "ghostleathers", n: "Steppe-Ghost Leathers", r: "blue", p: 950, one: true, d: "Studded leather, +1 (AC 13 + DEX). Once per long rest, when an attack hits you, use your reaction: it misses instead, and you are Invisible until the end of your next turn. Attunement.", for: "Trent's rogue" },
+   { id: "bonekit", n: "Steppe Bonesetter's Kit", r: "common", p: 30, d: "Works as a Healer's Kit (ten uses). Healing you give with it is 2 HP higher.", for: "Adam (Healer feat)" } ] },
  { id: "fences", map: "ll-docks", x: 51.0, y: 102.8, name: "Fences and Smugglers", where: "Riverdocks", blurb: "Everyone smuggles. This is where it gets sold.", items: [
    { id: "papers", n: "Forged Papers", r: "common", p: 25, d: "Passes a glance at a gate. Not a second look." },
    { id: "pellets", n: "Smoke Pellets, three", r: "common", p: 60, d: "Throw one: a 10-ft cloud, heavily obscured, until the end of your next turn." },
    { id: "shadowsilk", n: "Shadowsilk Hood", r: "green", p: 300, one: true, d: "Advantage on Stealth checks in dim light or darkness." },
    { id: "gloves", n: "Gloves of Thievery", r: "green", p: 350, one: true, d: "+5 to Sleight of Hand checks and to picking locks." },
-   { id: "whisper", n: "Whisper", r: "blue", p: 950, one: true, d: "A dagger, +1 to attack and damage. Once per long rest on a hit: CON save DC 13 or take 2d10 poison and be Poisoned for 1 minute. Attunement.", for: "Trent's rogue" } ] },
+   { id: "whisper", n: "Whisper", r: "blue", p: 950, one: true, d: "A dagger, +1 to attack and damage. Once per long rest on a hit: CON save DC 13 or take 2d10 poison and be Poisoned for 1 minute. Attunement.", for: "Trent's rogue" },
+   { id: "sheath", n: "Backalley Sheath", r: "green", p: 300, one: true, d: "A dagger kept in it is never found by a search. When you roll initiative in dim light or darkness, you can take the Hide action at once.", for: "Trent's rogue" } ] },
  { id: "exotic", map: "ll-market", x: 49.2, y: 61.4, name: "The Exotic Stalls", where: "Market Ring", blurb: "Travelling sellers. The stock changes every session.", items: [
    { id: "pickled", n: "Jar of Pickled Lightning", r: "common", p: 80, d: "Throw 20 ft. Everything within 5 ft: DEX save DC 12, 2d6 lightning, half on a success." },
    { id: "breath", n: "Candle of the Second Breath", r: "green", p: 150, d: "Burn it through a short rest. Everyone resting by it regains HP as if they spent one Hit Die, without spending it." },
    { id: "luck", n: "Stone of Good Luck", r: "green", p: 400, one: true, d: "+1 to ability checks and saving throws. Attunement." },
    { id: "periapt", n: "Periapt of Wound Closure", r: "green", p: 400, one: true, d: "You stabilise by yourself at 0 HP, and Hit Dice heal double. Attunement." },
-   { id: "brassring", n: "Brass Ring of the Unbottled", r: "blue", p: 1000, one: true, d: "Old lamp-brass, warm to the touch. Each dawn pick fire, cold or lightning: you resist it. Once per long rest, cast Misty Step. Attunement.", for: "Meep (the lamp)" } ] }
+   { id: "brassring", n: "Brass Ring of the Unbottled", r: "blue", p: 1000, one: true, d: "Old lamp-brass, warm to the touch. Each dawn pick fire, cold or lightning: you resist it. Once per long rest, cast Misty Step. Attunement.", for: "Meep (the lamp)" },
+   { id: "longpipe", n: "Augur's Longpipe", r: "green", p: 350, one: true, d: "Smoke it for 10 minutes and the rings take shape: once per long rest, cast Augury without a spell slot.", for: "Brandolf (Divination)" } ] }
  ,
  /* Places that aren't shops: info only (and the Menagerie, which sells pets). icon: the marker's glyph. */
  { id: "menagerie", map: "ll-candlerows", x: 67, y: 53, icon: "✦", name: "The Menagerie", where: "The Candlerows", blurb: "Cages, perches and tanks. Anyone can keep a companion.",
@@ -81,7 +91,7 @@ window.KT_SHOPS = [
    { id: "tortoise", n: "Stoneback Tortoise", r: "green", p: 400, one: true, d: "HP 14. Rides in a sling on your back: +1 to your AC." },
    { id: "owl", n: "Smoke-Eyed Owl", r: "blue", p: 950, one: true, d: "HP 12. Flies 60 ft. Once a day, see through its eyes for 10 minutes, up to a mile away. +1 to your spell save DC and spell attack rolls." } ] },
  { id: "arena", map: "ll-docks", x: 59, y: 118, icon: "⚔", name: "The Pit", where: "Under the Riverdocks", blurb: "A warehouse cellar door, a bored doorman, and a roar from below.",
-   info: ["Fights are to the knockout, not the death: a pit healer drags the loser out at 0 HP.", "Singles (1 on 1): entry 200 gp, purse 700 gp. You fight Old Tusk.", "Teams (your side against theirs): entry 200 gp and purse 700 gp per fighter. You fight Old Tusk, The Eel and the Pit Hexer.", "Tell the pit boss which bout you want."] },
+   info: ["Fights are to the knockout, not the death: a pit healer drags the loser out at 0 HP.", "Three tiers. Entry and purse are per fighter on your side.", "Tier 1, Rookie bouts: entry 50 gp, purse 150 gp. You fight the Pit Brawlers, one for each of you.", "Tier 2, Contender bouts: entry 200 gp, purse 700 gp. You fight Old Tusk, The Eel and the Pit Hexer.", "Tier 3, the Champion: entry 500 gp, purse 3,000 gp. You fight the Pit Champion, who has never lost. The pit boss will take your money.", "Tell the pit boss which bout you want."] },
  { id: "manor", map: "ll-keep", x: 92.8, y: 56.2, icon: "⌂", name: "The manor", where: "Old Keep", blurb: "Five bedrooms, five baths, slate roofs, and nobody home but the butler.",
    info: ["You have been given the run of the house. Its owner is rarely here.", "Long rests here are free, and each of you has a room.", "The butler is undead, impeccably dressed, and answers the door before you knock."] }
  ,

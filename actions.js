@@ -91,6 +91,11 @@ window.KT_MONSTERS = [
   { match: /^Giant Toad/i, items: [
     { g: "Attacks", n: "Bite", hit: 4, dmg: "1d10+2", type: "piercing", rng: "5 ft", cost: "A", note: "Target is Grappled (escape DC 13)." },
     { g: "Features", n: "Tongue", cost: "BA", rng: "15 ft", text: "STR save DC 13 or pulled next to the toad." } ] },
+  { match: /^The Pit Champion/i, items: [
+    { g: "Attacks", n: "Spear", hit: 7, dmg: "1d6+4", type: "piercing", rng: "5 ft or thrown 20/60", cost: "A", note: "Three spear attacks each turn." },
+    { g: "Features", n: "Shield Bash", hit: 7, dmg: "2d4+4", type: "bludgeoning", rng: "5 ft", cost: "A", note: "Instead of one spear attack. STR save DC 15 or Prone." },
+    { g: "Features", n: "Parry", cost: "R", text: "+3 AC against one melee attack that would hit." },
+    { g: "Features", n: "Brave", text: "Advantage on saves against being Frightened." } ] },
   { match: /^Boar/i, items: [
     { g: "Attacks", n: "Tusk", hit: 3, dmg: "1d6+1", type: "slashing", rng: "5 ft", cost: "A", note: "Charge: after moving 20 ft straight at the target, +1d6 and STR save DC 11 or Prone." },
     { g: "Features", n: "Relentless (once)", text: "The first time it takes 7 damage or less that would drop it to 0 HP, it drops to 1 HP instead." } ] },
