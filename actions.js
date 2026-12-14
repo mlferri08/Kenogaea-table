@@ -120,6 +120,13 @@ window.KT_ACTIONS = {
 
 /* Monster actions, matched by the start of the token's name. */
 window.KT_MONSTERS = [
+  { match: /^Pit Netter/i, items: [
+    { g: "Attacks", n: "Hook", hit: 4, dmg: "1d6+2", type: "piercing", rng: "5 ft", cost: "A" },
+    { g: "Attacks", n: "Net", save: "DEX", dc: 11, rng: "15 ft", cost: "A", text: "DEX save DC 11 or Restrained. A DC 10 STR check (an action) or 5 slashing damage to the net frees them. Each netter has one net." } ] },
+  { match: /^Steppe Cousin/i, items: [
+    { g: "Attacks", n: "Club", hit: 4, dmg: "1d6+2", type: "bludgeoning", rng: "5 ft", cost: "A" },
+    { g: "Features", n: "Charge in", cost: "BA", text: "Moves up to 30 ft toward an enemy it can see." },
+    { g: "Features", n: "Stubborn (once)", text: "The first time it drops to 0 HP, it drops to 1 HP instead." } ] },
   { match: /^Pit Brawler/i, items: [
     { g: "Attacks", n: "Fists", hit: 4, dmg: "1d6+2", type: "bludgeoning", rng: "5 ft", cost: "A" } ] },
   { match: /^The Eel/i, items: [

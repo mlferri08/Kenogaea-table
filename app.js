@@ -116,6 +116,13 @@ const PRESET_TOKENS = {
   "d3-smugcap": {name: "Smuggler Captain", kind: "npc", map: "riverdocks", x: 14, y: 4, size: 1, hidden: true, color: "#3b5d7a", hp: 32, max: 32, ac: 14, im: 2},
   "d3-thug-1": {name: "Warrens Thug 1", kind: "npc", map: "ll-warrens", x: 74, y: 50, size: 1, hidden: true, full: "tokens/full/dockhand.webp", img: "tokens/dockhand-1.png", hp: 32, max: 32, ac: 11, im: 0},
   "d3-thug-2": {name: "Warrens Thug 2", kind: "npc", map: "ll-warrens", x: 78, y: 50, size: 1, hidden: true, full: "tokens/full/dockhand.webp", img: "tokens/dockhand-2.png", hp: 32, max: 32, ac: 11, im: 0},
+  // Dec 13: two more rookie crews for the Pit (tier 1), drafted by Claude. Hidden until revealed.
+  "netter-1": {name: "Pit Netter 1", kind: "npc", map: "ar-pit", x: 19, y: 6, size: 1, hidden: true, color: "#5a6e7a", hp: 18, max: 18, ac: 12, im: 2},
+  "netter-2": {name: "Pit Netter 2", kind: "npc", map: "ar-pit", x: 20, y: 6, size: 1, hidden: true, color: "#5a6e7a", hp: 18, max: 18, ac: 12, im: 2},
+  "netter-3": {name: "Pit Netter 3", kind: "npc", map: "ar-pit", x: 21, y: 6, size: 1, hidden: true, color: "#5a6e7a", hp: 18, max: 18, ac: 12, im: 2},
+  "cousin-1": {name: "Steppe Cousin 1", kind: "npc", map: "ar-pit", x: 19, y: 14, size: 1, hidden: true, color: "#6e7a3a", hp: 25, max: 25, ac: 11, im: 1},
+  "cousin-2": {name: "Steppe Cousin 2", kind: "npc", map: "ar-pit", x: 20, y: 14, size: 1, hidden: true, color: "#6e7a3a", hp: 25, max: 25, ac: 11, im: 1},
+  "cousin-3": {name: "Steppe Cousin 3", kind: "npc", map: "ar-pit", x: 21, y: 14, size: 1, hidden: true, color: "#6e7a3a", hp: 25, max: 25, ac: 11, im: 1},
   "butler":    { name: "The butler",    kind: "npc", full: "tokens/full/butler.webp", img: "tokens/butler.png",    hp: 0,  max: 0,  ac: "", im: 0, map: "ll-manor", x: 20, y: 20, size: 1, hidden: true },
   // Dec 6: contract encounters outside the walls, drafted by Claude for level 3. Hidden until revealed.
   "wolf-1": { name: "Wolf 1", kind: "npc", full: "tokens/full/wolf.webp", img: "tokens/wolf-1.png", hp: 11, max: 11, ac: 12, im: 2, map: "oreroad", x: 18, y: 7, size: 1, hidden: true },
@@ -143,7 +150,7 @@ const PRESET_TOKENS = {
   "wasp-2": {name: "Giant Wasp 2",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 22,y: 6,size: 1,hidden: true,color: "#c9a227"},
   "wasp-3": {name: "Giant Wasp 3",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 21,y: 15,size: 1,hidden: true,color: "#c9a227"}
 };
-const SEED_V = 16, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
+const SEED_V = 17, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 17: ["netter-1", "netter-2", "netter-3", "cousin-1", "cousin-2", "cousin-3"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
