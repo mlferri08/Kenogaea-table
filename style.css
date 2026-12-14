@@ -532,3 +532,5 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 .cbtab tr.act{background:rgba(224,177,58,.18)}.cbtab tr.act td.nm b{color:var(--brass)}
 .cbtab tr.pc td.nm b{color:#9fd6a8}.cbtab tr.hid{opacity:.55}.cbtab tr.down{opacity:.45;text-decoration:line-through}
 .cbtab td.hp{font-variant-numeric:tabular-nums}.cbtab td.hp.bl{color:var(--flame)}.cbtab td.hp.cr,.cbtab td.hp.dn{color:#ff7a7a}
+/* Dec 13 (Fleezy): the ruler draws above everything on the map: tokens, names, walls, dice */
+#measures,#mvpath{z-index:100001 !important}#ruler{z-index:100002 !important}
