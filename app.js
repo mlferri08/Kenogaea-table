@@ -982,7 +982,23 @@ function floatWin(box, key, handle, label) {
   handle.append(mb);
   let m0 = false, h0 = false; try { m0 = localStorage.getItem(key + ":min") === "1"; h0 = localStorage.getItem(key + ":hide") === "1"; } catch (e) {}
   setMin(m0); box.classList.toggle("userhid", h0);
-  WINS.push({ key, box, label: label || key, setMin, setHide, reset: () => { pos = null; try { localStorage.removeItem(key); } catch (e) {} place(null); setMin(false); setHide(false); } });
+  // Dec 13: drag the right edge, the bottom edge or the bottom-right corner to resize; the size is kept per browser
+  let sz = null; try { sz = JSON.parse(localStorage.getItem(key + ":size")); } catch (e) {}
+  if (sz) { if (sz.w) box.style.width = sz.w; if (sz.h) box.style.height = sz.h; }
+  for (const dir of ["e", "s", "se"]) {
+    const hd = el("div", "rsz rsz-" + dir); hd.title = "Drag to resize";
+    hd.addEventListener("pointerdown", e => {
+      if (e.button) return; e.preventDefault(); e.stopPropagation();
+      const r = box.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
+      const mv2 = ev => { if (dir !== "s") box.style.width = Math.max(200, r.width + ev.clientX - x0) + "px"; if (dir !== "e") box.style.height = Math.max(60, r.height + ev.clientY - y0) + "px"; };
+      const up2 = () => { window.removeEventListener("pointermove", mv2); window.removeEventListener("pointerup", up2); window.removeEventListener("pointercancel", up2);
+        sz = { w: box.style.width, h: box.style.height }; try { localStorage.setItem(key + ":size", JSON.stringify(sz)); } catch (x) {} };
+      window.addEventListener("pointermove", mv2); window.addEventListener("pointerup", up2); window.addEventListener("pointercancel", up2);
+    });
+    box.append(hd);
+  }
+  const unsize = () => { sz = null; box.style.width = box.style.height = ""; try { localStorage.removeItem(key + ":size"); } catch (e) {} };
+  WINS.push({ key, box, label: label || key, setMin, setHide, reset: () => { pos = null; try { localStorage.removeItem(key); } catch (e) {} place(null); setMin(false); setHide(false); unsize(); } });
   renderWinMenu();
 }
 function renderWinMenu() {
@@ -996,7 +1012,7 @@ function renderWinMenu() {
   const all = el("button", "main", "Put everything back");
   all.title = "Every window shown, full size, in its starting spot; the candles too";
   all.onclick = () => { for (const w of WINS) w.reset(); try { localStorage.removeItem("kt_rail"); } catch (e) {} const gr = document.querySelector("#rail .grip"); if (gr) gr.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); renderWinMenu(); };
-  m.append(el("p", "dim", "Drag a window by its title. – shrinks it to the title bar."), all);
+  m.append(el("p", "dim", "Drag a window by its title; drag its right or bottom edge, or the corner, to resize it. – shrinks it to the title bar."), all);
 }
 let dmgEl = null;
 function renderDmg() {
@@ -2010,7 +2026,6 @@ if (DM) {
     $("nodebtn").onclick = () => setMode(mode && mode.node ? null : { node: { kind: $("nodekind").value, tier: $("nodetier").value } });
     $("noderegrow").onclick = () => { const up = {}; for (const [k, n] of Object.entries(nodes)) if (n.map === active && n.picked) up["nodes/" + k + "/picked"] = null; if (Object.keys(up).length) R.update(up); };
   }
-  if (DM) dmDice();
   $("bringbtn").onclick = () => {
     const c = viewCenterCell(); let k = 0;
     for (const [id, t] of Object.entries(tokens)) if (t.kind === "pc" && t.map !== "offstage") { upd("tokens/" + id, { map: active, x: c.x + (k % 3), y: c.y + Math.floor(k / 3) }); k++; }
@@ -2057,7 +2072,23 @@ async function shrink(file, max, type) {
   URL.revokeObjectURL(url); return c.toDataURL(type, 0.82);
 }
 
-/* ---------- the DM's dice window (Dec 13): quick rolls, shown or hidden from the players ---------- */
+/* Dec 13: the dice (tray and roll log) are a floating window for everyone, listed in the Windows menu.
+   The DM's "Secret roll" box becomes a Shown/Hidden switch; it also covers monster actions, as the box did. */
+function diceWindow() {
+  const box = $("dicebox"); if (!box || box.classList.contains("floatbox")) return;
+  box.classList.add("floatbox", "dicewin"); stage.append(box);
+  const head = box.querySelector(".row.between");
+  if (DM) {
+    const cb = $("secret"), lab = cb.closest("label"); lab.hidden = true;
+    const tg = el("button", null); tg.type = "button";
+    const set = v => { cb.checked = v; tg.textContent = v ? "Hidden from players" : "Players see it"; tg.className = v ? "ddhid on" : "ddhid"; try { localStorage.setItem("kt_ddhid", v ? "1" : "0"); } catch (e) {} };
+    let v0 = false; try { v0 = localStorage.getItem("kt_ddhid") === "1"; } catch (e) {}
+    tg.onclick = () => set(!cb.checked); set(v0);
+    head.after(tg);
+  }
+  floatWin(box, "kt_dicewin", head, "Dice");
+}
+/* (old) the DM's separate dice window, no longer opened: its features are in the dice window. */
 function dmDice() {
   const w = el("section", "box floatbox ddwin"), head = el("div", "row between");
   let hid = false; try { hid = localStorage.getItem("kt_ddhid") === "1"; } catch (e) {}
@@ -2208,6 +2239,7 @@ firebase.auth().signInAnonymously().then(async () => {
     const v = s.val(); if (!v || v.map !== active || Date.now() - (v.t || 0) > 10000) return;
     view.s = v.s; view.tx = stage.clientWidth / 2 - v.cx * v.s; view.ty = stage.clientHeight / 2 - v.cy * v.s; applyView();
   });
+  diceWindow();     // for everyone
   const rq = R.child("rolls").limitToLast(60);
   rq.on("child_added", s => { addLog(s.key, s.val()); showSeal(s.val()); });
   rq.once("value").then(() => { logReady = true; });

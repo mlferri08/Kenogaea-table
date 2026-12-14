@@ -491,3 +491,17 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 .dice3d.fade{opacity:0}
 .dice3d[hidden]{display:none}
 .ddwin .ddq button.on{background:#5a1616;border-color:#e0b13a;color:#f3e6c4}
+/* Dec 13: the dice as a floating window */
+#dicebox.dicewin{width:330px;left:16px;bottom:16px;top:auto;margin:0}
+#dicebox.dicewin #log{max-height:200px}
+#dicebox.dicewin .ddhid{width:100%;margin:6px 0;font-weight:700}
+#dicebox.dicewin .ddhid.on{background:#4a3a6e;border-color:#9a86d6;color:#efe6ff}
+#dicebox.dicewin.min > :not(.row.between){display:none}
+/* Dec 13: resizable windows */
+.floatbox{min-width:200px;min-height:60px}
+.floatbox.min{height:auto!important;min-height:0}
+.floatbox .rsz{position:absolute;z-index:2}
+.floatbox .rsz-e{top:0;right:0;width:7px;height:100%;cursor:ew-resize}
+.floatbox .rsz-s{left:0;bottom:0;height:7px;width:100%;cursor:ns-resize}
+.floatbox .rsz-se{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,rgba(224,177,58,.55) 55%,rgba(224,177,58,.55) 65%,transparent 65%,transparent 75%,rgba(224,177,58,.55) 75%,rgba(224,177,58,.55) 85%,transparent 85%)}
+.floatbox.min .rsz{display:none}
