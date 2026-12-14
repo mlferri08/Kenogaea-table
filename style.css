@@ -516,3 +516,7 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
   box-shadow:0 0 0 4px rgba(255,154,61,.25),0 0 30px rgba(255,140,40,.55);animation:mtglow 2.4s ease-in-out infinite}
 .railend:hover{background:#7a1e1e}
 @media (prefers-reduced-motion:reduce){.railend{animation:none}}
+/* Dec 13: Bless pick list */
+.blesspick{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px;align-items:center}
+.blesspick[hidden]{display:none}
+.blesspick .chip.on{background:#5a4a16;border-color:#e0b13a;color:#fff3dc}

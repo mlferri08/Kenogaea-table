@@ -179,7 +179,7 @@ const CONDS = [
   ["petrified","Petrified","Pet","#8d8d8d",1],["poisoned","Poisoned","Poi","#4fa34f",1],["prone","Prone","Pro","#b8862b",1],
   ["restrained","Restrained","Res","#b8862b",1],["stunned","Stunned","Stu","#c94f4f",1],["unconscious","Unconscious","Unc","#c94f4f",1],
   ["waxed","Waxed (−10 ft)","Wax","#d9c27a",1],["soulstarved","Soul Starved","SS","#6d5bb3",3],
-  ["concentrating","Concentrating","Con","#3fa7a1",1],["inspired","Heroic Inspiration","Ins","#e0b13a",1],["dodging","Dodging","Dod","#5aa4d6",1]
+  ["concentrating","Concentrating","Con","#3fa7a1",1],["blessed","Blessed (+1d4)","Bls","#e0b13a",1],["inspired","Heroic Inspiration","Ins","#e0b13a",1],["dodging","Dodging","Dod","#5aa4d6",1]
 ];
 const CI = Object.fromEntries(CONDS.map(c => [c[0], c]));
 
@@ -914,7 +914,8 @@ function doAction(id, it, how, extra) {
   let am = advMode; if (greedy) { am = advMode === "dis" ? null : "adv"; if (dmgExpr) dmgExpr = plusMod(dmgExpr, A.greedAug); }
   if (it.hit != null) {
     const bonus = useTS ? A.sa : it.hit;
-    const r = roll("1d20" + SIGN(bonus) + (am ? " " + am : ""));
+    const bl = t.conds && t.conds.blessed;     // Dec 13: Bless adds 1d4 to attack rolls
+    const r = roll("1d20" + SIGN(bonus) + (bl ? "+1d4" : "") + (am ? " " + am : ""));
     const crit = r.nat === 20, fumble = r.nat === 1, ac = T && T.ac != null ? T.ac : null;
     const hit = crit ? true : fumble ? false : ac != null ? r.total >= ac : null;
     e.total = r.total; e.nat = r.nat; e.hit = hit;
@@ -925,7 +926,7 @@ function doAction(id, it, how, extra) {
     } else if (hit === false && it.graze) { dmg = it.graze; dd = "Graze"; }
     const what = dmg != null ? `${dmg} ${dtype}` : "";
     e.sub = hit === true ? (crit ? "Critical hit! " : "Hit · ") + what : hit === false ? "Miss" + (it.graze ? " · graze " + what : "") : (what ? what + " if it hits" : "");
-    e.detail = `To hit ${r.detail}` + (dd ? ` · damage ${dd}` : "") + (greedy ? " · Augment: advantage and +" + A.greedAug + " against the greedy" : "") + (it.note ? ` · ${it.note}` : "");
+    e.detail = `To hit ${r.detail}` + (dd ? ` · damage ${dd}` : "") + (greedy ? " · Augment: advantage and +" + A.greedAug + " against the greedy" : "") + (bl ? " · Blessed +1d4" : "") + (it.note ? ` · ${it.note}` : "");
     e.dmg = hit === false && !it.graze ? 0 : dmg || 0;
   } else if (it.save) {
     const dc = it.dc || A.dc, d = dmgExpr ? roll(dmgExpr) : null;
@@ -947,6 +948,11 @@ function doAction(id, it, how, extra) {
     patch.hp = Math.min(t.max || 0, (t.hp || 0) + h); patch.lastrs = null; e.total = "+" + h; e.sub = "Regains " + h + " HP";
   }
   if (it.setLast) patch.lastrs = e.dmg || 0;
+  if (extra && extra.bless) {     // Bless: mark the chosen allies; the caster concentrates
+    const up = {}; for (const k of extra.bless) { up["tokens/" + k + "/conds/blessed"] = 1; up["tokens/" + k + "/blessBy"] = id; }
+    R.update(up); patch["conds/concentrating"] = 1;
+    e.sub = "Blesses " + extra.bless.map(k => tokens[k] && tokens[k].name).filter(Boolean).join(", "); e.total = "Bless";
+  }
   if (it.hit != null && spent) e.detail = spent + e.detail;
   if (extra && extra.tgts) {      // an area: every creature caught in it waits in the Damage window
     const names = extra.tgts.map(k => tokens[k] && tokens[k].name).filter(Boolean);
@@ -1025,6 +1031,22 @@ function actionsPanel(id, t) {
       if (it.feat) meta.push(`${featLeft(t, it.feat)} left`);
       const m = el("span", "ameta", meta.join(" · ")); if (it.note || it.text) m.title = it.note || it.text;
       row.append(go, m);
+      const blessing = it.bless ? Object.entries(tokens).filter(([, x]) => x.blessBy === id).map(([k]) => k) : [];
+      if (it.bless && blessing.length) {     // Dec 13: Bless is on: click to end it for everyone
+        go.textContent = it.n + " · On"; go.classList.add("on"); go.title = "Click to end Bless";
+        go.onclick = () => { const up = {}; for (const k of blessing) { up["tokens/" + k + "/conds/blessed"] = null; up["tokens/" + k + "/blessBy"] = null; } up["tokens/" + id + "/conds/concentrating"] = null; R.update(up);
+          R.child("rolls").push({ who: t.name, expr: "Bless ends", detail: "", total: "Off", nat: null, sec: false, t: NOW }); };
+        wrap.append(row); continue;
+      }
+      if (it.bless) {     // pick up to three allies, then cast
+        const slotOK = !!slotAvail(t, it.lvl); go.disabled = !slotOK;
+        const pick = el("div", "blesspick"); pick.hidden = true; const chosen = new Set();
+        const allies = Object.entries(tokens).filter(([, x]) => x.kind === "pc" && x.map === t.map && x.map !== "offstage");
+        for (const [k, x] of allies) { const cb = el("button", "chip", x.name.split(" ")[0]); cb.onclick = () => { if (chosen.has(k)) chosen.delete(k); else if (chosen.size < 3) chosen.add(k); cb.classList.toggle("on", chosen.has(k)); }; pick.append(cb); }
+        const castB = el("button", "main", "Bless them"); castB.onclick = () => { if (!chosen.size) return actNote("Pick up to three allies."); doAction(id, it, "slot", { bless: [...chosen] }); }; pick.append(castB);
+        go.onclick = () => { pick.hidden = !pick.hidden; };
+        row.append(m, pick); wrap.append(row); continue;
+      }
       if (it.lvl) {
         const slotOK = !!slotAvail(t, it.lvl), freeOK = it.free && featLeft(t, it.free) > 0;
         go.onclick = () => startAim(id, it, slotOK ? "slot" : freeOK ? "free" : "slot");
