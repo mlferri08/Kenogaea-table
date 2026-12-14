@@ -121,9 +121,15 @@ window.KT_ACTIONS = {
 
 /* Monster actions, matched by the start of the token's name. */
 window.KT_MONSTERS = [
-  { match: /^Pit Netter/i, greed: true, items: [
+  { match: /^(Pit Netter|Moll)/i, greed: true, items: [
     { g: "Attacks", n: "Hook", hit: 4, dmg: "1d6+2", type: "piercing", rng: "5 ft", cost: "A" },
-    { g: "Attacks", n: "Net", save: "DEX", dc: 11, rng: "15 ft", cost: "A", text: "DEX save DC 11 or Restrained. A DC 10 STR check (an action) or 5 slashing damage to the net frees them. Each netter has one net." } ] },
+    { g: "Attacks", n: "Net", save: "DEX", dc: 11, rng: "15 ft", cost: "A", text: "DEX save DC 11 or Restrained. A DC 10 STR check (an action) or 5 slashing damage to the net frees them. She has one net." } ] },
+  { match: /^Bilge/i, greed: true, items: [
+    { g: "Attacks", n: "Gaff Hook", hit: 4, dmg: "1d8+2", type: "piercing", rng: "reach 10 ft", cost: "A", note: "On a hit he drags the target 5 ft toward him." },
+    { g: "Features", n: "Thick-skinned", text: "Big and slow: 30 HP, hard to put down." } ] },
+  { match: /^Tally/i, greed: true, items: [
+    { g: "Attacks", n: "Knife", hit: 4, dmg: "1d4+2", type: "slashing", rng: "5 ft", cost: "A", note: "Two knife attacks each turn." },
+    { g: "Features", n: "Quick feet", cost: "BA", text: "Disengage or Dash." } ] },
   { match: /^Steppe Cousin/i, greed: true, items: [
     { g: "Attacks", n: "Club", hit: 4, dmg: "1d6+2", type: "bludgeoning", rng: "5 ft", cost: "A" },
     { g: "Features", n: "Charge in", cost: "BA", text: "Moves up to 30 ft toward an enemy it can see." },
