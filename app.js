@@ -1730,7 +1730,7 @@ const ITEM_RULES = {
   "Potion of Healing": { heal: "2d4+2" }, "Potion of Greater Healing": { heal: "4d4+4" },
   "Antitoxin": { use: 1 }, "Spell Scroll, 1st level": { use: 1 }, "Candle of the Second Breath": { use: 1 },
   "Leather Armor": { armor: 11, dex: 99, kind: "light" }, "Studded Leather": { armor: 12, dex: 99, kind: "light" },
-  "Steppe-Ghost Leathers": { armor: 13, dex: 99, kind: "light" }, "Chain Shirt": { armor: 13, dex: 2, kind: "medium" },
+  "Steppe-Ghost Leathers": { armor: 13, dex: 99, kind: "light" }, "Steppe Dancer's Leathers": { armor: 13, dex: 99, kind: "light" }, "Chain Shirt": { armor: 13, dex: 2, kind: "medium" },
   "Breastplate": { armor: 14, dex: 2, kind: "medium" }, "Stitched Wardcoat": { armor: 13, dex: 99 },
   "Shield": { bonus: 2, kind: "shield" }, "Ember-Rivet Shield": { bonus: 3, kind: "shield" },
   "Cloak of Protection": { bonus: 1 }, "Anvilheart Plating": { bonus: 1 }
