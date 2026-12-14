@@ -895,7 +895,8 @@ function doAction(id, it, how, extra) {
     else Object.assign(patch, acPatch(id, t.items, { n: it.n, set: it.acset, was: t.acNaked != null ? t.acNaked : (t.ac == null ? "" : t.ac) }));
   }
   if (it.acadd && !(t.buff && t.buff.ac))   // Dec 13: Bladesong: +INT to AC until it ends
-    Object.assign(patch, acPatch(id, t.items, { n: it.n, add: it.acadd, was: t.acNaked != null ? t.acNaked : (t.ac == null ? "" : t.ac) }));
+    Object.assign(patch, acPatch(id, t.items, Object.assign({ n: it.n, add: it.acadd, was: t.acNaked != null ? t.acNaked : (t.ac == null ? "" : t.ac) },
+      it.spdadd ? { spd: t.speed || 30 } : {})), it.spdadd ? { speed: (t.speed || 30) + it.spdadd } : {});
   const ek = { A: "a", BA: "b", R: "re" }[it.cost];
   if (turn.on && ek) { const eco = Object.assign({}, t.eco && t.eco.r === turn.round ? t.eco : { r: turn.round }); eco[ek] = true; patch.eco = eco; }
 
@@ -1025,8 +1026,14 @@ function actionsPanel(id, t) {
         if (it.ritual) { const r = el("button", "mini", "Ritual"); r.title = "Takes 10 minutes longer, no slot"; r.onclick = () => startAim(id, it, "ritual"); opts.append(r); }
         if (opts.children.length) row.append(opts);
       } else {
-        go.onclick = () => startAim(id, it);
-        if (it.feat) go.disabled = featLeft(t, it.feat) < 1;
+        const isOn = it.acadd && t.buff && t.buff.ac && t.buff.ac.n === it.n;     // Dec 13: Bladesong is a toggle
+        if (isOn) {
+          go.textContent = it.n + " · On"; go.classList.add("on"); go.title = "Click to end it";
+          go.onclick = () => { upd("tokens/" + id, acPatch(id, t.items, null)); R.child("rolls").push({ who: t.name, expr: it.n + " ends", detail: "AC and speed back to normal.", total: "Off", nat: null, sec: false, t: NOW }); };
+        } else {
+          go.onclick = () => startAim(id, it);
+          if (it.feat) go.disabled = featLeft(t, it.feat) < 1;
+        }
       }
       wrap.append(row);
     }
@@ -1783,12 +1790,13 @@ function acPatch(id, items, buffAc) {
   const naked = t.acNaked != null ? t.acNaked : (t.buff && t.buff.ac && t.buff.ac.was !== undefined ? t.buff.ac.was : t.ac);
   const worn = Object.values(items || {}).filter(x => x && x.eq), arm = worn.map(ruleOf).find(r => r.armor != null);
   if (arm && buffAc && buffAc.add == null) buffAc = null;   // Mage Armor ends when armor goes on; Bladesong (add) does not
-  if (!worn.length && !buffAc) return { ac: naked === "" ? null : naked, acNaked: null, buff: null };
+  const spdBack = !buffAc && t.buff && t.buff.ac && t.buff.ac.spd != null ? { speed: t.buff.ac.spd } : {};   // Bladesong's +10 ft ends with it
+  if (!worn.length && !buffAc) return Object.assign({ ac: naked === "" ? null : naked, acNaked: null, buff: null }, spdBack);
   const dex = PC_DEX[id] || 0;
   let ac = arm ? arm.armor + (arm.kind === "heavy" ? 0 : Math.min(dex, arm.dex)) : buffAc && buffAc.add == null ? (buffAc.set != null ? buffAc.set : 13 + dex) : naked;
   for (const x of worn) ac += ruleOf(x).bonus || 0;
   if (buffAc && buffAc.add) ac += buffAc.add;              // Dec 13: Bladesong adds INT to AC on top of whatever you wear
-  return { ac, acNaked: naked, buff: buffAc ? { ac: buffAc } : null };
+  return Object.assign({ ac, acNaked: naked, buff: buffAc ? { ac: buffAc } : null }, spdBack);
 }
 function invTake(o, k, q) {      // removes q from a stack; taking off what was worn first
   const it = invOf(o)[k]; if (!it) return null;

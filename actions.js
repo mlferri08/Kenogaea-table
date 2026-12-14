@@ -98,7 +98,7 @@ window.KT_ACTIONS = {
     { g: "2nd level", n: "Magic Weapon", lvl: 2, cost: "BA", rng: "touch", text: "1 hour: a nonmagical weapon becomes +1 to attack and damage. Add the +1 by hand." },
     { g: "2nd level", n: "Invisibility", lvl: 2, cost: "A", rng: "touch", text: "Concentration, 1 hour: the creature is Invisible until it attacks, deals damage or casts a spell." },
     { g: "2nd level", n: "Arcane Vigor", lvl: 2, cost: "BA", rng: "self", text: "Spend up to two Hit Dice and regain that many HP, plus INT. See the spell on your sheet." },
-    { g: "Features", n: "Bladesong", feat: "bladesong", acadd: 3, cost: "BA", text: "1 minute: +3 AC (the table adds it; End it in your panel when it stops), +10 ft speed, advantage on Acrobatics, +3 to Concentration saves. Twice per long rest." },
+    { g: "Features", n: "Bladesong", feat: "bladesong", acadd: 3, spdadd: 10, cost: "BA", text: "Click to turn it on (1 minute, twice per long rest): +3 AC and +10 ft speed, which the table applies; advantage on Acrobatics and +3 to Concentration saves. Click again to end it." },
     { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." },
     { g: "Features", n: "Lucky", feat: "lucky", text: "Spend a Luck Point for advantage on a d20 test, or to give an attack against you disadvantage." }
   ] },
