@@ -520,3 +520,5 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 .blesspick{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px;align-items:center}
 .blesspick[hidden]{display:none}
 .blesspick .chip.on{background:#5a4a16;border-color:#e0b13a;color:#fff3dc}
+/* Dec 13: critically injured */
+.tok .hpb i.cr{background:#d23a3a}

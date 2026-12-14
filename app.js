@@ -205,8 +205,11 @@ const dying = t => t.kind === "pc" && t.max > 0 && t.hp <= 0;
 const status = t => {
   if (!t.max) return "";
   if (dying(t)) { const d = t.ds || {}; return d.f >= 3 ? "Dead" : d.s >= 3 ? "Stable" : `Dying ${d.s || 0}✓ ${d.f || 0}✗`; }
-  return t.hp <= 0 ? "Down" : t.hp <= t.max / 2 ? "Bloodied" : "Healthy";
+  // Dec 13 (Fleezy): what players see of a foe: Healthy, Damaged (below full), Below half, Critically injured (15% or less), Down
+  const p = t.hp / t.max;
+  return t.hp <= 0 ? "Down" : p <= 0.15 ? "Critically injured" : p <= 0.5 ? "Below half" : p < 1 ? "Damaged" : "Healthy";
 };
+const foeBar = t => { const p = t.max ? t.hp / t.max : 1; return t.hp <= 0 ? [0, "dn"] : p <= 0.15 ? [0.1, "cr"] : p <= 0.5 ? [0.4, "bl"] : p < 1 ? [0.75, ""] : [1, ""]; };
 const hpText = t => {
   if (dying(t)) return status(t);
   return (DM || t.kind === "pc") ? `${t.hp}/${t.max}${t.temp ? " +" + t.temp : ""}` : status(t);
@@ -533,7 +536,8 @@ function renderTokens() {
     }
     e.querySelector(".hpb").hidden = !t.max;      // no HP set (story NPCs): no bar
     const i = e.querySelector(".hpb i"), pct = t.max ? Math.max(0, Math.min(1, t.hp / t.max)) : 1;
-    i.style.width = pct * 100 + "%"; i.className = t.hp <= 0 ? "dn" : pct <= 0.5 ? "bl" : "";
+    if (!DM && t.kind !== "pc") { const [w, c] = foeBar(t); i.style.width = w * 100 + "%"; i.className = c; e.querySelector(".hpb").title = status(t); }   // players: a foe shows only its status
+    else { i.style.width = pct * 100 + "%"; i.className = t.hp <= 0 ? "dn" : pct <= 0.15 ? "cr" : pct <= 0.5 ? "bl" : ""; }
     const cds = e.querySelector(".cds"); cds.textContent = "";
     const on = Object.entries(t.conds || {}).filter(([k, v]) => v && CI[k]);
     for (const [k, v] of on.slice(0, 4)) { const c = CI[k], b = el("span", null, c[2] + (c[4] > 1 ? v : "")); b.style.background = c[3]; b.title = c[1] + (c[4] > 1 ? " " + v : ""); cds.append(b); }
