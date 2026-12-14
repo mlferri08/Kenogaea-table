@@ -91,6 +91,7 @@ window.KT_ACTIONS = {
     { g: "1st level", n: "Silvery Barbs", lvl: 1, cost: "R", rng: "60 ft", text: "When a creature succeeds on an attack, check or save: it rerolls and uses the lower roll. Give another creature advantage on its next roll." },
     { g: "1st level", n: "Mage Armor", lvl: 1, acset: 15, cost: "A", rng: "touch", text: "8 hours: your AC becomes 15 (13 + DEX). The table sets it, and puts it back when you end it or take a long rest." },
     { g: "1st level", n: "Burning Hands", lvl: 1, save: "DEX", dmg: "3d6", type: "fire", rng: "15-ft cone", cost: "A", text: "Every creature in a 15-ft cone. Half damage on a successful save." },
+    { g: "1st level", n: "Longstrider", lvl: 1, cost: "A", rng: "touch", text: "1 hour: the creature's speed rises by 10 ft (45 ft for you). Add it by hand. Fleezy's addition, Dec 13." },
     { g: "2nd level", n: "Scorching Ray", lvl: 2, hit: 5, dmg: "2d6", type: "fire", rng: "120 ft", cost: "A", note: "Three rays: roll each one. Aim them at one or several targets." },
     { g: "2nd level", n: "Mind Spike", lvl: 2, save: "WIS", dmg: "3d8", type: "psychic", rng: "120 ft", cost: "A", text: "Concentration, 1 hour: half damage on a success; on a failure you always know where the target is." },
     { g: "2nd level", n: "Misty Step", lvl: 2, tg: { move: 30 }, cost: "BA", rng: "self", text: "Teleport up to 30 ft to a space you can see." },
