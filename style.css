@@ -511,3 +511,8 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 #dicebox.dicewin{bottom:16px}
 /* Dec 13: line of sight */
 #sight{z-index:2}#walls{z-index:5}
+/* Dec 13: the End my turn button on the rail is the one to use: big, bright, glowing */
+.railend{font:22px var(--fd);padding:10px 26px;margin-left:14px;border:2px solid var(--flame);border-radius:999px;background:#5a1616;color:#fff3dc;
+  box-shadow:0 0 0 4px rgba(255,154,61,.25),0 0 30px rgba(255,140,40,.55);animation:mtglow 2.4s ease-in-out infinite}
+.railend:hover{background:#7a1e1e}
+@media (prefers-reduced-motion:reduce){.railend{animation:none}}

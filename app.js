@@ -1412,11 +1412,7 @@ function renderMyTurn() {
   const mine = !DM && !!meId && !!turn.on && turn.active === meId;
   let b = $("myturn");
   if (!b) { b = el("div", "myturn"); b.id = "myturn"; b.setAttribute("role", "status"); b.hidden = true; stage.append(b); }
-  b.hidden = !mine; b.textContent = "";
-  if (mine) {
-    const t = tokens[meId], end = el("button", "main", "End my turn"); end.onclick = () => step(1);
-    b.append(el("span", "mtl", "Your turn"), el("span", "mtn", t ? t.name : ""), end);
-  }
+  b.hidden = true; b.textContent = "";      // Dec 13 (Fleezy): no banner at the bottom; the big button is on the candle rail at the top
   document.title = mine ? "Your turn · " + BASE_TITLE : BASE_TITLE;
 }
 
@@ -1448,7 +1444,7 @@ function renderRail() {
     rail.append(c);
   }
   if (!DM && turn.on && turn.active === meId) {
-    const end = el("button", "railend", "End my turn"); end.onclick = () => step(1); rail.append(end);
+    const end = el("button", "railend", "Your turn · End it"); end.onclick = () => step(1); rail.append(end);
   }
 }
 
