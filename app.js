@@ -841,9 +841,14 @@ function actionsFor(id, t) {
   const A = (window.KT_ACTIONS || {})[id];
   if (A) {
     const W = Object.values((t && t.items) || {}).filter(x => x && x.eq && x.on && ruleOf(x).wbonus);
-    if (!W.length) return A;
-    return Object.assign({}, A, { items: A.items.map(it => { const w = W.find(x => x.on === it.n || (it.wpn && x.on === it.wpn)); if (!w) return it; const r = ruleOf(w), b = r.wbonus;
-      return Object.assign({}, it, { n: it.n + " (" + w.n + ")", hit: (it.hit || 0) + b, dmg: plusMod(it.dmg, b), note: [it.note, r.wnote].filter(Boolean).join(" ") }); }) });
+    const M = Object.values((t && t.items) || {}).filter(x => x && x.eq && ruleOf(x).melee).map(ruleOf);
+    if (!W.length && !M.length) return A;
+    const isMelee = it => it.hit != null && it.dmg && /^(5 ft|reach|touch)/i.test(String(it.rng || ""));
+    return Object.assign({}, A, { items: A.items.map(it => { const w = W.find(x => x.on === it.n || (it.wpn && x.on === it.wpn));
+      let o = it;
+      if (w) { const r = ruleOf(w), b = r.wbonus; o = Object.assign({}, o, { n: o.n + " (" + w.n + ")", hit: (o.hit || 0) + b, dmg: plusMod(o.dmg, b), note: [o.note, r.wnote].filter(Boolean).join(" ") }); }
+      if (M.length && isMelee(o) && !o.extra) { const m = M[0]; o = Object.assign({}, o, { extra: m.melee, extraType: m.meleeType, note: [o.note, m.accNote].filter(Boolean).join(" ") }); }
+      return o; }) });
   }
   const m = (window.KT_MONSTERS || []).find(x => x.match.test(t.name || ""));
   return m ? { sa: null, dc: null, mod: 0, items: m.items } : null;
@@ -1004,6 +1009,7 @@ function actionsPanel(id, t) {
       if (it.hit != null) meta.push(SIGN(it.ts && actToggles[id + ":ts"] ? A.sa : it.hit) + " to hit");
       if (it.save) meta.push(`${it.save} ${it.dc || A.dc}`);
       if (it.dmg) meta.push(`${it.ts && actToggles[id + ":ts"] ? withMod(it.dmg, A.mod) : it.dmg} ${it.type || ""}`.trim());
+      if (it.extra && it.dmg) meta.push(`+${it.extra} ${it.extraType || ""}`.trim());
       if (it.auto) meta.push(`${it.auto.n} × ${it.auto.dmg} ${it.type}`);
       if (it.rng) meta.push(it.rng);
       if (it.cost) meta.push({ A: "action", BA: "bonus action", R: "reaction" }[it.cost] || it.cost);
@@ -1752,6 +1758,8 @@ const ITEM_RULES = {
   "Cloak of Protection": { bonus: 1 }, "Anvilheart Plating": { bonus: 1 },
   "Chain Mail": { armor: 16, dex: 0, kind: "heavy" }, "Plate Armor": { armor: 18, dex: 0, kind: "heavy" }, "Splint Armor": { armor: 17, dex: 0, kind: "heavy" },
   // Dec 13: magic weapons. Wield one onto one of your attacks; that attack gets the bonus and the note.
+  // Dec 13: worn accessories that add damage to every melee attack while worn
+  "Brasswick Cadence Bracer": { acc: true, melee: "1d4", meleeType: "force", accNote: "Cadence Bracer: once per turn." },
   "Forge-Tempered Weapon": { wbonus: 1 }, "Forge-Tempered Rapier": { wbonus: 1 }, "Forge-Tempered Longsword": { wbonus: 1 },
   "Linkwright's Chain": { wbonus: 1, wnote: "On a hit you can drag a Large or smaller target 5 ft toward you." },
   "Javelin of the Khan": { wbonus: 1, wnote: "Flies back to your hand after you throw it." },
@@ -1882,9 +1890,9 @@ function invItem(o, k, it, can) {
   if (!can) return row;
   const bt = el("div", "invbtns");
   if (o !== "stash" && (r.heal || r.use)) { const u = el("button", "main", r.heal ? `Drink (${r.heal} HP)` : "Use one"); u.onclick = () => invUse(o, k); bt.append(u); }
-  if (o !== "stash" && (r.armor != null || r.bonus)) {
+  if (o !== "stash" && (r.armor != null || r.bonus || r.acc)) {
     const w = el("button", it.eq ? "on" : "", it.eq ? "Take off" : r.kind === "shield" ? "Hold" : "Wear");
-    w.title = r.armor != null ? `AC ${r.armor} + DEX${r.dex < 99 ? " (max " + r.dex + ")" : ""}` : `+${r.bonus} AC`;
+    w.title = r.acc ? "Adds " + r.melee + " " + r.meleeType + " to your melee attacks" : r.armor != null ? `AC ${r.armor} + DEX${r.dex < 99 ? " (max " + r.dex + ")" : ""}` : `+${r.bonus} AC`;
     w.onclick = () => invWear(o, k, !it.eq); bt.append(w);
   }
   if (o !== "stash" && r.wbonus) {     // Dec 13: wield a magic weapon onto one of your attacks
