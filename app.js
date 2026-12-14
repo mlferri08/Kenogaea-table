@@ -143,7 +143,7 @@ const PRESET_TOKENS = {
   "wasp-2": {name: "Giant Wasp 2",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 22,y: 6,size: 1,hidden: true,color: "#c9a227"},
   "wasp-3": {name: "Giant Wasp 3",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 21,y: 15,size: 1,hidden: true,color: "#c9a227"}
 };
-const SEED_V = 12, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
+const SEED_V = 13, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -2278,6 +2278,8 @@ async function seed() {
     if (tt && (!tt.res || !tt.res.slots)) add["tokens/pc-trent/res"] = RES_DEFAULTS["pc-trent"]; }
   if (v < 12) { const tt = (await R.child("tokens/pc-trent").once("value")).val();     // v12: Sprigget's picture (Adobe Firefly, Dec 13)
     if (tt && !tt.img) Object.assign(add, { "tokens/pc-trent/img": "tokens/pc-trent.webp", "tokens/pc-trent/full": "tokens/full/pc-trent.webp" }); }
+  if (v < 13) {     // v13 (Dec 13, session 2): everyone in their own bedroom at the manor; Sprigget stays out of play until he arrives
+    [["pc-bahookie", 6], ["pc-brandolf", 13], ["pc-meep", 20], ["pc-adam", 27]].forEach(([id, x]) => Object.assign(add, { ["tokens/" + id + "/map"]: "ll-manor", ["tokens/" + id + "/x"]: x, ["tokens/" + id + "/y"]: 9 })); }
   if (v < SEED_V) add.seedv = SEED_V;
   if (Object.keys(add).length) await R.update(add);
 }
