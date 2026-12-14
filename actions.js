@@ -131,7 +131,8 @@ window.KT_MONSTERS = [
     { g: "Features", n: "Thick-skinned", text: "Big and slow: 30 HP, hard to put down." } ] },
   { match: /^Tally/i, greed: true, items: [
     { g: "Attacks", n: "Knife", hit: 4, dmg: "1d4+2", type: "slashing", rng: "5 ft", cost: "A", note: "Two knife attacks each turn." },
-    { g: "Features", n: "Quick feet", cost: "BA", text: "Disengage or Dash." } ] },
+    { g: "Features", n: "Quick feet: Dash", dash: true, cost: "BA", text: "Bonus action: double his movement this round." },
+    { g: "Features", n: "Quick feet: Disengage", cost: "BA", text: "Bonus action: his movement doesn't provoke opportunity attacks this turn." } ] },
   { match: /^Steppe Cousin/i, greed: true, items: [
     { g: "Attacks", n: "Club", hit: 4, dmg: "1d6+2", type: "bludgeoning", rng: "5 ft", cost: "A" },
     { g: "Features", n: "Charge in", cost: "BA", text: "Moves up to 30 ft toward an enemy it can see." },

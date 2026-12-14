@@ -948,6 +948,7 @@ function doAction(id, it, how, extra) {
     patch.hp = Math.min(t.max || 0, (t.hp || 0) + h); patch.lastrs = null; e.total = "+" + h; e.sub = "Regains " + h + " HP";
   }
   if (it.setLast) patch.lastrs = e.dmg || 0;
+  if (it.dash) { patch.mv = { r: turn.round || 1, ft: usedFt(t), dash: true }; e.sub = "Dashes: double movement this round"; }     // Dec 13: a Dash that sets the movement budget
   if (extra && extra.bless) {     // Bless: mark the chosen allies; the caster concentrates
     const up = {}; for (const k of extra.bless) { up["tokens/" + k + "/conds/blessed"] = 1; up["tokens/" + k + "/blessBy"] = id; }
     R.update(up); patch["conds/concentrating"] = 1;
