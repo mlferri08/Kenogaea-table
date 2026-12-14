@@ -143,7 +143,7 @@ const PRESET_TOKENS = {
   "wasp-2": {name: "Giant Wasp 2",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 22,y: 6,size: 1,hidden: true,color: "#c9a227"},
   "wasp-3": {name: "Giant Wasp 3",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 21,y: 15,size: 1,hidden: true,color: "#c9a227"}
 };
-const SEED_V = 14, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
+const SEED_V = 15, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -828,9 +828,15 @@ function renderSel() {
 let target = null, advMode = null, actsOpen = true, actTab = "A";
 const actToggles = {};
 const SIGN = n => (n >= 0 ? "+" : "") + n;
+const plusMod = (e, b) => /[+-]\d+$/.test(String(e)) ? String(e).replace(/([+-]\d+)$/, m => SIGN(+m + b)) : String(e) + SIGN(b);
 function actionsFor(id, t) {
   const A = (window.KT_ACTIONS || {})[id];
-  if (A) return A;
+  if (A) {
+    const W = Object.values((t && t.items) || {}).filter(x => x && x.eq && x.on && ruleOf(x).wbonus);
+    if (!W.length) return A;
+    return Object.assign({}, A, { items: A.items.map(it => { const w = W.find(x => x.on === it.n); if (!w) return it; const r = ruleOf(w), b = r.wbonus;
+      return Object.assign({}, it, { n: it.n + " (" + w.n + ")", hit: (it.hit || 0) + b, dmg: plusMod(it.dmg, b), note: [it.note, r.wnote].filter(Boolean).join(" ") }); }) });
+  }
   const m = (window.KT_MONSTERS || []).find(x => x.match.test(t.name || ""));
   return m ? { sa: null, dc: null, mod: 0, items: m.items } : null;
 }
@@ -1733,7 +1739,14 @@ const ITEM_RULES = {
   "Steppe-Ghost Leathers": { armor: 13, dex: 99, kind: "light" }, "Steppe Dancer's Leathers": { armor: 13, dex: 99, kind: "light" }, "Chain Shirt": { armor: 13, dex: 2, kind: "medium" },
   "Breastplate": { armor: 14, dex: 2, kind: "medium" }, "Stitched Wardcoat": { armor: 13, dex: 99 },
   "Shield": { bonus: 2, kind: "shield" }, "Ember-Rivet Shield": { bonus: 3, kind: "shield" },
-  "Cloak of Protection": { bonus: 1 }, "Anvilheart Plating": { bonus: 1 }
+  "Cloak of Protection": { bonus: 1 }, "Anvilheart Plating": { bonus: 1 },
+  "Chain Mail": { armor: 16, dex: 0, kind: "heavy" }, "Plate Armor": { armor: 18, dex: 0, kind: "heavy" }, "Splint Armor": { armor: 17, dex: 0, kind: "heavy" },
+  // Dec 13: magic weapons. Wield one onto one of your attacks; that attack gets the bonus and the note.
+  "Forge-Tempered Weapon": { wbonus: 1 },
+  "Linkwright's Chain": { wbonus: 1, wnote: "On a hit you can drag a Large or smaller target 5 ft toward you." },
+  "Javelin of the Khan": { wbonus: 1, wnote: "Flies back to your hand after you throw it." },
+  "Oathbinder": { wbonus: 1, wnote: "When you drop a creature to 0 HP with it, gain 1d8 temporary HP." },
+  "Whisper": { wbonus: 1, wnote: "Once per long rest on a hit: CON save DC 13 or 2d10 poison and Poisoned for 1 minute." }
 };
 let stash = {};
 const ruleOf = it => ITEM_RULES[it && it.n] || {};
@@ -1754,7 +1767,7 @@ function acPatch(id, items, buffAc) {
   if (arm) buffAc = null;                                   // Mage Armor ends when armor goes on
   if (!worn.length && !buffAc) return { ac: naked === "" ? null : naked, acNaked: null, buff: null };
   const dex = PC_DEX[id] || 0;
-  let ac = arm ? arm.armor + Math.min(dex, arm.dex) : buffAc ? (buffAc.set != null ? buffAc.set : 13 + dex) : naked;
+  let ac = arm ? arm.armor + (arm.kind === "heavy" ? 0 : Math.min(dex, arm.dex)) : buffAc ? (buffAc.set != null ? buffAc.set : 13 + dex) : naked;
   for (const x of worn) ac += ruleOf(x).bonus || 0;
   return { ac, acNaked: naked, buff: buffAc ? { ac: buffAc } : null };
 }
@@ -1782,6 +1795,14 @@ function invUse(o, k) {
     R.child("rolls").push({ who: t.name, expr: "Drank " + it.n, detail: h.detail, total: "+" + h.total + " HP", nat: null, sec: false, t: NOW });
   } else R.child("rolls").push({ who: t.name, expr: "Used " + it.n, detail: it.d || "", total: "Used", nat: null, sec: false, t: NOW });
   invTake(o, k, 1);
+}
+function invWield(id, k, attack) {
+  const t = tokens[id], items = invOf(id), it = items[k]; if (!t || !it) return;
+  const up = {};
+  if (attack) for (const [kk, x] of Object.entries(items)) if (kk !== k && x.eq && x.on === attack) { up[`${kk}/eq`] = null; up[`${kk}/on`] = null; }   // one magic weapon per attack
+  up[`${k}/eq`] = attack ? true : null; up[`${k}/on`] = attack || null;
+  R.child(invPath(id)).update(up);
+  R.child("rolls").push({ who: t.name, expr: attack ? "Wields " + it.n : "Puts away " + it.n, detail: attack ? "As " + attack + ": +" + ruleOf(it).wbonus + " to attack and damage" : "", total: attack ? "Wielded" : "Put away", nat: null, sec: false, t: NOW });
 }
 function invWear(id, k, on) {
   const t = tokens[id], items = JSON.parse(JSON.stringify(invOf(id))), it = items[k], r = ruleOf(it); if (!t || !it) return;
@@ -1845,7 +1866,7 @@ function invItem(o, k, it, can) {
   const r = ruleOf(it), row = el("div", "invitem" + (it.eq ? " eq" : ""));
   const nm = el("div", "invname"); nm.append(el("b", "r-" + (it.r || "common"), it.n));
   if (qty(it) > 1) nm.append(el("span", "invq", "×" + qty(it)));
-  if (it.eq) nm.append(el("span", "eqtag", r.kind === "shield" ? "in hand" : "worn"));
+  if (it.eq) nm.append(el("span", "eqtag", r.wbonus ? "on " + (it.on || "?") : r.kind === "shield" ? "in hand" : "worn"));
   row.append(nm); if (it.d) row.append(el("small", "invd", it.d));
   if (!can) return row;
   const bt = el("div", "invbtns");
@@ -1854,6 +1875,16 @@ function invItem(o, k, it, can) {
     const w = el("button", it.eq ? "on" : "", it.eq ? "Take off" : r.kind === "shield" ? "Hold" : "Wear");
     w.title = r.armor != null ? `AC ${r.armor} + DEX${r.dex < 99 ? " (max " + r.dex + ")" : ""}` : `+${r.bonus} AC`;
     w.onclick = () => invWear(o, k, !it.eq); bt.append(w);
+  }
+  if (o !== "stash" && r.wbonus) {     // Dec 13: wield a magic weapon onto one of your attacks
+    if (it.eq) { const pa = el("button", "on", "Put away"); pa.onclick = () => invWield(o, k, null); bt.append(pa); }
+    else {
+      const A = (window.KT_ACTIONS || {})[o], atk = A ? A.items.filter(x => x.g === "Attacks" && x.hit != null).map(x => x.n) : [];
+      const sel = el("select"); sel.setAttribute("aria-label", "Wield it as"); sel.append(new Option("Wield as…", ""));
+      for (const n of atk) sel.append(new Option(n, n));
+      sel.onchange = () => { if (sel.value) invWield(o, k, sel.value); };
+      if (atk.length) bt.append(sel);
+    }
   }
   const g = el("button", invGiveKey === k ? "on" : "", "Give"); g.onclick = () => { invGiveKey = invGiveKey === k ? null : k; renderInv(); };
   const d = el("button", null, qty(it) > 1 ? "Drop one" : "Drop"); d.onclick = () => { if (d.dataset.arm) invTake(o, k, 1); else { d.dataset.arm = 1; d.textContent = "Sure? Click again"; } };
@@ -2283,6 +2314,11 @@ async function seed() {
   if (v < 14) { const ta = (await R.child("tokens/pc-adam").once("value")).val();     // v14: Adam's level 3 sheet (Dec 13)
     if (ta) { Object.assign(add, { "tokens/pc-adam/max": 31, "tokens/pc-adam/im": -1 }); /* AC left alone: his gear sets it */ if ((ta.hp || 0) >= (ta.max || 0)) add["tokens/pc-adam/hp"] = 31;
       if (!ta.res || !ta.res.slots) add["tokens/pc-adam/res"] = RES_DEFAULTS["pc-adam"]; } }
+  if (v < 15) { const ta = (await R.child("tokens/pc-adam").once("value")).val();     // v15: Adam's chain mail and shield as items (Dec 13)
+    if (ta) { const its = Object.values(ta.items || {}), has = n => its.some(x => x && x.n === n), ember = its.some(x => x && x.n === "Ember-Rivet Shield" && x.eq);
+      if (!has("Chain Mail")) add["tokens/pc-adam/items/start-chain"] = { n: "Chain Mail", r: "common", d: "AC 16. Heavy armor: DEX doesn't count. From his sheet.", q: 1, eq: true };
+      if (!has("Shield")) add["tokens/pc-adam/items/start-shield"] = Object.assign({ n: "Shield", r: "common", d: "+2 AC. From his sheet.", q: 1 }, ember ? {} : { eq: true });
+      add["tokens/pc-adam/acNaked"] = 9; add["tokens/pc-adam/ac"] = 16 + (ember ? 3 : 2); } }
   if (v < SEED_V) add.seedv = SEED_V;
   if (Object.keys(add).length) await R.update(add);
 }
