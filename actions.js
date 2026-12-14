@@ -57,6 +57,31 @@ window.KT_ACTIONS = {
     { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." }
   ] },
 
+  "pc-adam": { sa: 5, dc: 13, mod: 3, items: [   // Death Knight 3 (Oath of the Ebon Blade, homebrew), from James's level 3 PDF on Dec 13
+    { g: "Attacks", n: "Longsword", hit: 4, dmg: "1d8+4", type: "slashing", rng: "5 ft", cost: "A", note: "Dueling is already in the damage." },
+    { g: "Attacks", n: "Quarterstaff", hit: 5, dmg: "1d8+5", type: "bludgeoning", rng: "5 ft", cost: "A", note: "As on the sheet (with Shillelagh)." },
+    { g: "Attacks", n: "Javelin", hit: 4, dmg: "1d6+4", type: "piercing", rng: "30/120 ft", cost: "A", note: "He carries six." },
+    { g: "Cantrips", n: "Shillelagh", cost: "BA", rng: "self", text: "1 minute: a club or quarterstaff becomes magical and uses your spellcasting modifier. See your sheet." },
+    { g: "Cantrips", n: "Wrath", cost: "A", text: "See the spell on your sheet." },
+    { g: "1st level", n: "Bless", lvl: 1, cost: "A", rng: "30 ft", text: "Concentration, 1 minute: up to three creatures add 1d4 to attack rolls and saving throws." },
+    { g: "1st level", n: "Command", lvl: 1, save: "WIS", rng: "60 ft", cost: "A", text: "On a failed save the creature follows a one-word command on its next turn." },
+    { g: "1st level", n: "Compelled Duel", lvl: 1, save: "WIS", rng: "30 ft", cost: "BA", text: "Concentration, 1 minute: on a failed save the creature has disadvantage attacking anyone but you." },
+    { g: "1st level", n: "Cure Wounds", lvl: 1, cost: "A", rng: "touch", text: "The creature regains 2d8 + 3 HP." },
+    { g: "1st level", n: "Divine Favor", lvl: 1, cost: "BA", rng: "self", text: "1 minute: your weapon attacks deal an extra 1d4 radiant on a hit." },
+    { g: "1st level", n: "Divine Smite", lvl: 1, dmg: "2d8", type: "radiant", sure: true, cost: "BA", text: "Right after you hit with a melee weapon: 2d8 radiant (+1d8 against fiends and undead)." },
+    { g: "1st level", n: "Chains of Ice", lvl: 1, cost: "A", text: "See the spell on your sheet." },
+    { g: "1st level", n: "Death Grip", lvl: 1, cost: "A", text: "See the spell on your sheet." },
+    { g: "1st level", n: "Detect Magic", lvl: 1, ritual: true, cost: "A", rng: "self", text: "Concentration, 10 minutes: sense magic within 30 ft." },
+    { g: "1st level", n: "Detect Evil and Good", lvl: 1, cost: "A", rng: "self", text: "Concentration, 10 minutes. See the spell on your sheet." },
+    { g: "1st level", n: "Detect Poison and Disease", lvl: 1, ritual: true, cost: "A", rng: "self", text: "Concentration, 10 minutes. See the spell on your sheet." },
+    { g: "Features", n: "Death Coil", text: "See your sheet." },
+    { g: "Features", n: "Runic Smite", text: "See your sheet." },
+    { g: "Features", n: "Runic Power and Runeforging", text: "See your sheet." },
+    { g: "Features", n: "Channel Divinity", text: "See your sheet." },
+    { g: "Features", n: "Divine Sense", text: "See your sheet." },
+    { g: "Features", n: "Healer", text: "Healer feat: use a Healer's Kit to stabilize and heal. See your sheet." }
+  ] },
+
   "pc-trent": { sa: 5, dc: 13, mod: 3, items: [   // Sprigget, elf Wizard 3 (Bladesinger), read from his D&D Beyond sheet on Dec 13
     { g: "Attacks", n: "Dagger", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft or thrown 20/60", cost: "A" },
     { g: "Attacks", n: "Quarterstaff", hit: 1, dmg: "1d6-1", type: "bludgeoning", rng: "5 ft", cost: "A", note: "1d8-1 with both hands." },
