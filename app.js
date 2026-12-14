@@ -941,6 +941,12 @@ function doAction(id, it, how, extra) {
   } else {
     e.total = it.n; e.sub = it.text || ""; e.detail = spent + (it.text || "");
   }
+  if (it.temphp) { patch.temp = Math.max(t.temp || 0, it.temphp); e.total = "+" + it.temphp; e.sub = it.temphp + " temporary HP" + ((t.temp || 0) >= it.temphp ? " (already had as much)" : ""); }
+  if (it.heal === "lastrs") {      // Runic Power (Blood): heal what the last Rune Strike dealt
+    const h = +t.lastrs || 0; if (!h) { actNote("No Rune Strike damage to draw on yet."); return; }
+    patch.hp = Math.min(t.max || 0, (t.hp || 0) + h); patch.lastrs = null; e.total = "+" + h; e.sub = "Regains " + h + " HP";
+  }
+  if (it.setLast) patch.lastrs = e.dmg || 0;
   if (it.hit != null && spent) e.detail = spent + e.detail;
   if (extra && extra.tgts) {      // an area: every creature caught in it waits in the Damage window
     const names = extra.tgts.map(k => tokens[k] && tokens[k].name).filter(Boolean);
