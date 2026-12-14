@@ -509,3 +509,5 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 .logwin{width:300px;left:362px;bottom:16px;top:auto;right:auto;height:260px}
 .logwin #log{max-height:none}
 #dicebox.dicewin{bottom:16px}
+/* Dec 13: line of sight */
+#sight{z-index:2}#walls{z-index:5}

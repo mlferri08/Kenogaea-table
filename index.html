@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797206885">
+<link rel="stylesheet" href="style.css?v=1797207026">
 </head>
 <body>
 <header class="bar">
@@ -26,6 +26,8 @@
       <div id="tokens">
         <svg id="shapes" class="layer"></svg>
         <svg id="fog" class="layer"><defs><filter id="fogsoft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="14"/></filter><mask id="fogmask" maskUnits="userSpaceOnUse"></mask></defs><rect id="fogfill" x="0" y="0" fill="#05040a" mask="url(#fogmask)"/><rect id="fogprev" fill="none" stroke-width="8" stroke-dasharray="20 12" width="0" height="0"/></svg>
+        <svg id="sight" class="layer"><defs><filter id="sightsoft" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation="3"/></filter><mask id="sightmask" maskUnits="userSpaceOnUse"></mask></defs><rect id="sightfill" x="0" y="0" fill="#05040a" mask="url(#sightmask)"/></svg>
+        <svg id="walls" class="layer"></svg>
         <svg id="measures" class="layer"></svg>
         <svg id="mvpath" class="layer"></svg>
         <svg id="aimsvg" class="layer"></svg>
@@ -116,6 +118,12 @@
         <button id="fogreset">Cover all</button>
       </div>
       <div class="row wrap">
+        <button id="sightbtn" title="Players see only what their own character can see, past the walls">Sight</button>
+        <button id="wallbtn" title="Click to start a wall, click again for each corner. Right-click or Esc ends it. Shift: no snapping">Draw walls</button>
+        <button id="wallundo" title="Remove the last wall drawn on this map">Undo wall</button>
+        <button id="wallclear" title="Remove every wall on this map">Clear walls</button>
+      </div>
+      <div class="row wrap">
         <select id="nodekind" aria-label="Node type"><option value="herb">Herbs</option><option value="ore">Ore</option><option value="hide">Hides</option><option value="essence">Essence</option></select>
         <select id="nodetier" aria-label="Node tier"><option>Common</option><option>Uncommon</option><option>Rare</option><option>Legendary</option></select>
         <button id="nodebtn" title="Then click the map. Shift-click to place several">Place node</button>
@@ -170,9 +178,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=1797206885"></script>
-<script src="shops.js?v=1797206885"></script>
-<script src="actions.js?v=1797206885"></script>
-<script src="app.js?v=1797206885"></script>
+<script src="config.js?v=1797207026"></script>
+<script src="shops.js?v=1797207026"></script>
+<script src="actions.js?v=1797207026"></script>
+<script src="app.js?v=1797207026"></script>
 </body>
 </html>

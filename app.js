@@ -175,6 +175,7 @@ const CI = Object.fromEntries(CONDS.map(c => [c[0], c]));
 
 /* ---------- state ---------- */
 let nodes = {};             // Dec 13: gathering nodes the DM places, /t/nodes
+let walls = {}, wallFrom = null, sightPolys = null;   // Dec 13: line of sight. walls: /t/walls/<map>/<id> = {x1,y1,x2,y2} in squares
 let maps = {}, active = null, tokens = {}, turn = {}, curtain = false, mapImgs = {}, fog = {}, shapes = {}, measures = {};
 let meId = ROLE && ROLE !== "dm" ? ROLE : (LOCAL ? localStorage.getItem("kt_me") || null : null);
 let sel = null, selShape = null, dragging = null;
@@ -184,7 +185,7 @@ let fitted = null;
 
 /* ---------- helpers ---------- */
 const g = () => { const m = maps[active]; return m ? m.w / m.cols : 100; };
-const visible = t => t && (DM || !t.hidden);
+const visible = t => t && (DM || !t.hidden) && (DM || !sightPolys || t.kind === "pc" || inSight(t));
 let moveLock = false;   // DM switch: players cannot move their tokens while it is on
 const canEdit = (id, t) => DM || (t && t.kind === "pc" && id === meId);
 const canMove = (id, t) => DM || (!moveLock && canEdit(id, t));
@@ -336,6 +337,11 @@ stage.addEventListener("pointerdown", e => {
   const p = toWorld(e), gp = g();
   if (aim) { aimAt(p, null); return; }
   stage.setPointerCapture(e.pointerId);
+  if (DM && mode && mode.wall) {
+    const snap = v => e.shiftKey ? +v.toFixed(2) : Math.round(v * 2) / 2, q = { x: snap(p.x / gp), y: snap(p.y / gp) };
+    if (wallFrom && (wallFrom.x !== q.x || wallFrom.y !== q.y)) R.child("walls/" + active).push({ x1: wallFrom.x, y1: wallFrom.y, x2: q.x, y2: q.y });
+    wallFrom = q; renderWalls(); return;
+  }
   if (DM && mode && mode.node) {
     R.child("nodes").push({ map: active, kind: mode.node.kind, tier: mode.node.tier, x: +(p.x / gp).toFixed(2), y: +(p.y / gp).toFixed(2) });
     if (!e.shiftKey) setMode(null); return;     // Shift-click keeps placing
@@ -414,7 +420,7 @@ function showPing(p) {
 function applyMap() {
   const m = maps[active];
   $("mapname").textContent = m ? m.name : "No map";
-  if (DM) { $("mapsel").value = active || ""; $("fogbtn").classList.toggle("on", !!(m && m.fog)); }
+  if (DM) { $("mapsel").value = active || ""; $("fogbtn").classList.toggle("on", !!(m && m.fog)); if ($("sightbtn")) $("sightbtn").classList.toggle("on", !!(m && m.los)); }
   if (!m) { $("mapimg").removeAttribute("src"); return; }
   const img = $("mapimg");
   img.width = m.w; img.height = m.h; world.style.width = m.w + "px"; world.style.height = m.h + "px";
@@ -425,7 +431,7 @@ function applyMap() {
   const gp = m.w / m.cols, grid = $("grid");
   grid.style.backgroundImage = m.grid ? `linear-gradient(to right, rgba(255,255,255,.6) 2px, transparent 2px), linear-gradient(to bottom, rgba(255,255,255,.6) 2px, transparent 2px)` : "none";
   grid.style.backgroundSize = `${gp}px ${gp}px`;
-  for (const id of ["fog", "shapes", "measures"]) { const s = $(id); s.setAttribute("width", m.w); s.setAttribute("height", m.h); s.setAttribute("viewBox", `0 0 ${m.w} ${m.h}`); }
+  for (const id of ["fog", "shapes", "measures", "sight", "walls"]) { const s = $(id); s.setAttribute("width", m.w); s.setAttribute("height", m.h); s.setAttribute("viewBox", `0 0 ${m.w} ${m.h}`); }
   if (fitted !== active) { fitted = active; fit(); }
   renderTokens(); renderTurn(); renderFog(); renderShapes(); renderMeasures(); renderMarks();
 }
@@ -436,7 +442,54 @@ const tokEls = {}, nmEls = {};
 /* Names sit in their own layer above every token, so a neighbouring figure never covers one. */
 function nmLayer() { let l = $("toknames"); if (!l) { l = el("div"); l.id = "toknames"; $("tokens").append(l); } return l; }
 function placeNm(id, x, y) { const n = nmEls[id], t = tokens[id]; if (!n || !t) return; const gp = g(); n.style.left = (x + (t.size || 1) / 2) * gp + "px"; n.style.top = (y + (t.size || 1)) * gp + "px"; }
+/* ---------- line of sight (Dec 13) ----------
+   With Sight on for a map, a player sees only what their own token sees: rays from its centre stop at the DM's walls.
+   Spectators (no character on the map) see what any character there sees. The DM sees everything, walls in orange. */
+function sightOn() { const m = maps[active]; return !!(m && m.los); }
+function wallSegs() { return Object.values(walls[active] || {}); }
+function visPoly(ox, oy, segs, W, H) {
+  const S = segs.concat([{ x1: 0, y1: 0, x2: W, y2: 0 }, { x1: W, y1: 0, x2: W, y2: H }, { x1: W, y1: H, x2: 0, y2: H }, { x1: 0, y1: H, x2: 0, y2: 0 }]);
+  const angs = [];
+  for (const s of S) for (const [px, py] of [[s.x1, s.y1], [s.x2, s.y2]]) { const a = Math.atan2(py - oy, px - ox); angs.push(a - 1e-4, a, a + 1e-4); }
+  angs.sort((a, b) => a - b);
+  const pts = [];
+  for (const a of angs) {
+    const dx = Math.cos(a), dy = Math.sin(a); let best = Infinity;
+    for (const s of S) {
+      const sx = s.x2 - s.x1, sy = s.y2 - s.y1, den = dx * sy - dy * sx; if (Math.abs(den) < 1e-12) continue;
+      const t = ((s.x1 - ox) * sy - (s.y1 - oy) * sx) / den, u = ((s.x1 - ox) * dy - (s.y1 - oy) * dx) / den;
+      if (t > 1e-9 && u >= -1e-9 && u <= 1 + 1e-9 && t < best) best = t;
+    }
+    if (best < Infinity) pts.push([ox + dx * best, oy + dy * best]);
+  }
+  return pts;
+}
+function inSight(t) { if (!sightPolys) return true; const s = t.size || 1, x = t.x + s / 2, y = t.y + s / 2; return sightPolys.some(P => inPoly(x, y, P)); }
+function computeSight() {
+  sightPolys = null;
+  const m = maps[active]; if (DM || !m || !m.los) return;
+  const W = m.cols, H = m.h / (m.w / m.cols), segs = wallSegs();
+  const mine = tokens[meId] && tokens[meId].map === active ? [tokens[meId]] : Object.values(tokens).filter(t => t.kind === "pc" && t.map === active);
+  sightPolys = mine.map(t => { const s = t.size || 1; return visPoly(t.x + s / 2, t.y + s / 2, segs, W, H); });
+}
+function renderSight() {
+  const svg = $("sight"), mk = $("sightmask"), m = maps[active]; mk.textContent = "";
+  if (!sightPolys || !m) { svg.style.display = "none"; return; }
+  svg.style.display = ""; const gp = g();
+  const grp = sv("g", { filter: "url(#sightsoft)" }); mk.append(grp);
+  grp.append(sv("rect", { x: -200, y: -200, width: m.w + 400, height: m.h + 400, fill: "white" }));
+  for (const P of sightPolys) if (P.length > 2) grp.append(sv("polygon", { points: P.map(([x, y]) => (x * gp).toFixed(1) + "," + (y * gp).toFixed(1)).join(" "), fill: "black" }));
+  $("sightfill").setAttribute("width", m.w); $("sightfill").setAttribute("height", m.h);
+}
+function renderWalls(px, py) {
+  const svg = $("walls"); if (!svg) return; svg.textContent = "";
+  if (!DM) return; const gp = g();
+  for (const w of wallSegs()) svg.append(sv("line", { x1: w.x1 * gp, y1: w.y1 * gp, x2: w.x2 * gp, y2: w.y2 * gp, stroke: "#ff8a2a", "stroke-width": 5, "stroke-linecap": "round", opacity: sightOn() ? 0.95 : 0.55 }));
+  if (wallFrom && px != null) svg.append(sv("line", { x1: wallFrom.x * gp, y1: wallFrom.y * gp, x2: px * gp, y2: py * gp, stroke: "#ffd27a", "stroke-width": 4, "stroke-dasharray": "12 8" }));
+  if (wallFrom) svg.append(sv("circle", { cx: wallFrom.x * gp, cy: wallFrom.y * gp, r: 7, fill: "#ffd27a" }));
+}
 function renderTokens() {
+  computeSight(); renderSight(); renderWalls();
   const box = $("tokens"), gp = g();
   for (const id of Object.keys(tokEls)) { const t = tokens[id]; if (!t || t.map !== active || !visible(t)) { tokEls[id].remove(); delete tokEls[id]; if (nmEls[id]) { nmEls[id].remove(); delete nmEls[id]; } } }
   for (const [id, t] of Object.entries(tokens)) {
@@ -1123,7 +1176,8 @@ function renderAim() {
   for (const k of hit.ids) if (tokEls[k]) tokEls[k].classList.add("aimhov");
 }
 stage.addEventListener("pointermove", e => { if (aim) { aimP = toWorld(e); renderAim(); } });
-stage.addEventListener("contextmenu", e => { if (aim) { e.preventDefault(); endAim(); } });
+stage.addEventListener("contextmenu", e => { if (aim) { e.preventDefault(); endAim(); } if (DM && mode && mode.wall) { e.preventDefault(); wallFrom = null; renderWalls(); } });
+stage.addEventListener("pointermove", e => { if (DM && mode && mode.wall && wallFrom) { const p = toWorld(e), gp = g(), snap = v => e.shiftKey ? v : Math.round(v * 2) / 2; renderWalls(snap(p.x / gp), snap(p.y / gp)); } });
 function deathSaves(id, t) {
   const d = Object.assign({ s: 0, f: 0 }, t.ds), box = el("div", "ds");
   const line = (k, label) => {
@@ -1261,7 +1315,9 @@ function setMode(m) {
   stage.classList.toggle("placing", !!mode);
   if (DM) { $("revealbtn").classList.toggle("on", mode === "reveal"); $("coverbtn").classList.toggle("on", mode === "cover"); }
   $("modehint").hidden = !mode;
-  $("modehint").textContent = !mode ? "" : mode.node ? "Click the map to place the node (Shift-click to place several). Esc cancels." : mode.place ? `Click the map to place the ${mode.place}. Esc cancels.` :
+  if (!mode || !mode.wall) wallFrom = null;
+  if (DM && $("wallbtn")) $("wallbtn").classList.toggle("on", !!(mode && mode.wall));
+  $("modehint").textContent = !mode ? "" : mode.wall ? "Click to start a wall, then click each corner. Right-click ends a wall; Esc stops drawing. Shift: no snapping." : mode.node ? "Click the map to place the node (Shift-click to place several). Esc cancels." : mode.place ? `Click the map to place the ${mode.place}. Esc cancels.` :
     mode === "reveal" ? "Drag a box over the map to reveal it. Esc when done." : "Drag a box to cover it with fog again. Esc when done.";
 }
 
@@ -2022,6 +2078,13 @@ if (DM) {
     const W = stage.clientWidth, H = stage.clientHeight;
     R.child("view").set({ map: active, cx: (W / 2 - view.tx) / view.s, cy: (H / 2 - view.ty) / view.s, s: view.s, t: NOW });
   };
+  if ($("wallbtn")) {
+    $("wallbtn").onclick = () => setMode(mode && mode.wall ? null : { wall: true });
+    $("sightbtn").onclick = () => { if (active) R.child("maps/" + active + "/los").set(!(maps[active] && maps[active].los)); };
+    $("wallundo").onclick = () => { const k = Object.keys(walls[active] || {}).sort().pop(); if (k) R.child("walls/" + active + "/" + k).remove(); };
+    $("wallclear").onclick = () => { if (!active || !Object.keys(walls[active] || {}).length) return; const b = $("wallclear");
+      if (b.dataset.arm) { R.child("walls/" + active).remove(); delete b.dataset.arm; b.textContent = "Clear walls"; } else { b.dataset.arm = 1; b.textContent = "Click again to clear"; setTimeout(() => { delete b.dataset.arm; b.textContent = "Clear walls"; }, 3000); } };
+  }
   if ($("nodebtn")) {
     $("nodebtn").onclick = () => setMode(mode && mode.node ? null : { node: { kind: $("nodekind").value, tier: $("nodetier").value } });
     $("noderegrow").onclick = () => { const up = {}; for (const [k, n] of Object.entries(nodes)) if (n.map === active && n.picked) up["nodes/" + k + "/picked"] = null; if (Object.keys(up).length) R.update(up); };
@@ -2224,6 +2287,7 @@ firebase.auth().signInAnonymously().then(async () => {
   $("shopbtn").onclick = () => { $("shop").hidden = false; renderShop(); };
   $("winbtn").onclick = e => { e.stopPropagation(); const m = $("winmenu"); m.hidden = !m.hidden; $("winbtn").classList.toggle("on", !m.hidden); renderWinMenu(); };
   document.addEventListener("pointerdown", e => { const m = $("winmenu"); if (m && !m.hidden && !e.target.closest("#winmenu,#winbtn")) { m.hidden = true; $("winbtn").classList.remove("on"); } });
+  R.child("walls").on("value", s => { walls = s.val() || {}; renderTokens(); });
   R.child("nodes").on("value", s => { nodes = s.val() || {}; renderMarks(); if (nodeOpen) nodeCard(nodeOpen); });
   R.child("shop").on("value", s => { shop = s.val() || {}; if (DM) $("shopsel").value = shop.open || ""; renderShop(); });
   R.child("tokens").on("value", s => {
