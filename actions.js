@@ -123,6 +123,31 @@ window.KT_ACTIONS = {
 
 /* Monster actions, matched by the start of the token's name. */
 window.KT_MONSTERS = [
+  // Dec 13: the Pit, bout 3: three fighters with companions (drafted by Claude). The humanoids are greedy; the pets are not.
+  { match: /^Vessa/i, greed: true, items: [
+    { g: "Attacks", n: "Longbow", hit: 5, dmg: "1d8+3", type: "piercing", rng: "150/600 ft", cost: "A" },
+    { g: "Attacks", n: "Hunting knife", hit: 5, dmg: "1d4+3", type: "slashing", rng: "5 ft", cost: "A" },
+    { g: "Features", n: "Hunter's Mark", cost: "BA", text: "Marks one target for 1 hour (concentration): her hits on it deal an extra 1d6. Add it by hand." },
+    { g: "Features", n: "Command: Ash, attack!", cost: "BA", text: "Ash attacks this turn even if it hasn't moved." } ] },
+  { match: /^Ash/i, greed: false, items: [
+    { g: "Attacks", n: "Claw", hit: 4, dmg: "1d6+2", type: "slashing", rng: "5 ft", cost: "A" },
+    { g: "Attacks", n: "Bite", hit: 4, dmg: "1d6+2", type: "piercing", rng: "5 ft", cost: "BA", note: "Only after a Pounce knocks the target prone." },
+    { g: "Features", n: "Pounce", text: "If it moves 20 ft straight at a creature and hits with a claw: STR save DC 12 or Prone, then it can Bite as a bonus action. Speed 50 ft." } ] },
+  { match: /^Corvin/i, greed: true, items: [
+    { g: "Attacks", n: "Eldritch Blast", hit: 5, dmg: "1d10", type: "force", rng: "120 ft", cost: "A" },
+    { g: "Attacks", n: "Dagger", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft", cost: "A" },
+    { g: "Features", n: "Hex", cost: "BA", text: "Concentration: his hits on the hexed target deal an extra 1d6 necrotic. Add it by hand. Two uses tonight." },
+    { g: "Features", n: "Hellish Rebuke", save: "DEX", dc: 13, dmg: "2d10", type: "fire", rng: "60 ft", cost: "R", text: "When he's hit: the attacker makes a DEX save, half on a success. Once." } ] },
+  { match: /^Pip/i, greed: false, items: [
+    { g: "Attacks", n: "Sting", hit: 5, dmg: "1d4+3", type: "piercing", rng: "5 ft", cost: "A", note: "Then CON save DC 11: 3d6 poison, half on a success." },
+    { g: "Features", n: "Turn invisible", cost: "A", text: "Invisible until it attacks. Flies 40 ft. Advantage on saves against spells." } ] },
+  { match: /^Nib/i, greed: true, items: [
+    { g: "Attacks", n: "Clockwork hand crossbow", hit: 5, dmg: "1d6+3", type: "piercing", rng: "30/120 ft", cost: "A", note: "No reloading: two shots a turn." },
+    { g: "Features", n: "Smoke canister", tg: { area: 10 }, cost: "A", text: "Once: a 10-ft-radius cloud, heavily obscured, until the end of his next turn." },
+    { g: "Features", n: "Command: Tick, web!", cost: "BA", text: "Tick fires its web this turn." } ] },
+  { match: /^Tick/i, greed: false, items: [
+    { g: "Attacks", n: "Bite", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft", cost: "A" },
+    { g: "Attacks", n: "Web", save: "DEX", dc: 11, rng: "30 ft", cost: "A", text: "Once: DEX save DC 11 or Restrained. DC 11 STR check (an action) breaks free. Climbs walls." } ] },
   { match: /^(Pit Netter|Moll)/i, greed: true, items: [
     { g: "Attacks", n: "Hook", hit: 4, dmg: "1d6+2", type: "piercing", rng: "5 ft", cost: "A" },
     { g: "Attacks", n: "Net", save: "DEX", dc: 11, rng: "15 ft", cost: "A", text: "DEX save DC 11 or Restrained. A DC 10 STR check (an action) or 5 slashing damage to the net frees them. She has one net." } ] },
