@@ -161,7 +161,8 @@ const RES_DEFAULTS = {
   "pc-meep": { slots: { 1: { max: 2, used: 0 } }, feats: {
     arcrec: { name: "Arcane Recovery", max: 1, used: 0, reset: "long" }, mi: { name: "Magic Missile, free cast", max: 1, used: 0, reset: "long" },
     hd: { name: "Hit Dice (d6)", max: 1, used: 0, reset: "long" } } },
-  "pc-adam": { slots: { 1: { max: 3, used: 0 } }, feats: { hd: { name: "Hit Dice (d10)", max: 3, used: 0, reset: "long" } } },   // level 3 sheet, Dec 13
+  "pc-adam": { slots: { 1: { max: 3, used: 0 } }, feats: { hd: { name: "Hit Dice (d10)", max: 3, used: 0, reset: "long" },   // level 3 sheet, Dec 13
+    coil: { name: "Death Coil dice (d8)", max: 3, used: 0, reset: "long" }, rs: { name: "Rune Strike, free cast", max: 1, used: 0, reset: "long" }, cd: { name: "Channel Divinity", max: 2, used: 0, reset: "long" } } },
   "pc-trent": { slots: { 1: { max: 4, used: 0 }, 2: { max: 2, used: 0 } }, feats: {      // Sprigget, Wizard 3 (Bladesinger), sheet read Dec 13
     bladesong: { name: "Bladesong", max: 2, used: 0, reset: "long" }, arcrec: { name: "Arcane Recovery", max: 1, used: 0, reset: "long" },
     lucky: { name: "Luck Points", max: 2, used: 0, reset: "long" }, hd: { name: "Hit Dice (d6)", max: 3, used: 0, reset: "long" } } }
@@ -887,8 +888,9 @@ function doAction(id, it, how, extra) {
     }
   }
   if (it.feat) {
-    if (featLeft(t, it.feat) < 1) { actNote(`${it.n} is used up until it recharges.`); return; }
-    patch[`res/feats/${it.feat}/used`] = (t.res.feats[it.feat].used || 0) + 1;
+    const fn = it.featN || 1;
+    if (featLeft(t, it.feat) < fn) { actNote(fn > 1 ? `Not enough left for ${it.n}.` : `${it.n} is used up until it recharges.`); return; }
+    patch[`res/feats/${it.feat}/used`] = (t.res.feats[it.feat].used || 0) + fn;
   }
   if (it.acset && !(t.buff && t.buff.ac)) {   // Mage Armor: AC up until it ends; no effect over armor
     if (Object.values(t.items || {}).some(x => x.eq && ruleOf(x).armor != null)) spent += "No effect: you're wearing armor. ";
@@ -1032,7 +1034,7 @@ function actionsPanel(id, t) {
           go.onclick = () => { upd("tokens/" + id, acPatch(id, t.items, null)); R.child("rolls").push({ who: t.name, expr: it.n + " ends", detail: "AC and speed back to normal.", total: "Off", nat: null, sec: false, t: NOW }); };
         } else {
           go.onclick = () => startAim(id, it);
-          if (it.feat) go.disabled = featLeft(t, it.feat) < 1;
+          if (it.feat) go.disabled = featLeft(t, it.feat) < (it.featN || 1);
         }
       }
       wrap.append(row);
