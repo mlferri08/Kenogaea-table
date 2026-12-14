@@ -143,7 +143,7 @@ const PRESET_TOKENS = {
   "wasp-2": {name: "Giant Wasp 2",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 22,y: 6,size: 1,hidden: true,color: "#c9a227"},
   "wasp-3": {name: "Giant Wasp 3",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 21,y: 15,size: 1,hidden: true,color: "#c9a227"}
 };
-const SEED_V = 15, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
+const SEED_V = 16, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -834,7 +834,7 @@ function actionsFor(id, t) {
   if (A) {
     const W = Object.values((t && t.items) || {}).filter(x => x && x.eq && x.on && ruleOf(x).wbonus);
     if (!W.length) return A;
-    return Object.assign({}, A, { items: A.items.map(it => { const w = W.find(x => x.on === it.n); if (!w) return it; const r = ruleOf(w), b = r.wbonus;
+    return Object.assign({}, A, { items: A.items.map(it => { const w = W.find(x => x.on === it.n || (it.wpn && x.on === it.wpn)); if (!w) return it; const r = ruleOf(w), b = r.wbonus;
       return Object.assign({}, it, { n: it.n + " (" + w.n + ")", hit: (it.hit || 0) + b, dmg: plusMod(it.dmg, b), note: [it.note, r.wnote].filter(Boolean).join(" ") }); }) });
   }
   const m = (window.KT_MONSTERS || []).find(x => x.match.test(t.name || ""));
@@ -1742,7 +1742,7 @@ const ITEM_RULES = {
   "Cloak of Protection": { bonus: 1 }, "Anvilheart Plating": { bonus: 1 },
   "Chain Mail": { armor: 16, dex: 0, kind: "heavy" }, "Plate Armor": { armor: 18, dex: 0, kind: "heavy" }, "Splint Armor": { armor: 17, dex: 0, kind: "heavy" },
   // Dec 13: magic weapons. Wield one onto one of your attacks; that attack gets the bonus and the note.
-  "Forge-Tempered Weapon": { wbonus: 1 },
+  "Forge-Tempered Weapon": { wbonus: 1 }, "Forge-Tempered Rapier": { wbonus: 1 }, "Forge-Tempered Longsword": { wbonus: 1 },
   "Linkwright's Chain": { wbonus: 1, wnote: "On a hit you can drag a Large or smaller target 5 ft toward you." },
   "Javelin of the Khan": { wbonus: 1, wnote: "Flies back to your hand after you throw it." },
   "Oathbinder": { wbonus: 1, wnote: "When you drop a creature to 0 HP with it, gain 1d8 temporary HP." },
@@ -2319,6 +2319,13 @@ async function seed() {
       if (!has("Chain Mail")) add["tokens/pc-adam/items/start-chain"] = { n: "Chain Mail", r: "common", d: "AC 16. Heavy armor: DEX doesn't count. From his sheet.", q: 1, eq: true };
       if (!has("Shield")) add["tokens/pc-adam/items/start-shield"] = Object.assign({ n: "Shield", r: "common", d: "+2 AC. From his sheet.", q: 1 }, ember ? {} : { eq: true });
       add["tokens/pc-adam/acNaked"] = 9; add["tokens/pc-adam/ac"] = 16 + (ember ? 3 : 2); } }
+  if (v < 16) {     // v16: the forge weapons are made to order (Fleezy, Dec 13): Sprigget's is a rapier, Adam's a longsword; each goes in hand
+    for (const [pid, kind, atk] of [["pc-trent", "Rapier", "Rapier"], ["pc-adam", "Longsword", "Longsword"]]) {
+      const ts = (await R.child("tokens/" + pid + "/items").once("value")).val() || {};
+      const fk = Object.keys(ts).find(k => ts[k] && ts[k].n === "Forge-Tempered Weapon"); if (!fk) continue;
+      const P = "tokens/" + pid + "/items/" + fk + "/";
+      Object.assign(add, { [P + "n"]: "Forge-Tempered " + kind, [P + "d"]: "A " + kind.toLowerCase() + " made to order at Ironside. +1 to attack and damage.", [P + "eq"]: true, [P + "on"]: atk });
+    } }
   if (v < SEED_V) add.seedv = SEED_V;
   if (Object.keys(add).length) await R.update(add);
 }

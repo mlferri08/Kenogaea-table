@@ -83,9 +83,10 @@ window.KT_ACTIONS = {
   ] },
 
   "pc-trent": { sa: 5, dc: 13, mod: 3, items: [   // Sprigget, elf Wizard 3 (Bladesinger), read from his D&D Beyond sheet on Dec 13
+    { g: "Attacks", n: "Rapier", hit: 4, dmg: "1d8+2", type: "piercing", rng: "5 ft", cost: "A", note: "Finesse. Training in War and Song." },
     { g: "Attacks", n: "Dagger", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft or thrown 20/60", cost: "A" },
     { g: "Attacks", n: "Quarterstaff", hit: 1, dmg: "1d6-1", type: "bludgeoning", rng: "5 ft", cost: "A", note: "1d8-1 with both hands." },
-    { g: "Cantrips", n: "Green-Flame Blade", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft", cost: "A", note: "A dagger attack. On a hit, fire leaps to a second creature within 5 ft of the target: 3 fire damage." },
+    { g: "Cantrips", n: "Green-Flame Blade", wpn: "Rapier", hit: 4, dmg: "1d8+2", type: "piercing", rng: "5 ft", cost: "A", note: "A rapier attack. On a hit, fire leaps to a second creature within 5 ft of the target: 3 fire damage." },
     { g: "Cantrips", n: "Sword Burst", save: "DEX", dmg: "1d6", type: "force", rng: "5 ft around you", cost: "A", text: "Every creature within 5 ft of you." },
     { g: "Cantrips", n: "Toll the Dead", save: "WIS", dmg: "1d8", type: "necrotic", rng: "60 ft", cost: "A", note: "1d12 instead if the target is missing any HP." },
     { g: "1st level", n: "Shield", lvl: 1, cost: "R", rng: "self", text: "When you are hit, or targeted by Magic Missile: +5 AC until the start of your next turn." },
