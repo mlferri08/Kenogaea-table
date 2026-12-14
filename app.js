@@ -413,7 +413,7 @@ document.addEventListener("keydown", e => {
       e.preventDefault(); const m = maps[active], rows = m ? Math.round(m.h / (m.w / m.cols)) : 999, sz = t.size || 1;
       const pd = pending && pending.id === id ? pending : null;
       const fx = Math.max(0, Math.min((m ? m.cols : 999) - sz, Math.round(t.x) + AR[0])), fy = Math.max(0, Math.min(rows - sz, Math.round(t.y) + AR[1]));
-      if (fx !== Math.round(t.x) || fy !== Math.round(t.y)) dropTok(id, pd ? pd.sx : Math.round(t.x), pd ? pd.sy : Math.round(t.y), fx, fy, DM && e.shiftKey, true);
+      if (fx !== Math.round(t.x) || fy !== Math.round(t.y)) dropTok(id, pd ? pd.sx : Math.round(t.x), pd ? pd.sy : Math.round(t.y), fx, fy, DM && (e.shiftKey || freeMove), true);
       return;
     }
   }
@@ -633,7 +633,7 @@ function showConfirm() {
   box.append(el("div", "q", `Move ${pending.ft} ft?`), el("div", "s", over ? `Only ${Math.max(0, left)} ft left this round` : `${left - pending.ft} ft left after`));
   const row = el("div", "btns");
   const yes = el("button", "yes", "✓"); yes.title = "Confirm the move"; yes.setAttribute("aria-label", "Confirm the move");
-  yes.disabled = over;
+  yes.disabled = over && !DM;     // the DM can confirm past the budget
   yes.onclick = () => {
     const p = pending, tk = tokens[p.id]; if (!tk) return;
     if (p.ft > effSpeed(tk) - usedFt(tk)) { showConfirm(); return; }   // checked again on click
@@ -672,6 +672,7 @@ function tokMove(e) {
 }
 /* Where a moved token lands: movement budget and the "Move 15 ft?" prompt in a fight, district crossing in free roam.
    free: the DM placing it without spending movement. arrow: an arrow-key step. */
+let freeMove = false; try { freeMove = localStorage.getItem("kt_freemove") === "1"; } catch (e) {}   // Dec 13: DM switch: moves ignore the movement budget
 function dropTok(id, sx, sy, fx, fy, free, arrow) {
   const t = tokens[id], ft = cellDist(sx, sy, fx, fy), d = { id, sx, sy };
   if (budgeted(d.id, t) && ft === 0 && t.pend) {      // back where it started: nothing to confirm
@@ -706,7 +707,7 @@ function tokUp(e) {
   const p = toWorld(e), gp = g();
   let fx = (p.x - d.ox) / gp, fy = (p.y - d.oy) / gp;
   if (!e.altKey) { fx = Math.round(fx); fy = Math.round(fy); }
-  dropTok(d.id, d.sx, d.sy, fx, fy, DM && e.shiftKey, false);
+  dropTok(d.id, d.sx, d.sy, fx, fy, DM && (e.shiftKey || freeMove), false);
 }
 
 /* ---------- HP maths ---------- */
@@ -2173,6 +2174,10 @@ if (DM) {
     const W = stage.clientWidth, H = stage.clientHeight;
     R.child("view").set({ map: active, cx: (W / 2 - view.tx) / view.s, cy: (H / 2 - view.ty) / view.s, s: view.s, t: NOW });
   };
+  if ($("freemovebtn")) {
+    const fm = $("freemovebtn"), show = () => { fm.classList.toggle("on", freeMove); fm.textContent = freeMove ? "Free moves: on" : "Free moves: off"; };
+    fm.onclick = () => { freeMove = !freeMove; try { localStorage.setItem("kt_freemove", freeMove ? "1" : "0"); } catch (e) {} show(); }; show();
+  }
   if ($("wallbtn")) {
     $("wallbtn").onclick = () => setMode(mode && mode.wall ? null : { wall: true });
     $("sightbtn").onclick = () => { if (!active) return; const cur = maps[active] && maps[active].los;      // Off, then Dark, then Dim
