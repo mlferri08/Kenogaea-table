@@ -420,7 +420,7 @@ function showPing(p) {
 function applyMap() {
   const m = maps[active];
   $("mapname").textContent = m ? m.name : "No map";
-  if (DM) { $("mapsel").value = active || ""; $("fogbtn").classList.toggle("on", !!(m && m.fog)); if ($("sightbtn")) $("sightbtn").classList.toggle("on", !!(m && m.los)); }
+  if (DM) { $("mapsel").value = active || ""; $("fogbtn").classList.toggle("on", !!(m && m.fog)); if ($("sightbtn")) { const L = m && m.los; $("sightbtn").classList.toggle("on", !!L); $("sightbtn").textContent = L === "dim" ? "Sight: dim" : L ? "Sight: dark" : "Sight: off"; } }
   if (!m) { $("mapimg").removeAttribute("src"); return; }
   const img = $("mapimg");
   img.width = m.w; img.height = m.h; world.style.width = m.w + "px"; world.style.height = m.h + "px";
@@ -465,11 +465,14 @@ function visPoly(ox, oy, segs, W, H) {
   return pts;
 }
 function inSight(t) { if (!sightPolys) return true; const s = t.size || 1, x = t.x + s / 2, y = t.y + s / 2; return sightPolys.some(P => inPoly(x, y, P)); }
+let sightKey = "";
 function computeSight() {
-  sightPolys = null;
-  const m = maps[active]; if (DM || !m || !m.los) return;
+  const m = maps[active]; if (DM || !m || !m.los) { sightPolys = null; sightKey = ""; return; }
   const W = m.cols, H = m.h / (m.w / m.cols), segs = wallSegs();
   const mine = tokens[meId] && tokens[meId].map === active ? [tokens[meId]] : Object.values(tokens).filter(t => t.kind === "pc" && t.map === active);
+  const key = active + "|" + segs.length + "|" + (segs[0] ? segs[0].x1 + "," + segs[0].y1 : "") + "|" + mine.map(t => t.x + "," + t.y + "," + (t.size || 1)).join(";");
+  if (key === sightKey && sightPolys) return;     // nothing that matters moved
+  sightKey = key;
   sightPolys = mine.map(t => { const s = t.size || 1; return visPoly(t.x + s / 2, t.y + s / 2, segs, W, H); });
 }
 function renderSight() {
@@ -480,6 +483,7 @@ function renderSight() {
   grp.append(sv("rect", { x: -200, y: -200, width: m.w + 400, height: m.h + 400, fill: "white" }));
   for (const P of sightPolys) if (P.length > 2) grp.append(sv("polygon", { points: P.map(([x, y]) => (x * gp).toFixed(1) + "," + (y * gp).toFixed(1)).join(" "), fill: "black" }));
   $("sightfill").setAttribute("width", m.w); $("sightfill").setAttribute("height", m.h);
+  $("sightfill").setAttribute("fill-opacity", m.los === "dim" ? 0.6 : 1);     // Dim: the whole map shows, darkened where you can't see
 }
 function renderWalls(px, py) {
   const svg = $("walls"); if (!svg) return; svg.textContent = "";
@@ -2080,7 +2084,8 @@ if (DM) {
   };
   if ($("wallbtn")) {
     $("wallbtn").onclick = () => setMode(mode && mode.wall ? null : { wall: true });
-    $("sightbtn").onclick = () => { if (active) R.child("maps/" + active + "/los").set(!(maps[active] && maps[active].los)); };
+    $("sightbtn").onclick = () => { if (!active) return; const cur = maps[active] && maps[active].los;      // Off, then Dark, then Dim
+      R.child("maps/" + active + "/los").set(!cur ? true : cur === true ? "dim" : null); };
     $("wallundo").onclick = () => { const k = Object.keys(walls[active] || {}).sort().pop(); if (k) R.child("walls/" + active + "/" + k).remove(); };
     $("wallclear").onclick = () => { if (!active || !Object.keys(walls[active] || {}).length) return; const b = $("wallclear");
       if (b.dataset.arm) { R.child("walls/" + active).remove(); delete b.dataset.arm; b.textContent = "Clear walls"; } else { b.dataset.arm = 1; b.textContent = "Click again to clear"; setTimeout(() => { delete b.dataset.arm; b.textContent = "Clear walls"; }, 3000); } };
@@ -2260,6 +2265,12 @@ async function seed() {
   for (let k = v + 1; k <= SEED_V; k++) for (const id of SEED_V_TOKENS[k] || []) if (PRESET_TOKENS[id]) add["tokens/" + id] = PRESET_TOKENS[id];
   if (v === 3) { const tk = (await R.child("tokens").once("value")).val() || {};      // v4: "The owner" got a name
     for (const id of ["carver", "carver-rec"]) if (tk[id] && tk[id].name === "Cael") add["tokens/" + id + "/name"] = "The owner"; }
+  // Dec 13: line-of-sight blockers for the outdoor fights (walls.js), once per map; Sight goes on there
+  const ws = (await R.child("wallseeded").once("value")).val() || {};
+  for (const [mid, list] of Object.entries(window.KT_WALLS || {})) if (!ws[mid]) {
+    list.forEach((w, i) => { add["walls/" + mid + "/s" + String(i).padStart(4, "0")] = { x1: w[0], y1: w[1], x2: w[2], y2: w[3] }; });
+    add["maps/" + mid + "/los"] = (window.KT_WALL_MODE || {})[mid] || true; add["wallseeded/" + mid] = true;
+  }
   if (v < SEED_V) add.seedv = SEED_V;
   if (Object.keys(add).length) await R.update(add);
 }

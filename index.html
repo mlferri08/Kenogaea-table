@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1797207026">
+<link rel="stylesheet" href="style.css?v=1797207190">
 </head>
 <body>
 <header class="bar">
@@ -118,7 +118,7 @@
         <button id="fogreset">Cover all</button>
       </div>
       <div class="row wrap">
-        <button id="sightbtn" title="Players see only what their own character can see, past the walls">Sight</button>
+        <button id="sightbtn" title="Off, then Dark (only what their character sees), then Dim (the whole map shows, darkened where they cannot see)">Sight: off</button>
         <button id="wallbtn" title="Click to start a wall, click again for each corner. Right-click or Esc ends it. Shift: no snapping">Draw walls</button>
         <button id="wallundo" title="Remove the last wall drawn on this map">Undo wall</button>
         <button id="wallclear" title="Remove every wall on this map">Clear walls</button>
@@ -178,9 +178,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="config.js?v=1797207026"></script>
-<script src="shops.js?v=1797207026"></script>
-<script src="actions.js?v=1797207026"></script>
-<script src="app.js?v=1797207026"></script>
+<script src="config.js?v=1797207190"></script>
+<script src="shops.js?v=1797207190"></script>
+  <script src="walls.js?v=1797207190"></script>
+<script src="actions.js?v=1797207190"></script>
+<script src="app.js?v=1797207190"></script>
 </body>
 </html>
