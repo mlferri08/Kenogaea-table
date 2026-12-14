@@ -162,7 +162,7 @@ const RES_DEFAULTS = {
     arcrec: { name: "Arcane Recovery", max: 1, used: 0, reset: "long" }, mi: { name: "Magic Missile, free cast", max: 1, used: 0, reset: "long" },
     hd: { name: "Hit Dice (d6)", max: 1, used: 0, reset: "long" } } },
   "pc-adam": { slots: { 1: { max: 3, used: 0 } }, feats: { hd: { name: "Hit Dice (d10)", max: 3, used: 0, reset: "long" },   // level 3 sheet, Dec 13
-    coil: { name: "Death Coil dice (d8)", max: 3, used: 0, reset: "long" }, rs: { name: "Rune Strike, free cast", max: 1, used: 0, reset: "long" }, cd: { name: "Channel Divinity", max: 2, used: 0, reset: "long" } } },
+    coil: { name: "Death Coil dice (d8)", max: 4, used: 0, reset: "long" }, rs: { name: "Rune Strike, free cast", max: 1, used: 0, reset: "long" }, cd: { name: "Channel Divinity", max: 2, used: 0, reset: "long" } } },
   "pc-trent": { slots: { 1: { max: 4, used: 0 }, 2: { max: 2, used: 0 } }, feats: {      // Sprigget, Wizard 3 (Bladesinger), sheet read Dec 13
     bladesong: { name: "Bladesong", max: 3, used: 0, reset: "long" }, arcrec: { name: "Arcane Recovery", max: 1, used: 0, reset: "long" },
     lucky: { name: "Luck Points", max: 2, used: 0, reset: "long" }, hd: { name: "Hit Dice (d6)", max: 3, used: 0, reset: "long" } } }
