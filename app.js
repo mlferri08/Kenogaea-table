@@ -1635,10 +1635,14 @@ function dice3d(r, done) {
   const notation = groups.map(g => g.vs.length + "d" + g.sides).join("+") + "@" + groups.flatMap(g => g.vs).join(",");
   let fired = false; const fire = () => { if (!fired) { fired = true; done(); } };
   const safety = setTimeout(fire, 6000);
-  load3d().then(b => {
+  // Dec 13 (Fleezy): each player's dice in their own colour (their token's); the DM and monsters roll bone white. The dice stay until the next roll.
+  const pc = Object.entries(tokens).find(([, t]) => t.kind === "pc" && t.name === r.who);
+  const bg = pc && pc[1].color ? pc[1].color : "#e8dcc0", fg = pc ? "#ffffff" : "#2a1a10", key = "kt-" + (pc ? pc[0] : "dm");
+  load3d().then(async b => {
     if (!b) { clearTimeout(safety); if (!diceAnim(r, fire)) fire(); return; }
     clearTimeout(box3dClear); box3dEl.classList.remove("fade");
-    b.roll(notation).then(() => { clearTimeout(safety); fire(); box3dClear = setTimeout(() => { box3dEl.classList.add("fade"); box3dClear = setTimeout(() => { b.clearDice(); }, 500); }, 2200); })
+    try { if (b._ktColor !== key) { await b.updateConfig({ theme_customColorset: { name: key, foreground: fg, background: bg, outline: "#000000", texture: "none", material: "plastic" } }); b._ktColor = key; } } catch (e) {}
+    b.roll(notation).then(() => { clearTimeout(safety); fire(); })
       .catch(() => { clearTimeout(safety); fire(); });
   });
   return true;
