@@ -117,9 +117,9 @@ const PRESET_TOKENS = {
   "d3-thug-1": {name: "Warrens Thug 1", kind: "npc", map: "ll-warrens", x: 74, y: 50, size: 1, hidden: true, full: "tokens/full/dockhand.webp", img: "tokens/dockhand-1.png", hp: 32, max: 32, ac: 11, im: 0},
   "d3-thug-2": {name: "Warrens Thug 2", kind: "npc", map: "ll-warrens", x: 78, y: 50, size: 1, hidden: true, full: "tokens/full/dockhand.webp", img: "tokens/dockhand-2.png", hp: 32, max: 32, ac: 11, im: 0},
   // Dec 13: two more rookie crews for the Pit (tier 1), drafted by Claude. Hidden until revealed.
-  "moll": {name: "Moll, net-thrower", kind: "npc", map: "ar-pit", x: 20, y: 8, size: 1, hidden: true, color: "#5a6e7a", hp: 18, max: 18, ac: 12, im: 2},
-  "bilge": {name: "Bilge, hook-man", kind: "npc", map: "ar-pit", x: 21, y: 10, size: 1, hidden: true, color: "#4a5a64", hp: 30, max: 30, ac: 11, im: 0},
-  "tally": {name: "Tally, knife-dancer", kind: "npc", map: "ar-pit", x: 20, y: 12, size: 1, hidden: true, color: "#7a8a96", hp: 16, max: 16, ac: 13, im: 3},
+  "moll": {full: "tokens/full/moll.webp", img: "tokens/moll.webp", name: "Moll, net-thrower", kind: "npc", map: "ar-pit", x: 20, y: 8, size: 1, hidden: true, color: "#5a6e7a", hp: 18, max: 18, ac: 12, im: 2},
+  "bilge": {full: "tokens/full/bilge.webp", img: "tokens/bilge.webp", name: "Bilge, hook-man", kind: "npc", map: "ar-pit", x: 21, y: 10, size: 1, hidden: true, color: "#4a5a64", hp: 30, max: 30, ac: 11, im: 0},
+  "tally": {full: "tokens/full/tally.webp", img: "tokens/tally.webp", name: "Tally, knife-dancer", kind: "npc", map: "ar-pit", x: 20, y: 12, size: 1, hidden: true, color: "#7a8a96", hp: 16, max: 16, ac: 13, im: 3},
   "cousin-1": {name: "Steppe Cousin 1", kind: "npc", map: "ar-pit", x: 19, y: 14, size: 1, hidden: true, color: "#6e7a3a", hp: 25, max: 25, ac: 11, im: 1},
   "cousin-2": {name: "Steppe Cousin 2", kind: "npc", map: "ar-pit", x: 20, y: 14, size: 1, hidden: true, color: "#6e7a3a", hp: 25, max: 25, ac: 11, im: 1},
   "cousin-3": {name: "Steppe Cousin 3", kind: "npc", map: "ar-pit", x: 21, y: 14, size: 1, hidden: true, color: "#6e7a3a", hp: 25, max: 25, ac: 11, im: 1},
