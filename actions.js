@@ -57,6 +57,27 @@ window.KT_ACTIONS = {
     { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." }
   ] },
 
+  "pc-trent": { sa: 5, dc: 13, mod: 3, items: [   // Sprigget, elf Wizard 3 (Bladesinger), read from his D&D Beyond sheet on Dec 13
+    { g: "Attacks", n: "Dagger", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft or thrown 20/60", cost: "A" },
+    { g: "Attacks", n: "Quarterstaff", hit: 1, dmg: "1d6-1", type: "bludgeoning", rng: "5 ft", cost: "A", note: "1d8-1 with both hands." },
+    { g: "Cantrips", n: "Green-Flame Blade", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft", cost: "A", note: "A dagger attack. On a hit, fire leaps to a second creature within 5 ft of the target: 3 fire damage." },
+    { g: "Cantrips", n: "Sword Burst", save: "DEX", dmg: "1d6", type: "force", rng: "5 ft around you", cost: "A", text: "Every creature within 5 ft of you." },
+    { g: "Cantrips", n: "Toll the Dead", save: "WIS", dmg: "1d8", type: "necrotic", rng: "60 ft", cost: "A", note: "1d12 instead if the target is missing any HP." },
+    { g: "1st level", n: "Shield", lvl: 1, cost: "R", rng: "self", text: "When you are hit, or targeted by Magic Missile: +5 AC until the start of your next turn." },
+    { g: "1st level", n: "Silvery Barbs", lvl: 1, cost: "R", rng: "60 ft", text: "When a creature succeeds on an attack, check or save: it rerolls and uses the lower roll. Give another creature advantage on its next roll." },
+    { g: "1st level", n: "Mage Armor", lvl: 1, acset: 15, cost: "A", rng: "touch", text: "8 hours: your AC becomes 15 (13 + DEX). The table sets it, and puts it back when you end it or take a long rest." },
+    { g: "1st level", n: "Burning Hands", lvl: 1, save: "DEX", dmg: "3d6", type: "fire", rng: "15-ft cone", cost: "A", text: "Every creature in a 15-ft cone. Half damage on a successful save." },
+    { g: "2nd level", n: "Scorching Ray", lvl: 2, hit: 5, dmg: "2d6", type: "fire", rng: "120 ft", cost: "A", note: "Three rays: roll each one. Aim them at one or several targets." },
+    { g: "2nd level", n: "Mind Spike", lvl: 2, save: "WIS", dmg: "3d8", type: "psychic", rng: "120 ft", cost: "A", text: "Concentration, 1 hour: half damage on a success; on a failure you always know where the target is." },
+    { g: "2nd level", n: "Misty Step", lvl: 2, tg: { move: 30 }, cost: "BA", rng: "self", text: "Teleport up to 30 ft to a space you can see." },
+    { g: "2nd level", n: "Magic Weapon", lvl: 2, cost: "BA", rng: "touch", text: "1 hour: a nonmagical weapon becomes +1 to attack and damage. Add the +1 by hand." },
+    { g: "2nd level", n: "Invisibility", lvl: 2, cost: "A", rng: "touch", text: "Concentration, 1 hour: the creature is Invisible until it attacks, deals damage or casts a spell." },
+    { g: "2nd level", n: "Arcane Vigor", lvl: 2, cost: "BA", rng: "self", text: "Spend up to two Hit Dice and regain that many HP, plus INT. See the spell on your sheet." },
+    { g: "Features", n: "Bladesong", feat: "bladesong", cost: "BA", text: "1 minute: +3 AC (add it by hand), +10 ft speed, advantage on Acrobatics, +3 to Concentration saves. Twice per long rest." },
+    { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." },
+    { g: "Features", n: "Lucky", feat: "lucky", text: "Spend a Luck Point for advantage on a d20 test, or to give an attack against you disadvantage." }
+  ] },
+
   "pc-meep": { sa: 5, dc: 13, mod: 3, items: [   // level 3 Evoker, read from his D&D Beyond sheet on Dec 6
     { g: "Attacks", n: "Unarmed Strike", hit: 1, dmg: "0", type: "bludgeoning", rng: "5 ft", cost: "A" },
     { g: "Cantrips", n: "Fire Bolt", hit: 4, dmg: "1d10", type: "fire", rng: "120 ft", cost: "A" },

@@ -82,7 +82,7 @@ const PRESET_TOKENS = {
   "pc-brandolf": { name: "Brandolf the Guy", kind: "pc", full: "tokens/full/pc-brandolf.webp", img: "tokens/pc-brandolf.webp", color: "#9460ce", hp: 6,  max: 6,  ac: 14, im: 1,  map: "drains", x: 1, y: 5, size: 1 },
   "pc-meep":     { name: "Meep",             kind: "pc", full: "tokens/full/pc-meep.webp", img: "tokens/pc-meep.webp", color: "#40a5a0", hp: 7,  max: 7,  ac: 9,  im: -1, map: "drains", x: 2, y: 6, size: 1 },
   // Dec 13: Trent's elf rogue. No sheet or character name yet: HP and AC are blank until he gives them. Joins the live table once (seed v8).
-  "pc-trent":    { name: "Trent",            kind: "pc", color: "#4f9a4a", hp: 0, max: 0, ac: "", im: 0, map: "ll-manor", x: 18, y: 20, size: 1 },
+  "pc-trent":    { name: "Sprigget",         kind: "pc", color: "#4f9a4a", hp: 23, max: 23, ac: 12, im: 2, map: "ll-manor", x: 18, y: 20, size: 1 },
   "pc-adam":     { name: "Adam",             kind: "pc", full: "tokens/full/pc-adam.webp", img: "tokens/pc-adam.webp", color: "#b52336", hp: 13, max: 13, ac: 18, im: 2,  map: "offstage", x: 0, y: 0, size: 1 },
   "rats-1": { name: "Swarm of Rats 1", kind: "npc", full: "tokens/full/rats.webp", flat: true, img: "tokens/rats-1.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 10, y: 3, size: 1, hidden: true },
   "rats-2": { name: "Swarm of Rats 2", kind: "npc", full: "tokens/full/rats.webp", flat: true, img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
@@ -143,7 +143,7 @@ const PRESET_TOKENS = {
   "wasp-2": {name: "Giant Wasp 2",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 22,y: 6,size: 1,hidden: true,color: "#c9a227"},
   "wasp-3": {name: "Giant Wasp 3",kind: "npc",hp: 13,max: 13,ac: 12,im: 2,map: "out-stones",x: 21,y: 15,size: 1,hidden: true,color: "#c9a227"}
 };
-const SEED_V = 10, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
+const SEED_V = 11, SEED_V_TOKENS = { 2: ["scav-1", "scav-2", "doorman", "receptionist"], 3: ["carver-rec", "client", "carver"], 5: ["brawler-1", "brawler-2", "brawler-3", "eel", "tusk", "hexer", "butler"], 6: ["wolf-1", "wolf-2", "wolf-3", "packmother", "wisp-1", "wisp-2", "wisp-3", "toad-1", "toad-2", "robber-1", "robber-2", "robber-3", "robber-4", "robberchief"], 7: ["herbwife-1", "herbwife-2", "herbwife-3", "boar-1", "boar-2", "boar-3", "wasp-1", "wasp-2", "wasp-3"], 8: ["pc-trent"], 9: ["champion"], 10: ["d3-risen-1", "d3-risen-2", "d3-risen-3", "d3-risen-4", "d3-smug-1", "d3-smug-2", "d3-smug-3", "d3-smugcap", "d3-thug-1", "d3-thug-2"] };   // added once to a table seeded earlier
 /* Party resources, from the D&D Beyond sheets (Dec 5, level 1). Applied once by the DM's browser to PCs that have none. */
 const RES_DEFAULTS = {
   "pc-bahookie": { slots: { 1: { max: 2, used: 0 } }, feats: {
@@ -155,7 +155,9 @@ const RES_DEFAULTS = {
     arcrec: { name: "Arcane Recovery", max: 1, used: 0, reset: "long" }, mi: { name: "Magic Missile, free cast", max: 1, used: 0, reset: "long" },
     hd: { name: "Hit Dice (d6)", max: 1, used: 0, reset: "long" } } },
   "pc-adam": { slots: {}, feats: {} },
-  "pc-trent": { slots: {}, feats: {} }
+  "pc-trent": { slots: { 1: { max: 4, used: 0 }, 2: { max: 2, used: 0 } }, feats: {      // Sprigget, Wizard 3 (Bladesinger), sheet read Dec 13
+    bladesong: { name: "Bladesong", max: 2, used: 0, reset: "long" }, arcrec: { name: "Arcane Recovery", max: 1, used: 0, reset: "long" },
+    lucky: { name: "Luck Points", max: 2, used: 0, reset: "long" }, hd: { name: "Hit Dice (d6)", max: 3, used: 0, reset: "long" } } }
 };
 const ORD = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
 const TOKEN_FILES = ["rats-1","rats-2","rats-3","risen-1","risen-2","risen-3","risen-4","risen-5","risen-6","wolf-1","wolf-2","wolf-3",
@@ -1722,7 +1724,7 @@ function renderShop() {
   c.append(list);
 }
 /* ---------- inventory: packs, the party stash, quantities, Use, Give, Wear ---------- */
-const PC_DEX = { "pc-bahookie": 2, "pc-brandolf": 1, "pc-meep": -1, "pc-adam": 2, "pc-trent": 0 };      // DEX modifiers, from the sheets (Dec 6)
+const PC_DEX = { "pc-bahookie": 2, "pc-brandolf": 1, "pc-meep": -1, "pc-adam": 2, "pc-trent": 2 };      // DEX modifiers, from the sheets (Dec 6)
 const PC_ARMOR = { "pc-bahookie": ["light", "medium", "heavy", "shield"], "pc-brandolf": [], "pc-meep": [], "pc-adam": ["light", "medium", "heavy", "shield"], "pc-trent": ["light"] };   // armor training
 const ITEM_RULES = {
   "Potion of Healing": { heal: "2d4+2" }, "Potion of Greater Healing": { heal: "4d4+4" },
@@ -2271,6 +2273,9 @@ async function seed() {
     list.forEach((w, i) => { add["walls/" + mid + "/s" + String(i).padStart(4, "0")] = { x1: w[0], y1: w[1], x2: w[2], y2: w[3] }; });
     add["maps/" + mid + "/los"] = (window.KT_WALL_MODE || {})[mid] || true; add["wallseeded/" + mid] = true;
   }
+  if (v < 11) { const tt = (await R.child("tokens/pc-trent").once("value")).val();     // v11: Trent's placeholder becomes Sprigget, from his sheet
+    if (tt && tt.name === "Trent") Object.assign(add, { "tokens/pc-trent/name": "Sprigget", "tokens/pc-trent/hp": 23, "tokens/pc-trent/max": 23, "tokens/pc-trent/ac": 12, "tokens/pc-trent/im": 2 });
+    if (tt && (!tt.res || !tt.res.slots)) add["tokens/pc-trent/res"] = RES_DEFAULTS["pc-trent"]; }
   if (v < SEED_V) add.seedv = SEED_V;
   if (Object.keys(add).length) await R.update(add);
 }
