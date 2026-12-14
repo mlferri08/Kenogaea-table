@@ -2087,6 +2087,9 @@ function diceWindow() {
     head.after(tg);
   }
   floatWin(box, "kt_dicewin", head, "Dice");
+  // the roll log is its own window
+  const lw = el("section", "box floatbox logwin"), lh = el("div", "row between"); lh.append(el("h2", null, "Roll log"));
+  lw.append(lh, $("log")); stage.append(lw); floatWin(lw, "kt_logwin", lh, "Roll log");
 }
 /* (old) the DM's separate dice window, no longer opened: its features are in the dice window. */
 function dmDice() {

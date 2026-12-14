@@ -505,3 +505,7 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 .floatbox .rsz-s{left:0;bottom:0;height:7px;width:100%;cursor:ns-resize}
 .floatbox .rsz-se{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,rgba(224,177,58,.55) 55%,rgba(224,177,58,.55) 65%,transparent 65%,transparent 75%,rgba(224,177,58,.55) 75%,rgba(224,177,58,.55) 85%,transparent 85%)}
 .floatbox.min .rsz{display:none}
+/* Dec 13: the roll log as its own window */
+.logwin{width:300px;left:362px;bottom:16px;top:auto;right:auto;height:260px}
+.logwin #log{max-height:none}
+#dicebox.dicewin{bottom:16px}
