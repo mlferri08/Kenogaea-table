@@ -505,8 +505,34 @@ function renderWalls(px, py) {
   if (wallFrom && px != null) svg.append(sv("line", { x1: wallFrom.x * gp, y1: wallFrom.y * gp, x2: px * gp, y2: py * gp, stroke: "#ffd27a", "stroke-width": 4, "stroke-dasharray": "12 8" }));
   if (wallFrom) svg.append(sv("circle", { cx: wallFrom.x * gp, cy: wallFrom.y * gp, r: 7, fill: "#ffd27a" }));
 }
+/* Dec 13: DM window: every creature on this map with HP, AC and speed, in initiative order during a fight. */
+let cbEl = null;
+function renderCombatants() {
+  if (!DM) return;
+  if (!cbEl) { cbEl = el("section", "box floatbox cbwin"); const h = el("div", "row between"); h.append(el("h2", null, "Combatants")); cbEl.append(h, el("div", "cblist")); stage.append(cbEl); floatWin(cbEl, "kt_cbwin", h, "Combatants"); }
+  const list = cbEl.querySelector(".cblist"); list.textContent = "";
+  const all = Object.entries(tokens).filter(([, t]) => t.map === active && (t.max > 0 || t.kind === "pc"));
+  const inFight = turn.on;
+  all.sort((a, b) => inFight ? ((b[1].init ?? -99) - (a[1].init ?? -99)) || a[1].name.localeCompare(b[1].name) : (a[1].kind === b[1].kind ? a[1].name.localeCompare(b[1].name) : a[1].kind === "pc" ? -1 : 1));
+  if (!all.length) { list.append(el("p", "dim", "Nobody on this map.")); return; }
+  const tb = el("table", "cbtab"), hd = el("tr"); for (const c of ["", "Init", "HP", "AC", "Speed"]) hd.append(el("th", null, c)); tb.append(hd);
+  for (const [id, t] of all) {
+    const tr = el("tr", (inFight && turn.active === id ? "act " : "") + (t.kind === "pc" ? "pc" : "npc") + (t.hidden ? " hid" : "") + (t.max > 0 && t.hp <= 0 ? " down" : ""));
+    const pct = t.max ? t.hp / t.max : 1;
+    const hp = el("td", "hp" + (t.hp <= 0 ? " dn" : pct <= 0.15 ? " cr" : pct <= 0.5 ? " bl" : ""), `${t.hp ?? "?"}/${t.max ?? "?"}${t.temp ? " +" + t.temp : ""}`);
+    const sp = effSpeed(t), dash = !!(t.mv && t.mv.r === turn.round && t.mv.dash);
+    const conds = Object.entries(t.conds || {}).filter(([k, v]) => v && CI[k]).map(([k]) => CI[k][2]).join(" ");
+    const nm = el("td", "nm"); nm.append(el("b", null, t.name)); if (conds) nm.append(el("small", null, " " + conds));
+    tr.append(nm, el("td", null, t.init != null ? String(t.init) : "–"), hp, el("td", null, t.ac !== "" && t.ac != null ? String(t.ac) : "–"),
+      el("td", null, (inFight ? `${Math.max(0, sp - usedFt(t))}/` : "") + sp + (dash ? " (dash)" : "")));
+    tr.onclick = () => { sel = id; selShape = null; renderSel(); renderTokens(); };
+    tb.append(tr);
+  }
+  list.append(tb);
+  if (inFight) list.append(el("p", "dim", "Speed: left this round / total."));
+}
 function renderTokens() {
-  computeSight(); renderSight(); renderWalls();
+  computeSight(); renderSight(); renderWalls(); renderCombatants();
   const box = $("tokens"), gp = g();
   for (const id of Object.keys(tokEls)) { const t = tokens[id]; if (!t || t.map !== active || !visible(t)) { tokEls[id].remove(); delete tokEls[id]; if (nmEls[id]) { nmEls[id].remove(); delete nmEls[id]; } } }
   for (const [id, t] of Object.entries(tokens)) {
