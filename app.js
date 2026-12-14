@@ -82,7 +82,7 @@ const PRESET_TOKENS = {
   "pc-brandolf": { name: "Brandolf the Guy", kind: "pc", full: "tokens/full/pc-brandolf.webp", img: "tokens/pc-brandolf.webp", color: "#9460ce", hp: 6,  max: 6,  ac: 14, im: 1,  map: "drains", x: 1, y: 5, size: 1 },
   "pc-meep":     { name: "Meep",             kind: "pc", full: "tokens/full/pc-meep.webp", img: "tokens/pc-meep.webp", color: "#40a5a0", hp: 7,  max: 7,  ac: 9,  im: -1, map: "drains", x: 2, y: 6, size: 1 },
   // Dec 13: Trent's elf rogue. No sheet or character name yet: HP and AC are blank until he gives them. Joins the live table once (seed v8).
-  "pc-trent":    { name: "Sprigget",         kind: "pc", full: "tokens/full/pc-trent.webp", img: "tokens/pc-trent.webp", color: "#4f9a4a", hp: 23, max: 23, ac: 12, im: 2, map: "ll-manor", x: 18, y: 20, size: 1 },
+  "pc-trent":    { name: "Sprigget",         kind: "pc", full: "tokens/full/pc-trent.webp", img: "tokens/pc-trent.webp", color: "#4f9a4a", hp: 23, max: 23, ac: 12, im: 2, speed: 35, map: "ll-manor", x: 18, y: 20, size: 1 },
   "pc-adam":     { name: "Adam",             kind: "pc", full: "tokens/full/pc-adam.webp", img: "tokens/pc-adam.webp", color: "#b52336", hp: 31, max: 31, ac: 18, im: -1,  map: "offstage", x: 0, y: 0, size: 1 },
   "rats-1": { name: "Swarm of Rats 1", kind: "npc", full: "tokens/full/rats.webp", flat: true, img: "tokens/rats-1.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 10, y: 3, size: 1, hidden: true },
   "rats-2": { name: "Swarm of Rats 2", kind: "npc", full: "tokens/full/rats.webp", flat: true, img: "tokens/rats-2.png", hp: 14, max: 14, ac: 10, im: 0, map: "drains", x: 13, y: 8, size: 1, hidden: true },
