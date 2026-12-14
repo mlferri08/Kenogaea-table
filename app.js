@@ -897,9 +897,9 @@ function doAction(id, it, how, extra) {
     if (Object.values(t.items || {}).some(x => x.eq && ruleOf(x).armor != null)) spent += "No effect: you're wearing armor. ";
     else Object.assign(patch, acPatch(id, t.items, { n: it.n, set: it.acset, was: t.acNaked != null ? t.acNaked : (t.ac == null ? "" : t.ac) }));
   }
-  if (it.acadd && !(t.buff && t.buff.ac))   // Dec 13: Bladesong: +INT to AC until it ends
-    Object.assign(patch, acPatch(id, t.items, Object.assign({ n: it.n, add: it.acadd, was: t.acNaked != null ? t.acNaked : (t.ac == null ? "" : t.ac) },
-      it.spdadd ? { spd: t.speed || 30 } : {})), it.spdadd ? { speed: (t.speed || 30) + it.spdadd } : {});
+  if (it.acadd && !t.bsong)   // Dec 13: Bladesong: +INT to AC (and +10 ft) until it ends; stacks with Mage Armor
+    Object.assign(patch, acPatch(id, t.items, t.buff && t.buff.ac ? t.buff.ac : null, Object.assign({ n: it.n, add: it.acadd }, it.spdadd ? { spd: t.speed || 30 } : {})),
+      it.spdadd ? { speed: (t.speed || 30) + it.spdadd } : {});
   const ek = { A: "a", BA: "b", R: "re" }[it.cost];
   if (turn.on && ek) { const eco = Object.assign({}, t.eco && t.eco.r === turn.round ? t.eco : { r: turn.round }); eco[ek] = true; patch.eco = eco; }
 
@@ -1058,10 +1058,10 @@ function actionsPanel(id, t) {
         if (it.ritual) { const r = el("button", "mini", "Ritual"); r.title = "Takes 10 minutes longer, no slot"; r.onclick = () => startAim(id, it, "ritual"); opts.append(r); }
         if (opts.children.length) row.append(opts);
       } else {
-        const isOn = it.acadd && t.buff && t.buff.ac && t.buff.ac.n === it.n;     // Dec 13: Bladesong is a toggle
+        const isOn = it.acadd && t.bsong;     // Dec 13: Bladesong is a toggle
         if (isOn) {
           go.textContent = it.n + " · On"; go.classList.add("on"); go.title = "Click to end it";
-          go.onclick = () => { upd("tokens/" + id, acPatch(id, t.items, null)); R.child("rolls").push({ who: t.name, expr: it.n + " ends", detail: "AC and speed back to normal.", total: "Off", nat: null, sec: false, t: NOW }); };
+          go.onclick = () => { upd("tokens/" + id, acPatch(id, t.items, t.buff && t.buff.ac ? t.buff.ac : null, null)); R.child("rolls").push({ who: t.name, expr: it.n + " ends", detail: "AC and speed back to normal.", total: "Off", nat: null, sec: false, t: NOW }); };
         } else {
           go.onclick = () => startAim(id, it);
           if (it.feat) go.disabled = featLeft(t, it.feat) < (it.featN || 1);
@@ -1817,18 +1817,21 @@ function invAdd(o, it, q) {       // same name, not worn: the stack grows
   const n = Object.assign({}, it, { q }); delete n.eq; return R.child(invPath(o)).push(n);
 }
 /* AC from what a character wears, and Mage Armor. acNaked is their own AC with nothing worn and no Mage Armor. */
-function acPatch(id, items, buffAc) {
+/* bs: Bladesong. undefined keeps whatever is on now; null ends it; an object starts it ({ n, add, spd }). Mage Armor is buffAc. Both can be on (Dec 13). */
+function acPatch(id, items, buffAc, bs) {
   const t = tokens[id]; if (!t) return {};
+  const B = bs === undefined ? (t.bsong || null) : bs;
   const naked = t.acNaked != null ? t.acNaked : (t.buff && t.buff.ac && t.buff.ac.was !== undefined ? t.buff.ac.was : t.ac);
   const worn = Object.values(items || {}).filter(x => x && x.eq), arm = worn.map(ruleOf).find(r => r.armor != null);
-  if (arm && buffAc && buffAc.add == null) buffAc = null;   // Mage Armor ends when armor goes on; Bladesong (add) does not
-  const spdBack = !buffAc && t.buff && t.buff.ac && t.buff.ac.spd != null ? { speed: t.buff.ac.spd } : {};   // Bladesong's +10 ft ends with it
-  if (!worn.length && !buffAc) return Object.assign({ ac: naked === "" ? null : naked, acNaked: null, buff: null }, spdBack);
+  if (arm && buffAc) buffAc = null;   // Mage Armor ends when armor goes on
+  const extra = Object.assign(bs !== undefined ? { bsong: B } : {}, bs === null && t.bsong && t.bsong.spd != null ? { speed: t.bsong.spd } : {});   // Bladesong's +10 ft ends with it
+  const add = B ? B.add || 0 : 0;
+  if (!worn.length && !buffAc) return Object.assign({ ac: naked === "" ? null : (add ? naked + add : naked), acNaked: add ? naked : null, buff: null }, extra);
   const dex = PC_DEX[id] || 0;
-  let ac = arm ? arm.armor + (arm.kind === "heavy" ? 0 : Math.min(dex, arm.dex)) : buffAc && buffAc.add == null ? (buffAc.set != null ? buffAc.set : 13 + dex) : naked;
+  let ac = arm ? arm.armor + (arm.kind === "heavy" ? 0 : Math.min(dex, arm.dex)) : buffAc ? (buffAc.set != null ? buffAc.set : 13 + dex) : naked;
   for (const x of worn) ac += ruleOf(x).bonus || 0;
-  if (buffAc && buffAc.add) ac += buffAc.add;              // Dec 13: Bladesong adds INT to AC on top of whatever you wear
-  return Object.assign({ ac, acNaked: naked, buff: buffAc ? { ac: buffAc } : null }, spdBack);
+  ac += add;                                                  // Bladesong: +INT on top of everything else
+  return Object.assign({ ac, acNaked: naked, buff: buffAc ? { ac: buffAc } : null }, extra);
 }
 function invTake(o, k, q) {      // removes q from a stack; taking off what was worn first
   const it = invOf(o)[k]; if (!it) return null;
@@ -2104,7 +2107,7 @@ function rest(kind) {
     if (kind === "long") {
       for (const lv of Object.keys(res.slots || {})) patch[`res/slots/${lv}/used`] = 0;
       patch.hp = t.max; patch.temp = 0; patch.ds = null;
-      if (t.buff && t.buff.ac) Object.assign(patch, acPatch(id, t.items, null));   // an 8-hour spell does not outlast the night
+      if ((t.buff && t.buff.ac) || t.bsong) Object.assign(patch, acPatch(id, t.items, null, null));   // an 8-hour spell does not outlast the night; nor does Bladesong
       const ex = t.conds && t.conds.exhaustion; if (ex) patch["conds/exhaustion"] = ex > 1 ? ex - 1 : null;
     }
     upd("tokens/" + id, patch);
