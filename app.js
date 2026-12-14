@@ -635,7 +635,7 @@ function effSpeed(t) {
   return s * (mvNow(t) && t.mv.dash ? 2 : 1);
 }
 // Dec 13: movement belongs to one fight (turn.fight), so round 1 of a new fight doesn't inherit the last fight's round 1
-const mvNow = t => !!(t && t.mv && t.mv.r === turn.round && (t.mv.f || 0) === (turn.fight || 0));
+const mvNow = t => !!(t && t.mv && t.mv.r === turn.round);   // a creature's movement is cleared when its turn starts (step)
 const usedFt = t => (mvNow(t) ? t.mv.ft || 0 : 0);
 const budgeted = (id, t) => !!(turn.on && t && t.map === active && (id === turn.active || (!DM && id === meId)));
 const cellDist = (ax, ay, bx, by) => Math.max(Math.abs(Math.round(bx) - Math.round(ax)), Math.abs(Math.round(by) - Math.round(ay))) * 5;
@@ -1437,7 +1437,11 @@ function step(dir) {
   if (i < 0) i = dir > 0 ? -1 : 0;
   i += dir;
   if (i >= o.length) { i = 0; round++; } else if (i < 0) { i = o.length - 1; round = Math.max(1, round - 1); }
-  R.child("turn").set({ on: true, round, active: o[i][0], fight: turn.on && turn.fight ? turn.fight : Date.now() });
+  // Dec 13: movement resets at the start of each turn (and for everyone when a fight starts), so nothing carries over from an earlier fight
+  const clr = {}; if (!turn.on) for (const [id] of o) clr["tokens/" + id + "/mv"] = null;
+  if (dir > 0) clr["tokens/" + o[i][0] + "/mv"] = null;
+  clr.turn = { on: true, round, active: o[i][0], fight: turn.on && turn.fight ? turn.fight : Date.now() };
+  R.update(clr);
 }
 function fillOrder(ol) {
   ol.textContent = "";
