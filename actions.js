@@ -97,12 +97,12 @@ window.KT_ACTIONS = {
     { g: "2nd level", n: "Magic Weapon", lvl: 2, cost: "BA", rng: "touch", text: "1 hour: a nonmagical weapon becomes +1 to attack and damage. Add the +1 by hand." },
     { g: "2nd level", n: "Invisibility", lvl: 2, cost: "A", rng: "touch", text: "Concentration, 1 hour: the creature is Invisible until it attacks, deals damage or casts a spell." },
     { g: "2nd level", n: "Arcane Vigor", lvl: 2, cost: "BA", rng: "self", text: "Spend up to two Hit Dice and regain that many HP, plus INT. See the spell on your sheet." },
-    { g: "Features", n: "Bladesong", feat: "bladesong", cost: "BA", text: "1 minute: +3 AC (add it by hand), +10 ft speed, advantage on Acrobatics, +3 to Concentration saves. Twice per long rest." },
+    { g: "Features", n: "Bladesong", feat: "bladesong", acadd: 3, cost: "BA", text: "1 minute: +3 AC (the table adds it; End it in your panel when it stops), +10 ft speed, advantage on Acrobatics, +3 to Concentration saves. Twice per long rest." },
     { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." },
     { g: "Features", n: "Lucky", feat: "lucky", text: "Spend a Luck Point for advantage on a d20 test, or to give an attack against you disadvantage." }
   ] },
 
-  "pc-meep": { sa: 5, dc: 13, mod: 3, items: [   // level 3 Evoker, read from his D&D Beyond sheet on Dec 6
+  "pc-meep": { sa: 5, dc: 13, mod: 3, greedAug: 2, items: [   // level 3 Evoker, read from his D&D Beyond sheet on Dec 6
     { g: "Attacks", n: "Unarmed Strike", hit: 1, dmg: "0", type: "bludgeoning", rng: "5 ft", cost: "A" },
     { g: "Cantrips", n: "Fire Bolt", hit: 4, dmg: "1d10", type: "fire", rng: "120 ft", cost: "A" },
     { g: "Cantrips", n: "Shocking Grasp", hit: 5, dmg: "1d8", type: "lightning", rng: "touch", cost: "A", note: "On a hit the target can't take reactions until its next turn." },
@@ -114,27 +114,27 @@ window.KT_ACTIONS = {
     { g: "2nd level", n: "Shatter", lvl: 2, tg: { area: 10 }, save: "CON", dmg: "3d8", type: "thunder", rng: "60 ft", cost: "A", text: "Every creature in a 10-ft radius. Half damage on a successful save." },
     { g: "2nd level", n: "Chromatic Orb (2nd-level slot)", lvl: 2, hit: 5, dmg: "4d8", type: "acid, cold, fire, lightning, poison or thunder (pick one)", rng: "90 ft", cost: "A" },
     { g: "Features", n: "Arcane Recovery", feat: "arcrec", cost: "short rest", text: "After a short rest: recover spent spell slots totalling 2 levels. Click used slots in the Party box to get them back." },
-    { g: "Features", n: "Augment: against the greedy", text: "Against a target driven by greed (most humanoids; the DM says when): advantage on your attack rolls, and +2 damage on a hit. Use the Advantage button, and add the 2 by hand." }
+    { g: "Features", n: "Augment: against the greedy", text: "Against a target driven by greed (most humanoids; the DM marks them): your attack rolls get advantage and +2 damage on a hit. The table does it for you when the target is marked greedy." }
   ] }
 };
 
 /* Monster actions, matched by the start of the token's name. */
 window.KT_MONSTERS = [
-  { match: /^Pit Netter/i, items: [
+  { match: /^Pit Netter/i, greed: true, items: [
     { g: "Attacks", n: "Hook", hit: 4, dmg: "1d6+2", type: "piercing", rng: "5 ft", cost: "A" },
     { g: "Attacks", n: "Net", save: "DEX", dc: 11, rng: "15 ft", cost: "A", text: "DEX save DC 11 or Restrained. A DC 10 STR check (an action) or 5 slashing damage to the net frees them. Each netter has one net." } ] },
-  { match: /^Steppe Cousin/i, items: [
+  { match: /^Steppe Cousin/i, greed: true, items: [
     { g: "Attacks", n: "Club", hit: 4, dmg: "1d6+2", type: "bludgeoning", rng: "5 ft", cost: "A" },
     { g: "Features", n: "Charge in", cost: "BA", text: "Moves up to 30 ft toward an enemy it can see." },
     { g: "Features", n: "Stubborn (once)", text: "The first time it drops to 0 HP, it drops to 1 HP instead." } ] },
-  { match: /^Pit Brawler/i, items: [
+  { match: /^Pit Brawler/i, greed: true, items: [
     { g: "Attacks", n: "Fists", hit: 4, dmg: "1d6+2", type: "bludgeoning", rng: "5 ft", cost: "A" } ] },
-  { match: /^The Eel/i, items: [
+  { match: /^The Eel/i, greed: true, items: [
     { g: "Attacks", n: "Knife", hit: 5, dmg: "1d4+3", type: "piercing", rng: "5 ft or thrown 20/60", cost: "A", note: "Two knife attacks each turn." } ] },
-  { match: /^Old Tusk/i, items: [
+  { match: /^Old Tusk/i, greed: true, items: [
     { g: "Attacks", n: "Greataxe", hit: 6, dmg: "1d12+4", type: "slashing", rng: "5 ft", cost: "A" },
     { g: "Features", n: "Second Wind (once)", cost: "BA", text: "Regains 1d10+3 HP." } ] },
-  { match: /^Pit Hexer/i, items: [
+  { match: /^Pit Hexer/i, greed: true, items: [
     { g: "Attacks", n: "Chill Bolt", hit: 5, dmg: "2d8", type: "cold", rng: "60 ft", cost: "A" },
     { g: "Attacks", n: "Dagger", hit: 4, dmg: "1d4+2", type: "piercing", rng: "5 ft", cost: "A" } ] },
   { match: /^Pack Mother/i, items: [
@@ -144,7 +144,7 @@ window.KT_MONSTERS = [
   { match: /^Giant Toad/i, items: [
     { g: "Attacks", n: "Bite", hit: 4, dmg: "1d10+2", type: "piercing", rng: "5 ft", cost: "A", note: "Target is Grappled (escape DC 13)." },
     { g: "Features", n: "Tongue", cost: "BA", rng: "15 ft", text: "STR save DC 13 or pulled next to the toad." } ] },
-  { match: /^The Pit Champion/i, items: [
+  { match: /^The Pit Champion/i, greed: true, items: [
     { g: "Attacks", n: "Spear", hit: 7, dmg: "1d6+4", type: "piercing", rng: "5 ft or thrown 20/60", cost: "A", note: "Three spear attacks each turn." },
     { g: "Features", n: "Shield Bash", hit: 7, dmg: "2d4+4", type: "bludgeoning", rng: "5 ft", cost: "A", note: "Instead of one spear attack. STR save DC 15 or Prone." },
     { g: "Features", n: "Parry", cost: "R", text: "+3 AC against one melee attack that would hit." },

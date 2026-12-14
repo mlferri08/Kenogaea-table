@@ -825,6 +825,7 @@ function renderSel() {
       const del = el("button", null, "Delete");
       del.onclick = () => { if (del.dataset.arm) { R.child("tokens/" + id).remove(); sel = null; renderSel(); } else { del.dataset.arm = 1; del.textContent = "Click again to delete"; } };
       r3.append(hid, del);
+      if (t.kind !== "pc") { const gb = el("button", isGreedy(t) ? "on" : "", isGreedy(t) ? "Greedy: yes" : "Greedy: no"); gb.title = "Driven by greed: Meep's augment applies"; gb.onclick = () => R.child("tokens/" + id + "/greed").set(!isGreedy(t)); r3.append(gb); }
       const n = el("label", "namefield", "Name "); const ni = el("input"); ni.value = t.name; ni.onchange = () => R.child("tokens/" + id + "/name").set(ni.value || t.name); n.append(ni);
       s.append(r3, n);
     }
@@ -863,6 +864,7 @@ function slotAvail(t, lvl) {
 const featLeft = (t, k) => { const f = t.res && t.res.feats && t.res.feats[k]; return f ? f.max - (f.used || 0) : 0; };
 function actNote(text) { const n = $("actnote"); if (n) { n.textContent = text; n.hidden = false; setTimeout(() => { if ($("actnote")) $("actnote").hidden = true; }, 3000); } }
 
+const isGreedy = T => !!T && (T.greed != null ? !!T.greed : !!(((window.KT_MONSTERS || []).find(m => m.match.test(T.name || "")) || {}).greed));
 function doAction(id, it, how, extra) {
   const t = tokens[id]; if (!t) return;
   const A = actionsFor(id, t) || {}, T = target && tokens[target] && target !== id ? tokens[target] : null, tg = T ? target : null;
@@ -887,6 +889,8 @@ function doAction(id, it, how, extra) {
     if (Object.values(t.items || {}).some(x => x.eq && ruleOf(x).armor != null)) spent += "No effect: you're wearing armor. ";
     else Object.assign(patch, acPatch(id, t.items, { n: it.n, set: it.acset, was: t.acNaked != null ? t.acNaked : (t.ac == null ? "" : t.ac) }));
   }
+  if (it.acadd && !(t.buff && t.buff.ac))   // Dec 13: Bladesong: +INT to AC until it ends
+    Object.assign(patch, acPatch(id, t.items, { n: it.n, add: it.acadd, was: t.acNaked != null ? t.acNaked : (t.ac == null ? "" : t.ac) }));
   const ek = { A: "a", BA: "b", R: "re" }[it.cost];
   if (turn.on && ek) { const eco = Object.assign({}, t.eco && t.eco.r === turn.round ? t.eco : { r: turn.round }); eco[ek] = true; patch.eco = eco; }
 
@@ -897,9 +901,12 @@ function doAction(id, it, how, extra) {
   const sec = DM && t.kind === "npc" && $("secret").checked;
   const e = { who: t.name, expr: it.n + (useTS ? " (True Strike)" : "") + (T ? " → " + T.name : ""), kind: "act", sec, t: NOW, tgt: tg, dmg: 0, nat: null };
 
+  // Dec 13: Meep's augment: against a creature driven by greed, advantage on his attack rolls and +2 damage (Fleezy)
+  const greedy = it.hit != null && A.greedAug && T && isGreedy(T);
+  let am = advMode; if (greedy) { am = advMode === "dis" ? null : "adv"; if (dmgExpr) dmgExpr = plusMod(dmgExpr, A.greedAug); }
   if (it.hit != null) {
     const bonus = useTS ? A.sa : it.hit;
-    const r = roll("1d20" + SIGN(bonus) + (advMode ? " " + advMode : ""));
+    const r = roll("1d20" + SIGN(bonus) + (am ? " " + am : ""));
     const crit = r.nat === 20, fumble = r.nat === 1, ac = T && T.ac != null ? T.ac : null;
     const hit = crit ? true : fumble ? false : ac != null ? r.total >= ac : null;
     e.total = r.total; e.nat = r.nat; e.hit = hit;
@@ -910,7 +917,7 @@ function doAction(id, it, how, extra) {
     } else if (hit === false && it.graze) { dmg = it.graze; dd = "Graze"; }
     const what = dmg != null ? `${dmg} ${dtype}` : "";
     e.sub = hit === true ? (crit ? "Critical hit! " : "Hit · ") + what : hit === false ? "Miss" + (it.graze ? " · graze " + what : "") : (what ? what + " if it hits" : "");
-    e.detail = `To hit ${r.detail}` + (dd ? ` · damage ${dd}` : "") + (it.note ? ` · ${it.note}` : "");
+    e.detail = `To hit ${r.detail}` + (dd ? ` · damage ${dd}` : "") + (greedy ? " · Augment: advantage and +" + A.greedAug + " against the greedy" : "") + (it.note ? ` · ${it.note}` : "");
     e.dmg = hit === false && !it.graze ? 0 : dmg || 0;
   } else if (it.save) {
     const dc = it.dc || A.dc, d = dmgExpr ? roll(dmgExpr) : null;
@@ -1771,11 +1778,12 @@ function acPatch(id, items, buffAc) {
   const t = tokens[id]; if (!t) return {};
   const naked = t.acNaked != null ? t.acNaked : (t.buff && t.buff.ac && t.buff.ac.was !== undefined ? t.buff.ac.was : t.ac);
   const worn = Object.values(items || {}).filter(x => x && x.eq), arm = worn.map(ruleOf).find(r => r.armor != null);
-  if (arm) buffAc = null;                                   // Mage Armor ends when armor goes on
+  if (arm && buffAc && buffAc.add == null) buffAc = null;   // Mage Armor ends when armor goes on; Bladesong (add) does not
   if (!worn.length && !buffAc) return { ac: naked === "" ? null : naked, acNaked: null, buff: null };
   const dex = PC_DEX[id] || 0;
-  let ac = arm ? arm.armor + (arm.kind === "heavy" ? 0 : Math.min(dex, arm.dex)) : buffAc ? (buffAc.set != null ? buffAc.set : 13 + dex) : naked;
+  let ac = arm ? arm.armor + (arm.kind === "heavy" ? 0 : Math.min(dex, arm.dex)) : buffAc && buffAc.add == null ? (buffAc.set != null ? buffAc.set : 13 + dex) : naked;
   for (const x of worn) ac += ruleOf(x).bonus || 0;
+  if (buffAc && buffAc.add) ac += buffAc.add;              // Dec 13: Bladesong adds INT to AC on top of whatever you wear
   return { ac, acNaked: naked, buff: buffAc ? { ac: buffAc } : null };
 }
 function invTake(o, k, q) {      // removes q from a stack; taking off what was worn first
