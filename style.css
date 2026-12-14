@@ -490,3 +490,4 @@ body:not(.dm) .prow.me{border-color:var(--brass);box-shadow:inset 3px 0 0 var(--
 .dice3d canvas{pointer-events:none}
 .dice3d.fade{opacity:0}
 .dice3d[hidden]{display:none}
+.ddwin .ddq button.on{background:#5a1616;border-color:#e0b13a;color:#f3e6c4}

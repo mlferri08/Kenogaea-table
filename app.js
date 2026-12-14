@@ -2067,11 +2067,22 @@ function dmDice() {
   const lab = el("input"); lab.placeholder = "What for? (optional)"; lab.setAttribute("aria-label", "What the roll is for");
   const go = (expr) => { let r; try { r = roll(expr); } catch (e) { flashExpr(e.message); return; }
     R.child("rolls").push({ who: "DM", expr: (lab.value.trim() ? lab.value.trim() + ": " : "") + expr, detail: r.detail, total: r.total, nat: r.nat, sec: hid, t: NOW }); };
-  const quick = el("div", "row wrap ddq");
-  for (const n of [4, 6, 8, 10, 12, 20, 100]) { const b = el("button", null, "d" + n); b.onclick = () => go("1d" + n); quick.append(b); }
-  const f = el("form", "row"); const ex = el("input"); ex.placeholder = "2d6+3, 1d20+5 adv"; ex.setAttribute("aria-label", "Dice to roll");
-  const rb = el("button", "main", "Roll"); rb.type = "submit"; f.append(ex, rb);
-  f.onsubmit = e => { e.preventDefault(); if (ex.value.trim()) { go(ex.value.trim()); ex.value = ""; } };
+  // Like the dice tray: left-click a die to add one, right-click to take one away; type a modifier after it; Roll sends it.
+  const quick = el("div", "row wrap ddq"), cnt = {}, btns = {};
+  const f = el("form", "row"); const ex = el("input"); ex.placeholder = "Click dice, or type 2d6+3"; ex.setAttribute("aria-label", "Dice to roll");
+  const rest = () => (ex.value.match(/[+-]\s*\d+\s*$/) || [""])[0].replace(/\s+/g, "");
+  const show = () => { const mod = rest(); ex.value = [4, 6, 8, 10, 12, 20, 100].filter(n => cnt[n]).map(n => cnt[n] + "d" + n).join("+") + mod;
+    for (const n in btns) { btns[n].textContent = (cnt[n] ? cnt[n] + "×" : "") + "d" + n; btns[n].classList.toggle("on", !!cnt[n]); } };
+  for (const n of [4, 6, 8, 10, 12, 20, 100]) {
+    const b = el("button", null, "d" + n); b.type = "button"; btns[n] = b; b.title = "Click to add one. Right-click to take one away.";
+    b.onclick = () => { cnt[n] = (cnt[n] || 0) + 1; show(); };
+    b.oncontextmenu = e => { e.preventDefault(); if (cnt[n]) { cnt[n]--; show(); } };
+    quick.append(b);
+  }
+  const rb = el("button", "main", "Roll"); rb.type = "submit";
+  const clr = el("button", null, "Clear"); clr.type = "button"; clr.onclick = () => { for (const k in cnt) delete cnt[k]; ex.value = ""; show(); };
+  f.append(ex, rb, clr);
+  f.onsubmit = e => { e.preventDefault(); const v = ex.value.trim(); if (!v) return; go(v); for (const k in cnt) delete cnt[k]; ex.value = ""; show(); };
   w.append(lab, quick, f); stage.append(w); floatWin(w, "kt_ddwin", head, "DM dice");
 }
 
