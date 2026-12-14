@@ -520,7 +520,7 @@ function renderCombatants() {
     const tr = el("tr", (inFight && turn.active === id ? "act " : "") + (t.kind === "pc" ? "pc" : "npc") + (t.hidden ? " hid" : "") + (t.max > 0 && t.hp <= 0 ? " down" : ""));
     const pct = t.max ? t.hp / t.max : 1;
     const hp = el("td", "hp" + (t.hp <= 0 ? " dn" : pct <= 0.15 ? " cr" : pct <= 0.5 ? " bl" : ""), `${t.hp ?? "?"}/${t.max ?? "?"}${t.temp ? " +" + t.temp : ""}`);
-    const sp = effSpeed(t), dash = !!(t.mv && t.mv.r === turn.round && t.mv.dash);
+    const sp = effSpeed(t), dash = !!(mvNow(t) && t.mv.dash);
     const conds = Object.entries(t.conds || {}).filter(([k, v]) => v && CI[k]).map(([k]) => CI[k][2]).join(" ");
     const nm = el("td", "nm"); nm.append(el("b", null, t.name)); if (conds) nm.append(el("small", null, " " + conds));
     tr.append(nm, el("td", null, t.init != null ? String(t.init) : "–"), hp, el("td", null, t.ac !== "" && t.ac != null ? String(t.ac) : "–"),
@@ -632,9 +632,11 @@ function effSpeed(t) {
   if (ZERO_SPEED.some(k => c[k]) || (t.max > 0 && t.hp <= 0)) return 0;
   let s = (t.speed ?? 30) - (c.waxed ? 10 : 0) - 5 * (c.exhaustion || 0);
   s = Math.max(0, s);
-  return s * (t.mv && t.mv.r === turn.round && t.mv.dash ? 2 : 1);
+  return s * (mvNow(t) && t.mv.dash ? 2 : 1);
 }
-const usedFt = t => (t.mv && t.mv.r === turn.round ? t.mv.ft || 0 : 0);
+// Dec 13: movement belongs to one fight (turn.fight), so round 1 of a new fight doesn't inherit the last fight's round 1
+const mvNow = t => !!(t && t.mv && t.mv.r === turn.round && (t.mv.f || 0) === (turn.fight || 0));
+const usedFt = t => (mvNow(t) ? t.mv.ft || 0 : 0);
 const budgeted = (id, t) => !!(turn.on && t && t.map === active && (id === turn.active || (!DM && id === meId)));
 const cellDist = (ax, ay, bx, by) => Math.max(Math.abs(Math.round(bx) - Math.round(ax)), Math.abs(Math.round(by) - Math.round(ay))) * 5;
 function drawPath(d, fx, fy, ft, left) {
@@ -668,7 +670,7 @@ function showConfirm() {
     const p = pending, tk = tokens[p.id]; if (!tk) return;
     if (p.ft > effSpeed(tk) - usedFt(tk)) { showConfirm(); return; }   // checked again on click
     pending = null; delete tokens[p.id].pend;
-    upd("tokens/" + p.id, { pend: null, mv: { r: turn.round || 1, ft: usedFt(tk) + p.ft, dash: !!(tk.mv && tk.mv.r === turn.round && tk.mv.dash) } }); showConfirm();
+    upd("tokens/" + p.id, { pend: null, mv: { f: turn.fight || 0, r: turn.round || 1, ft: usedFt(tk) + p.ft, dash: !!(mvNow(tk) && tk.mv.dash) } }); showConfirm();
   };
   const no = el("button", "no", "✗"); no.title = "Put it back"; no.setAttribute("aria-label", "Cancel the move and put the token back");
   no.onclick = () => { const p = pending; pending = null; if (tokens[p.id]) delete tokens[p.id].pend; upd("tokens/" + p.id, { x: p.sx, y: p.sy, pend: null }); showConfirm(); };
@@ -809,10 +811,10 @@ function renderSel() {
   if (dying(t) && (edit || DM)) s.append(deathSaves(id, t));
   if (turn.on && t.map === active && (edit || DM)) {
     const sp = effSpeed(t), used = usedFt(t), mv = el("div", "mvline");
-    const dash = !!(t.mv && t.mv.r === turn.round && t.mv.dash);
+    const dash = !!(mvNow(t) && t.mv.dash);
     mv.append(el("span", null, `Movement this round: ${used} of ${sp} ft${dash ? " (dashing)" : ""}`));
     const db = el("button", dash ? "on" : "", dash ? "Undo Dash" : "Dash");
-    db.onclick = () => upd("tokens/" + id, { mv: { r: turn.round || 1, ft: used, dash: !dash } });
+    db.onclick = () => upd("tokens/" + id, { mv: { f: turn.fight || 0, r: turn.round || 1, ft: used, dash: !dash } });
     mv.append(db); s.append(mv);
   }
   if ((edit || DM) && t.map === active && (actionsFor(id, t) || DM)) s.append(actionsPanel(id, t));
@@ -979,7 +981,7 @@ function doAction(id, it, how, extra) {
     patch.hp = Math.min(t.max || 0, (t.hp || 0) + h); patch.lastrs = null; e.total = "+" + h; e.sub = "Regains " + h + " HP";
   }
   if (it.setLast) patch.lastrs = e.dmg || 0;
-  if (it.dash) { patch.mv = { r: turn.round || 1, ft: usedFt(t), dash: true }; e.sub = "Dashes: double movement this round"; }     // Dec 13: a Dash that sets the movement budget
+  if (it.dash) { patch.mv = { f: turn.fight || 0, r: turn.round || 1, ft: usedFt(t), dash: true }; e.sub = "Dashes: double movement this round"; }     // Dec 13: a Dash that sets the movement budget
   if (extra && extra.bless) {     // Bless: mark the chosen allies; the caster concentrates
     const up = {}; for (const k of extra.bless) { up["tokens/" + k + "/conds/blessed"] = 1; up["tokens/" + k + "/blessBy"] = id; }
     R.update(up); patch["conds/concentrating"] = 1;
@@ -1435,7 +1437,7 @@ function step(dir) {
   if (i < 0) i = dir > 0 ? -1 : 0;
   i += dir;
   if (i >= o.length) { i = 0; round++; } else if (i < 0) { i = o.length - 1; round = Math.max(1, round - 1); }
-  R.child("turn").set({ on: true, round, active: o[i][0] });
+  R.child("turn").set({ on: true, round, active: o[i][0], fight: turn.on && turn.fight ? turn.fight : Date.now() });
 }
 function fillOrder(ol) {
   ol.textContent = "";
